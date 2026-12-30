@@ -39,4 +39,12 @@ export const SAMPLE_COVERS: Partial<Record<string, string>> = {
   "g-disco": "https://cdn.cloudflare.steamstatic.com/steam/apps/632470/library_600x900.jpg",
   "g-civ6": "https://cdn.cloudflare.steamstatic.com/steam/apps/289070/library_600x900.jpg",
   "g-outer": "https://cdn.cloudflare.steamstatic.com/steam/apps/753640/library_600x900.jpg",
+  "b-doet": "https://covers.openlibrary.org/b/isbn/9780465050659-M.jpg",
+  "mv-batman2": "https://image.tmdb.org/t/p/w342/r5fl4aMsmTjgc8DdDqQaM84roWp.jpg",
+  "mv-perfectdays": "https://image.tmdb.org/t/p/w342/tvUHVSTJV9ITON3oyHaWp7oaAc8.jpg",
+  "mv-drive": "https://image.tmdb.org/t/p/w342/znXps7wPyYq8UDCfeyO2vfEIeRS.jpg",
+  "g-echoes": "https://media.rawg.io/media/games/ef0/ef095574ebf35dbe30cbb85f3798b4e5.jpg",
+  "g-wonder": "https://media.rawg.io/media/games/1fd/1fd3f030bee73452d46a0678084a7ed9.jpg",
+  "g-astro": "https://media.rawg.io/media/games/b19/b19cdd6be95ffffd63fdd2d1fbac057a.jpg",
+  "g-fe3h": "https://media.rawg.io/media/games/530/53081dbd5003f990fa5312404ac3d71a.jpg",
 };
