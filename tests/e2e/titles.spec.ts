@@ -178,7 +178,8 @@ test("plan a title for a quarter from the plan itself", async ({ page }) => {
 });
 
 test("Steam: hours and achievements arrive together", async ({ page }) => {
-  await page.route("**/api/steam?**", (r) => r.fulfill({ json: { games: ["Hollow Test", "Only a Demo"].map((name, i) => ({ appId: `${i}`, name, playtimeMins: 120, lastPlayed: Math.floor(Date.now() / 1000) })) } }));
+  const played = Math.floor(Date.now() / 1000);
+  await page.route("**/api/steam?**", (r) => r.fulfill({ json: { games: ["Hollow Test", "Only a Demo", "Still Wrapped"].map((name, i) => ({ appId: `${i}`, name, playtimeMins: i === 2 ? 0 : 120, lastPlayed: i === 2 ? null : played })) } }));
   await page.route("**/api/steam/achievements?**", (r) =>
     r.fulfill({ json: { achievements: [1, 2].map((n) => ({ id: `a${n}`, name: `Goal ${n}`, description: "", iconUrl: null, rarity: 3.2, unlocked: n === 1, unlockedAt: null })) } }),
   );
@@ -190,7 +191,12 @@ test("Steam: hours and achievements arrive together", async ({ page }) => {
   await expect(page.getByRole("checkbox", { name: "Hollow Test" })).toBeChecked();
   await expect(page.getByRole("combobox", { name: "How Hollow Test goes in" })).toHaveText("Playing");
   await page.getByText("Only a Demo").click();
+  // One never opened is there to pick.
+  await expect(page.getByRole("checkbox", { name: "Still Wrapped" })).not.toBeChecked();
   await page.getByRole("button", { name: /^Add \d/ }).click();
+  // The games are shown, with no notice on top of them.
+  await expect(page).toHaveURL(/#play/);
+  await expect(page.getByText(/synced/i)).toHaveCount(0);
   await goTo(page, "play", "playing");
   await expect(row(page, "Hollow Test")).toContainText("2h");
   await expect(row(page, "Only a Demo")).toHaveCount(0);
@@ -201,6 +207,16 @@ test("Steam: hours and achievements arrive together", async ({ page }) => {
   await page.getByRole("dialog").getByRole("button", { name: "100%", exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(row(page, "Hollow Test")).toContainText("1/2 ach.");
+  // What was left out waits at the end of the list, in case you change your mind.
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Sync Steam" }).click();
+  await expect(page.getByRole("dialog").getByRole("heading", { level: 3 })).toHaveText(["Left out · 1", "Never played · 1"]);
+  await expect(page.getByRole("checkbox", { name: "Only a Demo" })).not.toBeChecked();
+  await page.getByText("Still Wrapped").click();
+  await page.getByRole("button", { name: "Sync 2" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await goTo(page, "play", "backlog");
+  await expect(page.getByRole("article").filter({ hasText: "Still Wrapped" })).toBeVisible();
 });
 
 test("episodes that have not aired are grayed out and cannot be ticked", async ({ page }) => {

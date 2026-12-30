@@ -40,7 +40,7 @@ export function editItem(id: string, edit: ItemEdit): void {
 }
 
 /** Adds new titles and replaces known ones, in a single step. */
-export function putItems(items: MediaItem[], message?: string): void {
+export function putItems(items: MediaItem[]): void {
   const library = get();
   const incoming = new Map(items.map((i) => [i.id, i]));
   const kept = library.items.map((old) => {
@@ -49,7 +49,6 @@ export function putItems(items: MediaItem[], message?: string): void {
     return next ? { ...next, updatedAt: stampAfter(old.updatedAt) } : old;
   });
   put({ ...library, items: [...kept, ...incoming.values()] });
-  if (message) notify(message);
 }
 
 export function removeItem(id: string): void {

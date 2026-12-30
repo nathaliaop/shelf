@@ -35,13 +35,13 @@ afterEach(() => {
 describe("the diary", () => {
   it("adds, edits and removes, without a popup for each", () => {
     const item = book();
-    putItems([item], "added");
+    putItems([item]);
     editItem(item.id, toggleFavorite);
     expect(lib().items[0]?.favorite).toBe(true);
     addPlan(makePlanItem(item.id, 2026, "Q1"));
     removeItem(item.id);
     expect([lib().items.length, lib().plan.length, Object.keys(lib().tombstones).length]).toEqual([0, 0, 2]);
-    expect(useToast.getState().toast?.message).toBe("added");
+    expect(useToast.getState().toast).toBeNull();
   });
   it("plans a title once a year, and rolls it over", () => {
     const item = book();

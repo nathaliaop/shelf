@@ -11,7 +11,7 @@ import { useLibrary, useToday } from "@/features/shared/hooks";
 import { applySteam, bringSteam, fetchSteamAchievements, fetchSteamLibrary, matchSteam, STEAM_STATES, steamStateOf, wasLeftOut, type SteamAchievements, type SteamGame, type SteamState } from "@/services/imports/steam";
 import { editSettings, putItems, useShelf } from "@/store/shelfStore";
 import { notify } from "@/store/toastStore";
-import { closeDialog } from "@/store/uiStore";
+import { closeDialog, goSection } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
 import { CheckBox } from "@/ui/marks";
 import { Select } from "@/ui/Select";
@@ -20,7 +20,7 @@ import css from "./Imports.module.css";
 
 const AT_ONCE = 4;
 
-const GROUPS = ["active", "queued", "dropped", "complete", "finished"] as const;
+const GROUPS = ["active", "queued", "dropped", "complete", "finished", "leftOut", "unplayed"] as const;
 type Group = (typeof GROUPS)[number];
 
 /** Runs a few at a time, so a big library does not trip Steam's limits. */
@@ -52,7 +52,7 @@ export function SteamSheet() {
     fetchSteamLibrary(steamId).then(
       (list) => {
         if (!current) return;
-        setLeft(new Set(list.filter((g) => wasLeftOut(g, lastSync)).map((g) => g.appId)));
+        setLeft(new Set(list.filter((g) => !g.playtimeMins || wasLeftOut(g, lastSync)).map((g) => g.appId)));
         setGames(list);
       },
       (e: unknown) => current && setError(errorText(e, serverErrorText("unavailable", "Steam"))),
@@ -62,8 +62,8 @@ export function SteamSheet() {
     };
   }, [steamId, lastSync]);
 
-  const { tracked, untracked } = matchSteam(library, games ?? []);
-  const chosen = untracked.filter((g) => !left.has(g.appId));
+  const { tracked, untracked, unplayed } = matchSteam(library, games ?? []);
+  const chosen = [...untracked, ...unplayed].filter((g) => !left.has(g.appId));
   /** Asked once for each game. One that failed is asked again. */
   const achievementsOf = (appId: string): Promise<SteamAchievements> => {
     const before = asked.current.get(appId);
@@ -91,13 +91,15 @@ export function SteamSheet() {
   }, [games]); // eslint-disable-line react-hooks/exhaustive-deps
   const ready = seen >= untracked.length;
   const come = (game: SteamGame, word?: SteamState): MediaItem => bringSteam(game, unlocked[game.appId] ?? [], now, word);
-  /** By what was guessed, so a game you correct stays where it is. The longest list comes last. */
+  /** By what was guessed, so a game you correct stays where it is. */
   const groupOf = (game: SteamGame): Group => {
+    if (!game.playtimeMins) return "unplayed";
+    if (wasLeftOut(game, lastSync)) return "leftOut";
     const item = come(game);
     const state = steamStateOf(item);
     return isComplete100(item) ? "complete" : state === "hunting" ? "finished" : state;
   };
-  const groups = ready ? GROUPS.map((group) => ({ group, list: untracked.filter((g) => groupOf(g) === group) })).filter(({ list }) => list.length > 0) : [];
+  const groups = ready ? GROUPS.map((group) => ({ group, list: [...untracked, ...unplayed].filter((g) => groupOf(g) === group) })).filter(({ list }) => list.length > 0) : [];
   const sync = async (): Promise<void> => {
     setBusy(true);
     const work: { game: SteamGame; item?: MediaItem }[] = [...tracked, ...chosen.map((game) => ({ game }))];
@@ -109,10 +111,11 @@ export function SteamSheet() {
       });
       return item ? applySteam(game, achievements, now)(item) : bringSteam(game, achievements, now, said[game.appId]);
     });
-    putItems(updated, t().imports.steamDone(updated.length));
+    putItems(updated);
     if (failures) notify(t().imports.steamPartial(failures, work.length));
     editSettings({ lastSteamSync: new Date().toISOString() });
-    closeDialog();
+    // The games themselves are the proof that they came.
+    goSection("play");
   };
 
   return (
@@ -123,7 +126,7 @@ export function SteamSheet() {
         <>
           {tracked.length > 0 && <p>{t().imports.steamTracked(tracked.length)}</p>}
           {chosen.length > 0 && <p>{t().imports.steamNew(chosen.length)}</p>}
-          {!tracked.length && !untracked.length && <p>{t().imports.steamNone}</p>}
+          {!tracked.length && !untracked.length && !unplayed.length && <p>{t().imports.steamNone}</p>}
           <Button disabled={busy || !(tracked.length + chosen.length)} onClick={() => void sync()}>
             {busy ? t().imports.syncing : tracked.length ? t().imports.steamSync(tracked.length + chosen.length) : t().imports.steamAdd(chosen.length)}
           </Button>
@@ -147,7 +150,7 @@ export function SteamSheet() {
                         }}
                       >
                         {g.name}
-                        <small>{joined(hours(g.playtimeMins), g.deckMins > 0 && `Steam Deck ${hours(g.deckMins)}`)}</small>
+                        {g.playtimeMins > 0 && <small>{joined(hours(g.playtimeMins), g.deckMins > 0 && `Steam Deck ${hours(g.deckMins)}`)}</small>}
                       </CheckBox>
                       {!left.has(g.appId) && (
                         <Select

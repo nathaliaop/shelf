@@ -113,9 +113,8 @@ test("a Switch file brings its games in at once", async ({ page }) => {
 test("a code scanned from the Switch brings every game in, even on a new phone", async ({ page }) => {
   // Drawn by switch/test/draw.c: two games, the second one Super Mario Odyssey.
   await page.goto("/#switch=06C18M0014ND01J04U1K70000002H.0PC04V1K8EDG");
-  await expect(page.getByText("Updated 2 Switch games")).toBeVisible();
+  await expect(page).toHaveURL(/#play-finished$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(new URL(page.url()).hash).toBe("#play-finished");
   const mario = row(page, "Super Mario Odyssey");
   await expect(mario).toContainText("Nov 15, 2023");
   await expect(mario).toContainText("17h");

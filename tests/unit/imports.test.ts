@@ -164,3 +164,9 @@ it("keeps out a Steam game you did not bring last time, until you play it again"
   expect(wasLeftOut(game, "2026-12-30T00:00:00Z")).toBe(true);
   expect(wasLeftOut(game, "2024-12-30T00:00:00Z")).toBe(false);
 });
+
+it("offers a Steam game never opened, and puts it in the queue with no hours", () => {
+  const game = { appId: "7", name: "Wrapped", playtimeMins: 0, deckMins: 0, lastPlayed: null };
+  expect(matchSteam(emptyLibrary(), [game])).toEqual({ tracked: [], untracked: [], unplayed: [game] });
+  expect(bringSteam(game, [], "2026-12-30")).toMatchObject({ status: "queued", runs: [] });
+});

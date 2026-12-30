@@ -33,7 +33,7 @@ export const fetchSteamAchievements = async (steamId: string, appId: string): Pr
 
 const onSteam = (i: MediaItem): boolean => i.kind === "game" && (i.platform === "Steam" || i.platform === "Steam Deck");
 
-export function matchSteam(library: Library, games: SteamGame[]): { tracked: { item: MediaItem; game: SteamGame }[]; untracked: SteamGame[] } {
+export function matchSteam(library: Library, games: SteamGame[]): { tracked: { item: MediaItem; game: SteamGame }[]; untracked: SteamGame[]; unplayed: SteamGame[] } {
   const items = library.items.filter(onSteam);
   // Bought again somewhere else: still one game.
   const elsewhere = library.items.filter((i) => isGame(i) && !onSteam(i));
@@ -42,7 +42,13 @@ export function matchSteam(library: Library, games: SteamGame[]): { tracked: { i
     return item ? [{ item, game }] : [];
   });
   const known = new Set(tracked.map((t) => t.game.appId));
-  return { tracked, untracked: games.filter((g) => !known.has(g.appId) && g.playtimeMins > 0).sort((a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0)) };
+  const others = games.filter((g) => !known.has(g.appId));
+  return {
+    tracked,
+    untracked: others.filter((g) => g.playtimeMins > 0).sort((a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0)),
+    /** Bought and never opened: there to be picked, never brought by itself. */
+    unplayed: others.filter((g) => !g.playtimeMins).sort((a, b) => a.name.localeCompare(b.name)),
+  };
 }
 
 /** The day of the last achievement: when all of them are there, the day of the 100%. */
@@ -98,7 +104,7 @@ export function steamItem(game: SteamGame, now: IsoDate): MediaItem {
     // Steam only forgets the day of games from many years ago.
     status: "dropped",
     coverUrl: `https://cdn.cloudflare.steamstatic.com/steam/apps/${game.appId}/library_600x900.jpg`,
-    runs: [makeRun({ startedAt: lastPlayed, lastAt: lastPlayed, timeMins: game.playtimeMins })],
+    runs: game.playtimeMins ? [makeRun({ startedAt: lastPlayed, lastAt: lastPlayed, timeMins: game.playtimeMins })] : [],
   });
   return lastPlayed ? settle(item, lastPlayed, now) : item;
 }

@@ -31,7 +31,7 @@ export function NxSheet({ code = "" }: { code?: string }) {
       const games = found.map((m) => applyNxMatch(m, now));
       // Scanned on a phone that never opened shelf before.
       if (!useShelf.getState().welcomed) startBlank();
-      putItems(games, t().imports.nxDone(games.length));
+      putItems(games);
       editSettings({ lastNxImport: new Date().toISOString() });
       go({ section: "play", tab: games.some((g) => g.status === "active") ? "playing" : "finished" });
     } catch (e) {
