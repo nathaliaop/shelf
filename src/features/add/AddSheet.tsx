@@ -17,18 +17,19 @@ import { picturesReady, shortlist, smallCover } from "@/services/search/shortlis
 import { searchEverywhere, type Found } from "@/services/search/everywhere";
 import { addPlan, editItem, putItems } from "@/store/shelfStore";
 import { notify } from "@/store/toastStore";
-import { closeDialog, openItem } from "@/store/uiStore";
+import { closeDialog, openItem, showItem } from "@/store/uiStore";
 import { Icon } from "@/ui/Icon";
 import { Polaroid, type TapeTone } from "@/ui/Polaroid";
 import { BareInput } from "@/ui/controls";
+import { Select } from "@/ui/Select";
 import { Sheet } from "@/ui/Sheet";
 import css from "./AddSheet.module.css";
 import { ConfirmForm, type AddChoice } from "./ConfirmForm";
 
-const NOTHING: Found = { hits: [], problems: [], done: true };
+const NOTHING: Found = { hits: [], problems: [], done: true, waiting: [] };
 
 /** Null while nothing was found yet. */
-function useSearch(query: string, first: Category): Found | null {
+function useSearch(query: string, first: Category, only: Category | null): Found | null {
   const [found, setFound] = useState<Found | null>(NOTHING);
   useEffect(() => {
     if (!STANDALONE && query.length < 2) {
@@ -43,12 +44,12 @@ function useSearch(query: string, first: Category): Found | null {
       await picturesReady(shortlist(next.hits, query).best.flatMap((hit) => (hit.coverUrl ? smallCover(hit.coverUrl) : [])));
       if (turn === latest && !controller.signal.aborted) setFound(next);
     };
-    const timer = setTimeout(() => void searchEverywhere(query, first, controller.signal, (next) => void show(next)), STANDALONE ? 0 : 450);
+    const timer = setTimeout(() => void searchEverywhere(query, first, controller.signal, (next) => void show(next), only), STANDALONE ? 0 : 450);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, first]);
+  }, [query, first, only]);
   return found;
 }
 
@@ -92,7 +93,16 @@ export function AddSheet({ initial, plan, like }: { initial: Category; plan?: { 
   });
   const [byHandAsked, askByHand] = useState(false);
   const text = query.trim();
-  const search = useSearch(text, initial);
+  const [only, setOnly] = useState<Category | null>(null);
+  /** What was asked for. Narrowing down what is there already needs no new search. */
+  const [asked, setAsked] = useState<Category | null>(null);
+  const narrow = (value: Category | "all"): void => {
+    const next = value === "all" ? null : value;
+    setOnly(next);
+    if (asked) setAsked(next);
+  };
+  const fits = (item: { kind: MediaItem["kind"] }): boolean => !only || categoryOf(item) === only;
+  const search = useSearch(text, initial, asked);
   const top = useRef<HTMLDivElement>(null);
 
   const pick = (item: MediaItem): void => {
@@ -106,9 +116,9 @@ export function AddSheet({ initial, plan, like }: { initial: Category; plan?: { 
     addPlan(makePlanItem(item.id, plan.year, plan.quarter));
     closeDialog();
   };
-  const mine = plan || text.length > 1 ? library.items.filter((i) => !(plan && i.status === "finished") && plain(`${i.title} ${i.subtitle}`).includes(plain(text))).slice(0, 6) : [];
+  const mine = plan || text.length > 1 ? library.items.filter((i) => fits(i) && !(plan && i.status === "finished") && plain(`${i.title} ${i.subtitle}`).includes(plain(text))).slice(0, 6) : [];
   const [all, showAll] = useState("");
-  const { best, rest } = shortlist(search?.hits ?? [], text);
+  const { best, rest } = shortlist((search?.hits ?? []).filter(fits), text);
   const isNew = (hit: MediaItem): boolean => !mine.some((i) => isSameTitle(i, hit));
   const more = rest.map(hitToItem).filter(isNew);
   const shown = [...best.map(hitToItem).filter(isNew), ...(all === text ? more : [])];
@@ -119,10 +129,11 @@ export function AddSheet({ initial, plan, like }: { initial: Category; plan?: { 
   const save = (item: MediaItem, choice: AddChoice, date?: IsoDate | null): void => {
     const over = date === undefined ? null : doneBefore(date, now);
     const added = over ? over(item) : choice === "now" ? startRun(now)(item) : item;
-    putItems([added], t().add.added(item.title));
+    putItems([added]);
     if (plan) addPlan(makePlanItem(item.id, plan.year, plan.quarter));
     if (choice === "seen") openItem(item.id);
-    else closeDialog();
+    else if (plan) closeDialog();
+    else showItem(added);
     fetchDetails(added, library.settings.homeCountry)
       .then((details) => {
         if (!details) return;
@@ -141,7 +152,11 @@ export function AddSheet({ initial, plan, like }: { initial: Category; plan?: { 
         ) : (
           <>
             <form className={css.search} onSubmit={(e) => e.preventDefault()}>
-              <BareInput type="search" autoFocus label={t().add.search} value={query} onChange={(e) => setQuery(e.target.value)} />
+              <BareInput type="search" autoFocus label={t().add.search} value={query} onChange={(e) => {
+                setQuery(e.target.value);
+                setAsked(only);
+              }} />
+              <Select narrow label={t().add.what} value={only ?? "all"} onChange={narrow} options={[{ value: "all" as const, label: t().add.anything }, ...CATEGORIES.map((value) => ({ value, label: t().add.types[value] }))]} />
             </form>
             {text && !byHandOpen && (
               <button type="button" className={css.ask} onClick={() => askByHand(true)}>
@@ -189,7 +204,7 @@ export function AddSheet({ initial, plan, like }: { initial: Category; plan?: { 
                   {t().about.gameData}
                 </a>
               )}
-              {!search?.done && <p>{t().add.looking}</p>}
+              {!search?.done && <p>{t().add.looking(search?.waiting.map((c) => t().categories[c].toLowerCase()) ?? [])}</p>}
               {search?.problems.map((problem) => (
                 <p key={problem} role="alert">
                   {problem}

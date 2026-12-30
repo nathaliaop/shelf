@@ -19,7 +19,6 @@ test("start a diary, add a book by hand, read, take it back and reload", async (
   await nav(page, "Read");
   await readTo(page, "Kindred", "15");
   await expect(row(page, "Kindred")).toContainText("15/264 p");
-  await expect(page.getByRole("status")).not.toContainText("p");
   await row(page, "Kindred").getByRole("heading").getByRole("button").click();
   await page.getByLabel("Page", { exact: true }).fill("0");
   await page.getByRole("button", { name: "Save", exact: true }).click();

@@ -14,11 +14,14 @@ it("keeps the title you typed and puts behind a button what only shares a word o
 it("finds by author, and shows a bare title when it is the only one", () => {
   expect(names(shortlist([book("Véspera", "Carla Madeira"), book("Madeira", "X")], "carla madeira").best)).toEqual(["Véspera/Carla Madeira"]);
   expect(names(shortlist([book("Torto Arado: o livro", "A"), book("Torto Arado", "B", false)], "torto arado o livro").best)).toEqual(["Torto Arado: o livro/A"]);
-  expect(names(shortlist([book("Torto Arado 2", "A"), book("Torto Arado", "B", false)], "torto arado").best)).toEqual(["Torto Arado/B", "Torto Arado 2/A"]);
+  expect(names(shortlist([book("Torto Arado 2", "A"), book("Torto Arado", "B", false)], "torto arado").best)).toEqual(["Torto Arado 2/A", "Torto Arado/B"]);
 });
 
-it("brings the very title up even when its catalogue answered last", () => {
-  expect(names(shortlist([book("A cabeça do santo e outros contos", "X"), book("A Cabeça do Santo", "Socorro Acioli")], "a cabeça do santo").best)[0]).toBe("A Cabeça do Santo/Socorro Acioli");
+it("never leaves the very title out, and moves nothing for it", () => {
+  const others = Array.from({ length: 12 }, (_, n) => book(`A cabeça do santo ${n}`, "X"));
+  const best = names(shortlist([...others, book("A Cabeça do Santo", "Socorro Acioli")], "a cabeça do santo").best);
+  expect(best).toHaveLength(10);
+  expect(best.at(-1)).toBe("A Cabeça do Santo/Socorro Acioli");
 });
 
 it("shows what there is when nothing has the words, as with a typo, and never more than nine", () => {

@@ -1,9 +1,11 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useEffect, useRef, type ReactNode } from "react";
 import { togglePin } from "@/domain/mutations";
 import { isPinned } from "@/domain/progress";
 import type { MediaItem } from "@/domain/types";
 import { editItem } from "@/store/shelfStore";
-import { openItem } from "@/store/uiStore";
+import { hasArrived, openItem, useUi } from "@/store/uiStore";
 import { t } from "@/i18n";
 import { cx } from "@/ui/cx";
 import { Icon } from "@/ui/Icon";
@@ -31,8 +33,15 @@ function pin(item: MediaItem): void {
 /** One title on the page: a taped photo with its notes beside it, swapping sides as you go down. */
 export function TitleRow({ item, index, meta, children, tape, isNew, canPin }: Props) {
   const runs = item.runs.length;
+  const row = useRef<HTMLElement>(null);
+  const arrived = useUi((s) => s.arrived === item.id);
+  useEffect(() => {
+    if (!arrived) return;
+    row.current?.scrollIntoView({ block: "center" });
+    hasArrived();
+  }, [arrived]);
   return (
-    <article className={cx(css.row, index % 2 === 1 && css.flip)}>
+    <article ref={row} className={cx(css.row, index % 2 === 1 && css.flip)}>
       <Polaroid item={item} index={index} onOpen={() => openItem(item.id)} tape={tape} isNew={isNew} badge={runs > 1 ? `×${runs}` : undefined} />
       <div className={css.notes}>
         <div className={css.heading}>

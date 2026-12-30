@@ -138,7 +138,6 @@ function BackupGroup() {
               onClick={() => {
                 eraseDiary();
                 go(HOME);
-                notify(t().settings.erased);
               }}
             >
               {t().settings.eraseYes}

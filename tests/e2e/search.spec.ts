@@ -21,6 +21,27 @@ test("one search finds a title in every form it has", async ({ page }) => {
   await expect(row(page, "The Witcher 3")).toBeVisible();
 });
 
+test("a search can be for one kind of title only", async ({ page }) => {
+  const asked: string[] = [];
+  const answers: Record<string, unknown[]> = { books: [hit("book_fiction", "Zorba", 1946)], movies: [hit("movie", "Zorba", 1964)] };
+  await page.route("**/api/search?**", (r) => {
+    const category = new URL(r.request().url()).searchParams.get("category")!;
+    asked.push(category);
+    return r.fulfill({ json: { hits: answers[category] ?? [] } });
+  });
+  await openSample(page);
+  await page.getByRole("button", { name: "+ Add" }).click();
+  const found = page.getByRole("dialog").getByRole("listitem");
+  await page.getByRole("searchbox").fill("zorba");
+  await expect(found).toHaveCount(2);
+  await choose(page, "What is it?", /^Book/);
+  await expect(found).toHaveCount(1);
+  asked.length = 0;
+  await page.getByRole("searchbox").fill("Zorba");
+  await expect(found).toContainText("Book");
+  await expect.poll(() => [...new Set(asked)]).toEqual(["books"]);
+});
+
 test("what only shares a word, or has no cover, waits behind a button", async ({ page }) => {
   const books = [{ ...hit("book_fiction", "Tudo é rio", 2014), coverUrl: "https://covers.test/a.jpg" }, hit("book_fiction", "Tudo é rio", 1988), hit("book_fiction", "Vale do Rio Doce", 2007)];
   books[1]!.externalId = "other";

@@ -15,8 +15,8 @@ for (const locale of ["en", "pt"] as const) {
       await sheet.getByRole("group", { name: w.add.byHand(`Test ${category}`) }).getByRole("button", { name: w.add.types[category], exact: true }).click();
       await expect(page.getByRole("combobox", { name: w.add.what })).toHaveText(w.kinds[KIND[category]]);
       await sheet.getByRole("button", { name: w.add.later }).click();
-      await expect(page.getByRole("status")).toContainText(w.add.added(`Test ${category}`));
       await expect(sheet).toHaveCount(0);
+      await expect(row(page, `Test ${category}`)).toBeInViewport();
     }
     const homes = [["read", "want", "books"], ["read", "want", "manga"], ["watch", "tv", "tv"], ["watch", "anime", "anime"], ["play", "backlog", "games"]] as const;
     for (const [section, name, category] of homes) {

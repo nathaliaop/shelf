@@ -16,13 +16,8 @@ export function shortlist(hits: SearchHit[], query: string): { best: SearchHit[]
   // The very title, even without a cover, when no other has one.
   const bare = covered.length ? meant.filter((h) => !h.coverUrl && distance(h, query) === 0 && !covered.some((c) => distance(c, query) === 0)) : meant;
   const chosen = meant.length ? new Set([...covered, ...bare]) : new Set(hits);
-  // Books answer last, but the very title goes up all the same: only what is further from it moves down.
-  const best = hits
-    .filter((h) => chosen.has(h))
-    .map((hit) => ({ hit, far: distance(hit, query) }))
-    .sort((a, b) => a.far - b.far || Number(!a.hit.coverUrl) - Number(!b.hit.coverUrl))
-    .map((x) => x.hit)
-    .slice(0, MOST);
+  // In the order they came. The very title is never left out, even when its catalogue answered last.
+  const best = hits.filter((h) => chosen.has(h)).filter((h, at) => at < MOST || (h.coverUrl && distance(h, query) === 0));
   return { best, rest: hits.filter((h) => !best.includes(h)) };
 }
 

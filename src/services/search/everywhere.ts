@@ -6,14 +6,16 @@ import { errorText } from "@/i18n/errors";
 import { canSearch, searchTitles } from ".";
 import type { SearchHit } from "./types";
 
-/** How long the slower places are waited for before showing what is there. */
-const PATIENCE = 1800;
+/** How long the slower places are waited for before showing what is there. Most take a second. */
+const PATIENCE = 4000;
 
 export interface Found {
   hits: SearchHit[];
   /** What the places that did not answer said. */
   problems: string[];
   done: boolean;
+  /** Where the answer has not come from yet. */
+  waiting: Category[];
 }
 
 const names = (hit: SearchHit): string[] => [hit.title, hit.subtitle].map(normalizeTitle).filter(Boolean);
@@ -50,28 +52,31 @@ export function withoutTwins(hits: SearchHit[]): SearchHit[] {
   return kept.flatMap((h) => (gameOf(h) ? [] : games.includes(h) ? [h, ...kept.filter((show) => gameOf(show) === h)] : [h]));
 }
 
-/** Asks every catalogue at once. What comes late goes at the end, so nothing moves under your finger. */
-export async function searchEverywhere(query: string, first: Category, signal: AbortSignal, onFound: (found: Found) => void): Promise<void> {
+/** Asks every catalogue at once, or only one. What comes late goes at the end, so nothing moves under your finger. */
+export async function searchEverywhere(query: string, first: Category, signal: AbortSignal, onFound: (found: Found) => void, only: Category | null = null): Promise<void> {
   let shown: SearchHit[] = [];
   let waiting: SearchHit[][] = [];
   const problems = new Set<string>();
+  const asked = CATEGORIES.filter((c) => canSearch(c) && (!only || c === only));
+  const silent = new Set(asked);
   let patient = true;
   const tell = (done: boolean): void => {
     if (signal.aborted) return;
     shown = withoutTwins([...shown, ...rank(waiting, query, first)]);
     waiting = [];
-    onFound({ hits: shown, problems: [...problems], done });
+    onFound({ hits: shown, problems: [...problems], done, waiting: [...silent] });
   };
   const timer = setTimeout(() => {
     patient = false;
     if (waiting.some((list) => list.length)) tell(false);
   }, PATIENCE);
   await Promise.all(
-    CATEGORIES.filter(canSearch).map((category) =>
+    asked.map((category) =>
       searchTitles(query, category, signal)
         .then((hits) => void waiting.push(hits))
         .catch((e: unknown) => void problems.add(errorText(e, t().errors.search)))
         .then(() => {
+          silent.delete(category);
           if (!patient && waiting.some((list) => list.length)) tell(false);
         }),
     ),

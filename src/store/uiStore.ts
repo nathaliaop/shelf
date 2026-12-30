@@ -1,7 +1,8 @@
 import { create } from "zustand";
 import type { ArchiveFilter } from "@/domain/archive";
 import { today, yearOf } from "@/domain/dates";
-import type { Category, Quarter } from "@/domain/types";
+import { categoryOf, isBook, isCourse, isGame, isManga } from "@/domain/kinds";
+import type { Category, MediaItem, Quarter } from "@/domain/types";
 import { addressOf, fromHash, HOME, makeRoute, sideFromHash, SWITCH_LINK, toHash, type Route, type Section, type SidePage } from "./routes";
 
 export type Dialog =
@@ -25,6 +26,8 @@ interface UiState {
   archive: ArchiveFilter;
   archiveView: "list" | "grid";
   dialog: Dialog | null;
+  /** Just added: its row comes into sight. */
+  arrived: string | null;
 }
 
 const ALL: ArchiveFilter = { category: "all", favorites: false };
@@ -38,6 +41,7 @@ export const useUi = create<UiState>()(() => ({
   archive: ALL,
   archiveView: "list",
   dialog: null,
+  arrived: null,
 }));
 const set = useUi.setState;
 
@@ -55,6 +59,23 @@ export function go(route: Route, filter?: string): void {
   set((s) => ({ route, whole: false, side: null, dialog: null, filters: filter === undefined ? s.filters : { ...s.filters, [hash]: filter } }));
   show(hash);
 }
+/** Where a title is kept. */
+function shelfOf(item: MediaItem): Route {
+  const active = item.status === "active";
+  const done = item.status === "finished";
+  if (isGame(item)) return { section: "play", tab: active ? "playing" : done ? "finished" : "backlog" };
+  if (isBook(item) || isManga(item)) return { section: "read", tab: active ? "reading" : done ? "done" : "want" };
+  const category = categoryOf(item);
+  return { section: "watch", tab: category === "movies" || category === "anime" || category === "tv" ? category : "next" };
+}
+/** Goes to a title in its list, with no filter in the way. */
+export function showItem(item: MediaItem): void {
+  const route = shelfOf(item);
+  const { route: here, whole, side } = useUi.getState();
+  if (side || !whole || here.section !== route.section) go(route);
+  set((s) => ({ dialog: null, arrived: item.id, filters: { ...(s.filters["audiobook-side"] && { "audiobook-side": s.filters["audiobook-side"] }), "watch-next": isCourse(item) ? "courses" : "shows", courses: item.status, "watch-movies": item.status === "queued" ? "watchlist" : "" } }));
+}
+export const hasArrived = (): void => set({ arrived: null });
 export function openSide(side: SidePage): void {
   set({ side, dialog: null });
   show(side);
