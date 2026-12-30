@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { makeItem } from "@/domain/factory";
-import { categoryOf } from "@/domain/kinds";
+import { CATEGORIES, categoryOf } from "@/domain/kinds";
 import { startRun } from "@/domain/mutations";
 import { makePlanItem } from "@/domain/plan";
 import { plain } from "@/domain/text";
@@ -17,7 +17,6 @@ import { searchEverywhere, type Found } from "@/services/search/everywhere";
 import { addPlan, editItem, putItems } from "@/store/shelfStore";
 import { notify } from "@/store/toastStore";
 import { closeDialog, openItem } from "@/store/uiStore";
-import { Button } from "@/ui/Button";
 import { Polaroid, type TapeTone } from "@/ui/Polaroid";
 import { BareInput } from "@/ui/controls";
 import { Sheet } from "@/ui/Sheet";
@@ -85,7 +84,7 @@ export function AddSheet({ initial, plan }: { initial: Category; plan?: { year: 
     setDraft(item);
     top.current?.scrollIntoView({ block: "start" });
   };
-  const byHand = (): void => pick(makeItem({ kind: DEFAULT_KIND[initial], title: text }));
+  const byHand = (category: Category): void => pick(makeItem({ kind: DEFAULT_KIND[category], title: text }));
   /** What you have already is opened, never added twice. From the plan, it goes on the plan. */
   const useMine = (item: MediaItem): void => {
     if (!plan) return openItem(item.id);
@@ -144,9 +143,16 @@ export function AddSheet({ initial, plan }: { initial: Category; plan?: { year: 
               {search?.done && !search.problems.length && shown.length === 0 && mine.length === 0 && text && <p>{t().add.noMatch(text)}</p>}
             </div>
             {text && (
-              <Button tone="plain" icon="plus" onClick={byHand}>
-                {t().add.byHand(text)}
-              </Button>
+              <div role="group" aria-label={t().add.byHand(text)}>
+                <p>{t().add.byHand(text)}</p>
+                <div className={css.kinds}>
+                  {CATEGORIES.map((category) => (
+                    <button key={category} type="button" onClick={() => byHand(category)}>
+                      {t().add.types[category]}
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
             {STANDALONE && <p className={css.source}>{t().add.builtIn}</p>}
           </>

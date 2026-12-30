@@ -21,12 +21,29 @@ test("one search finds a title in every form it has", async ({ page }) => {
   await expect(row(page, "The Witcher 3")).toBeVisible();
 });
 
+test("from the shows page, a game with the name of a show is told apart", async ({ page }) => {
+  const answers: Record<string, unknown[]> = { tv: [hit("tv", "Metaphor", 2020), hit("tv", "Metaphor Lane", 2011)], games: [hit("game", "Metaphor: ReFantazio 2", 2030)] };
+  await page.route("**/api/search?**", (r) => r.fulfill({ json: { hits: answers[new URL(r.request().url()).searchParams.get("category")!] ?? [] } }));
+  await openSample(page);
+  await goTo(page, "watch", "tv");
+  await page.getByRole("button", { name: "+ Add" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("searchbox").fill("metaphor");
+  const game = sheet.getByRole("listitem").filter({ hasText: "Game · 2030" });
+  await expect(sheet.getByRole("listitem").filter({ hasText: /TV · 2011|Game · 2030/ }).first()).toContainText("Game");
+  await game.getByRole("button").click();
+  await expect(sheet.getByText("Game · 2030")).toBeVisible();
+  await sheet.getByRole("button", { name: "I am playing it" }).click();
+  await goTo(page, "play", "playing");
+  await expect(row(page, "Metaphor: ReFantazio 2")).toBeVisible();
+});
+
 test("what is typed in by hand can be anything", async ({ page }) => {
   await page.route("**/api/search?**", (r) => r.fulfill({ json: { hits: [] } }));
   await openSample(page);
   await page.getByRole("button", { name: "+ Add" }).click();
   await page.getByRole("searchbox").fill("My own thing");
-  await page.getByRole("button", { name: "Add “My own thing” by hand" }).click();
+  await page.getByRole("button", { name: "Book", exact: true }).click();
   await expect(page.getByLabel("Total pages")).toBeVisible();
   await choose(page, "What is it?", /^Game$/);
   await expect(page.getByLabel("Total pages")).toHaveCount(0);

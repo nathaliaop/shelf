@@ -4,8 +4,7 @@ test("a course typed by hand can have a cover from the device", async ({ page })
   await openSample(page);
   await page.getByRole("button", { name: "+ Add" }).click();
   await page.getByRole("searchbox").fill("Watercolour basics");
-  await page.getByRole("button", { name: /by hand/ }).click();
-  await choose(page, "What is it?", "Course");
+  await page.getByRole("button", { name: "Course", exact: true }).click();
   const cover = page.getByRole("group", { name: "Cover" });
   const file = cover.locator("input[type=file]");
   await file.setInputFiles({ name: "notes.png", mimeType: "image/png", buffer: Buffer.from("not a photo") });

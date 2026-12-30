@@ -140,6 +140,11 @@ describe("one search over every catalogue", () => {
       ["movie", "Sand and Dune"],
     ]);
   });
+  it("takes what comes before a colon for the whole name", () => {
+    const shows = [hit({ kind: "tv", title: "Metaphor" }), hit({ kind: "tv", title: "Metaphor Lane" })];
+    const games = [hit({ source: "rawg", kind: "game", title: "Metaphor: ReFantazio" })];
+    expect(rank([shows, games], "metaphor", "tv").map((h) => h.title)).toEqual(["Metaphor", "Metaphor: ReFantazio", "Metaphor Lane"]);
+  });
   it("shows an anime once, from AniList", () => {
     const tmdb = hit({ kind: "tv", title: "Frieren", subtitle: "葬送のフリーレン", year: 2023 });
     const anilist = hit({ source: "anilist", kind: "anime_tv", title: "葬送のフリーレン", year: 2023 });

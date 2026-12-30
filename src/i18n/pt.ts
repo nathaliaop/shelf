@@ -452,7 +452,7 @@ export const pt: Messages = {
     mine: "já na sua estante",
     looking: "Buscando…",
     noMatch: (query) => `Nada encontrado para “${query}”.`,
-    byHand: (title) => `Adicionar “${title}” à mão`,
+    byHand: (title) => `Não achou? Adicione “${title}” à mão como:`,
     added: (title) => `${title} está na sua estante`,
     detailsFailed: (why) => `Salvo, mas os detalhes não carregaram. ${why}`,
     later: "Guardar para depois",

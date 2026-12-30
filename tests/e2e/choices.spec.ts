@@ -71,7 +71,7 @@ test("a diary written in Portuguese, from the first book to the backup", async (
   await page.getByRole("button", { name: pt.welcome.start }).click();
   await page.getByLabel(pt.add.search).fill("Torto Arado");
   await expect(page.getByText("Open Library pediu para irmos mais devagar", { exact: false })).toBeVisible();
-  await page.getByRole("button", { name: pt.add.byHand("Torto Arado") }).click();
+  await page.getByRole("button", { name: pt.add.types.books, exact: true }).click();
   await page.getByLabel(pt.units.pages.total).fill("264");
   await page.getByRole("button", { name: pt.add.now.read }).click();
   await nav(page, pt.sections.read);

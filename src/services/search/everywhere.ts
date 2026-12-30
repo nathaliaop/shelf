@@ -18,11 +18,14 @@ export interface Found {
 
 const names = (hit: SearchHit): string[] => [hit.title, hit.subtitle].map(normalizeTitle).filter(Boolean);
 
-/** 0 is the very title, then ones that start with it, then ones that have it, then the rest. */
+/** "Metaphor" is what people call "Metaphor: ReFantazio". */
+const shortNames = (hit: SearchHit): string[] => [hit.title, hit.subtitle].map((name) => normalizeTitle(name.split(/[:：]/)[0]!)).filter(Boolean);
+
+/** 0 is the very title, or all of it before the colon, then ones that start with it, then ones that have it, then the rest. */
 function distance(hit: SearchHit, query: string): number {
   const q = normalizeTitle(query);
   const all = names(hit);
-  return all.includes(q) ? 0 : all.some((n) => n.startsWith(q)) ? 1 : all.some((n) => n.includes(q)) ? 2 : 3;
+  return [...all, ...shortNames(hit)].includes(q) ? 0 : all.some((n) => n.startsWith(q)) ? 1 : all.some((n) => n.includes(q)) ? 2 : 3;
 }
 
 /** Closest titles first, then the kind you were looking at, then the order each place gave them in. */

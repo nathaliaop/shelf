@@ -13,7 +13,7 @@ test("start a diary, add a book by hand, read, take it back and reload", async (
   await page.getByRole("button", { name: "Start my own diary" }).click();
   await page.getByLabel("Search for a title").fill("Kindred");
   await expect(page.getByText(/Open Library is not set up/)).toBeVisible();
-  await page.getByRole("button", { name: "Add “Kindred” by hand" }).click();
+  await page.getByRole("button", { name: "Book", exact: true }).click();
   await page.getByLabel("Total pages").fill("264");
   await page.getByRole("button", { name: "I am reading it" }).click();
   await nav(page, "Read");

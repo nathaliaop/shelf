@@ -12,8 +12,8 @@ for (const locale of ["en", "pt"] as const) {
       await page.getByRole("button", { name: w.common.addTitle }).click();
       const sheet = page.getByRole("dialog");
       await sheet.getByRole("searchbox").fill(`Test ${category}`);
-      await sheet.getByRole("button", { name: w.add.byHand(`Test ${category}`) }).click();
-      await choose(page, w.add.what, new RegExp(`^${w.kinds[KIND[category]]}$`));
+      await sheet.getByRole("group", { name: w.add.byHand(`Test ${category}`) }).getByRole("button", { name: w.add.types[category], exact: true }).click();
+      await expect(page.getByRole("combobox", { name: w.add.what })).toHaveText(w.kinds[KIND[category]]);
       await sheet.getByRole("button", { name: w.add.later }).click();
       await expect(page.getByRole("status")).toContainText(w.add.added(`Test ${category}`));
       await expect(sheet).toHaveCount(0);
@@ -33,7 +33,7 @@ test("a show: write a season in, tick it, put it down, pick it up, finish it", a
   await page.route("**/api/search?**", (r) => r.fulfill({ json: { hits: [] } }));
   await page.getByRole("button", { name: "+ Add" }).click();
   await page.getByRole("searchbox").fill("Homemade");
-  await page.getByRole("button", { name: "Add “Homemade” by hand" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "TV", exact: true }).click();
   await page.getByRole("button", { name: "I am watching it" }).click();
   await row(page, "Homemade").getByRole("button", { name: "Add episodes" }).click();
   const sheet = page.getByRole("dialog");

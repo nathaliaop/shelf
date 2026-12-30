@@ -452,7 +452,7 @@ export const en = {
     mine: "already on your shelf",
     looking: "Looking…",
     noMatch: (query: string) => `No match for “${query}”.`,
-    byHand: (title: string) => `Add “${title}” by hand`,
+    byHand: (title: string) => `Not there? Add “${title}” by hand as:`,
     added: (title: string) => `${title} is on your shelf`,
     detailsFailed: (why: string) => `Saved, but its details did not load. ${why}`,
     later: "Save for later",

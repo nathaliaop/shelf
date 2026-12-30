@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { isBook, isGame, isManga, isMovie, isTypedIn, mediumOf } from "@/domain/kinds";
+import { categoryOf, isBook, isGame, isManga, isMovie, isTypedIn, mediumOf } from "@/domain/kinds";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { joined } from "@/features/shared/describe";
@@ -42,7 +42,7 @@ export function ConfirmForm({ initial, onBack, onSave }: { initial: MediaItem; o
       {!isTypedIn(item) && (
         <div>
           <h3>{item.title}</h3>
-          <p>{joined(item.subtitle, item.creator, item.year)}</p>
+          <p>{joined(t().add.types[categoryOf(item)], item.subtitle, item.creator, item.year)}</p>
         </div>
       )}
       <YourFields anyKind item={item} onChange={(patch) => setItem(patch.kind ? yourCopy({ ...item, ...patch }) : { ...item, ...patch })} />
