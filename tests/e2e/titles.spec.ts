@@ -34,7 +34,7 @@ test("a show: write a season in, tick it, put it down, pick it up, finish it", a
   await page.getByRole("button", { name: "+ Add" }).click();
   await page.getByRole("searchbox").fill("Homemade");
   await page.getByRole("dialog").getByRole("button", { name: "TV", exact: true }).click();
-  await page.getByRole("button", { name: "I am watching it" }).click();
+  await page.getByRole("button", { name: "Watching", exact: true }).click();
   await row(page, "Homemade").getByRole("button", { name: "Add episodes" }).click();
   const sheet = page.getByRole("dialog");
   await sheet.getByLabel("Episodes", { exact: true }).fill("3");

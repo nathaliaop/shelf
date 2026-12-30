@@ -29,7 +29,7 @@ test("another edition of a book is a title of its own, and asks nothing the firs
   await sheet.getByRole("button", { name: "Another edition" }).click();
   await expect(sheet.getByRole("heading", { name: "Piranesi" })).toBeVisible();
   await expect(sheet.getByRole("textbox")).toHaveCount(0);
-  await sheet.getByRole("button", { name: "Save for later" }).click();
+  await sheet.getByRole("button", { name: "Later", exact: true }).click();
   await expect(row(page, "Piranesi")).toHaveCount(1);
   await goTo(page, "read", "want");
   await expect(row(page, "Piranesi")).toHaveCount(1);

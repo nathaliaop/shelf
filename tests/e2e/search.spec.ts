@@ -21,7 +21,7 @@ test("one search finds a title in every form it has", async ({ page }) => {
   await expect(sheet.getByRole("searchbox")).toHaveValue("the witcher");
   await expect(found).toHaveCount(3);
   await found.nth(2).getByRole("button").click();
-  await sheet.getByRole("button", { name: "Save for later" }).click();
+  await sheet.getByRole("button", { name: "Later", exact: true }).click();
   await goTo(page, "play", "backlog");
   await expect(row(page, "The Witcher 3")).toBeVisible();
 });
@@ -88,7 +88,7 @@ test("from the shows page, a game with the name of a show is told apart", async 
   await expect(sheet.getByRole("listitem").filter({ hasText: /TV ?2011|Game ?2030/ }).first()).toContainText("Game");
   await game.getByRole("button").click();
   await expect(sheet.getByText("Game · 2030")).toBeVisible();
-  await sheet.getByRole("button", { name: "I am playing it" }).click();
+  await sheet.getByRole("button", { name: "Playing", exact: true }).click();
   await goTo(page, "play", "playing");
   await expect(row(page, "Metaphor: ReFantazio 2")).toBeVisible();
 });
@@ -103,7 +103,7 @@ test("what is typed in by hand can be anything", async ({ page }) => {
   await choose(page, "What is it?", /^Game$/);
   await expect(page.getByLabel("Total pages")).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Format" })).toHaveText("Digital");
-  await page.getByRole("button", { name: "I am playing it" }).click();
+  await page.getByRole("button", { name: "Playing", exact: true }).click();
   await goTo(page, "play", "playing");
   await expect(row(page, "My own thing")).toBeVisible();
 });
@@ -115,7 +115,7 @@ test("something read long ago comes in as finished, with or without the day", as
     await page.getByRole("button", { name: "+ Add" }).click();
     await page.getByRole("searchbox").fill(title);
     await page.getByRole("button", { name: "Book", exact: true }).click();
-    await page.getByRole("button", { name: "Read it already" }).click();
+    await page.getByRole("button", { name: "Finished", exact: true }).click();
     if (day) await page.getByLabel("When did you finish?").fill(day);
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("dialog").getByRole("heading", { name: title })).toBeVisible();

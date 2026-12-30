@@ -25,7 +25,7 @@ test("a course typed by hand can have a cover from the device", async ({ page })
   await page.keyboard.type("Colour");
   await page.getByRole("button", { name: "Add a lesson to Basics" }).click();
   await page.keyboard.type("Paper");
-  await page.getByRole("button", { name: "I am watching it" }).click();
+  await page.getByRole("button", { name: "Watching", exact: true }).click();
   await page.reload();
   const saved = await page.evaluate(() => localStorage.getItem("shelf:v1") ?? "");
   expect(saved).toContain("data:image/jpeg");
@@ -60,7 +60,7 @@ test("a book can have the cover of any of its editions, chosen while adding it",
   await sheet.getByRole("button", { name: "Choose a cover" }).click();
   await sheet.getByRole("button", { name: "Tenth Anniversary, 2017" }).click();
   await expect(sheet.getByRole("group", { name: "Cover" }).locator("img")).toHaveAttribute("src", /\/2-L/);
-  await sheet.getByRole("button", { name: "Save for later" }).click();
+  await sheet.getByRole("button", { name: "Later", exact: true }).click();
   await goTo(page, "read", "want");
   await expect(row(page, "The Name of the Wind").locator("img")).toHaveAttribute("src", /\/2-L/);
 });

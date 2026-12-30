@@ -15,7 +15,7 @@ test("start a diary, add a book by hand, read, take it back and reload", async (
   await expect(page.getByText(/Open Library is not set up/)).toBeVisible();
   await page.getByRole("button", { name: "Book", exact: true }).click();
   await page.getByLabel("Total pages").fill("264");
-  await page.getByRole("button", { name: "I am reading it" }).click();
+  await page.getByRole("button", { name: "Reading", exact: true }).click();
   await nav(page, "Read");
   await readTo(page, "Kindred", "15");
   await expect(row(page, "Kindred")).toContainText("15/264 p");
@@ -50,7 +50,7 @@ test("a search result brings its episodes along", async ({ page }) => {
   await page.getByRole("button", { name: "+ Add" }).click();
   await page.getByLabel("Search for a title").fill("Station Eleven");
   await page.getByRole("dialog").getByRole("listitem").getByRole("button", { name: /Station Eleven/ }).click();
-  await page.getByRole("button", { name: "I am watching it" }).click();
+  await page.getByRole("button", { name: "Watching", exact: true }).click();
   await row(page, "Station Eleven").getByRole("button", { name: "S1 E01" }).click();
   await row(page, "Station Eleven").getByRole("button", { name: "S1 E02" }).click();
   await expect(row(page, "Station Eleven")).toHaveCount(0);

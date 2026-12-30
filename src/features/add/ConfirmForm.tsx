@@ -31,7 +31,7 @@ export function ConfirmForm({ initial, onSave }: { initial: MediaItem; onSave: (
   });
   const [item, setItem] = useState<MediaItem>(() => yourCopy(initial));
   const title = item.title.trim();
-  /** Null until "Read it already" is pressed. Then the day, empty when it is forgotten. */
+  /** Null until "Finished" is pressed. Then the day, empty when it is forgotten. */
   const [ended, setEnded] = useState<string | null>(null);
   const save = (choice: AddChoice): void => {
     if (title) onSave({ ...item, title }, choice);
@@ -61,7 +61,7 @@ export function ConfirmForm({ initial, onSave }: { initial: MediaItem; onSave: (
           <Button type="submit">{t().common.save}</Button>
         </div>
       ) : (
-      <div className={css.row}>
+      <div className={css.choices}>
         <Button type="submit" disabled={!title}>
           {t().add.later}
         </Button>
