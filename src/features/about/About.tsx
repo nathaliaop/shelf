@@ -1,6 +1,7 @@
 import { t } from "@/i18n";
 import { useShelf } from "@/store/shelfStore";
 import { Paper } from "@/ui/marks";
+import { TMDB_LOGO } from "./tmdbLogo";
 import css from "./About.module.css";
 
 /** Each service, and what only it knows. */
@@ -53,7 +54,11 @@ export function About() {
         </dl>
         <p>{words.typedIn}</p>
       </Paper>
-      <p className={css.credit}>{words.credit}</p>
+      <div className={css.credit}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={TMDB_LOGO} alt="TMDB" width={123} height={16} />
+        <p>{words.credit}</p>
+      </div>
     </div>
   );
 }

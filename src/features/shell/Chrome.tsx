@@ -10,7 +10,7 @@ import { Tabs } from "@/ui/controls";
 import { Icon } from "@/ui/Icon";
 import css from "./Chrome.module.css";
 import { ThemeToggle } from "./ThemeToggle";
-import { Wordmark } from "./Wordmark";
+import { Brand } from "./Wordmark";
 
 const ADD_HERE: Record<string, Category> = {
   "watch-tv": "tv",
@@ -49,7 +49,7 @@ export function Chrome({ children }: { children: ReactNode }) {
     <>
       <header className={css.header}>
         <button type="button" className={css.home} onClick={() => goSection("year")} aria-label={t().nav.home}>
-          <Wordmark />
+          <Brand />
         </button>
         <MainNav />
         <div className={css.tools}>

@@ -3,8 +3,11 @@ import type { SearchHit } from "@/services/search/types";
 import { getJson, requireKey } from "../http";
 
 const schema = z.object({
-  results: z.array(z.object({ id: z.number(), name: z.string(), released: z.string().nullish(), background_image: z.string().nullish() })),
+  results: z.array(z.object({ id: z.number(), name: z.string(), released: z.string().nullish(), background_image: z.string().nullish(), added: z.number().nullish() })),
 });
+
+/** On the lists of this many people. RAWG also has thousands of tiny games named after shows. */
+const WELL_KNOWN = 50;
 
 export async function searchRawg(query: string): Promise<SearchHit[]> {
   const url = new URL("https://api.rawg.io/api/games");
@@ -19,5 +22,6 @@ export async function searchRawg(query: string): Promise<SearchHit[]> {
     creator: "",
     year: g.released ? Number(g.released.slice(0, 4)) : null,
     coverUrl: g.background_image ?? null,
+    wellKnown: (g.added ?? 0) >= WELL_KNOWN,
   }));
 }

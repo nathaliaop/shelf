@@ -28,18 +28,21 @@ function distance(hit: SearchHit, query: string): number {
   return [...all, ...shortNames(hit)].includes(q) ? 0 : all.some((n) => n.startsWith(q)) ? 1 : all.some((n) => n.includes(q)) ? 2 : 3;
 }
 
-/** Closest titles first, then the kind you were looking at, then the order each place gave them in. */
+/** Closest titles first. Among those, the first of each place and then the second, beginning with the kind you were looking at: ten shows of one name never hide the game. */
 export function rank(lists: SearchHit[][], query: string, first: Category): SearchHit[] {
   return lists
     .flatMap((list) => list.map((hit, at) => ({ hit, at, far: distance(hit, query), other: categoryOf(hit) === first ? 0 : 1 })))
-    .sort((a, b) => a.far - b.far || a.other - b.other || a.at - b.at)
+    .sort((a, b) => a.far - b.far || a.at - b.at || a.other - b.other)
     .map((x) => x.hit);
 }
 
-/** TMDB lists anime too. AniList knows them better, so its one stays. */
+const isTwin = (a: SearchHit, b: SearchHit): boolean => a.year === b.year && names(a).some((n) => names(b).includes(n));
+
+/** TMDB lists anime too, and some games as if they were shows. The catalogues made for those know them better, so theirs stay. */
 export function withoutTwins(hits: SearchHit[]): SearchHit[] {
   const anime = hits.filter((h) => h.source === "anilist" && categoryOf(h) === "anime");
-  return hits.filter((h) => h.source !== "tmdb" || !anime.some((a) => a.year === h.year && names(a).some((n) => names(h).includes(n))));
+  const games = hits.filter((h) => h.source === "rawg" && h.wellKnown);
+  return hits.filter((h) => h.source !== "tmdb" || !(anime.some((a) => isTwin(a, h)) || (h.kind === "tv" && games.some((g) => isTwin(g, h)))));
 }
 
 /** Asks every catalogue at once. What comes late goes at the end, so nothing moves under your finger. */

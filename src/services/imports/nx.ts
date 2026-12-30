@@ -1,13 +1,13 @@
 import { z } from "zod";
-import { finishRun } from "@/domain/mutations";
-import { addDays, toIso } from "@/domain/dates";
+import { toIso } from "@/domain/dates";
 import { makeItem, makeRun } from "@/domain/factory";
 import { isGame } from "@/domain/kinds";
-import { finishedByConsole, isComplete100, isOn, minsOn, totalMins } from "@/domain/progress";
+import { finishedByConsole, isOn, minsOn, totalMins } from "@/domain/progress";
 import { normalizeTitle } from "@/domain/text";
 import type { IsoDate, Library, MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { ReadableError } from "@/i18n/errors";
+import { isRecent, settle, TRIED_MINS } from "./settle";
 
 /**
  * NX Activity Log exports (Switch 1). The app writes one block per console user, each with a
@@ -82,20 +82,6 @@ export function matchNxTitles(titles: NxTitle[], library: Library): NxMatch[] {
   });
 }
 
-/** A game not touched for longer than this is not one you are playing. */
-const RECENT_DAYS = 60;
-/** An old game with less than this was only tried. */
-const TRIED_MINS = 120;
-
-/** The console cannot say whether a game was finished. One left alone for a while counts as finished on its last day, or as put down if it was barely played, until you say otherwise. */
-const settle = (item: MediaItem, lastPlayed: IsoDate | null, now: IsoDate): MediaItem => {
-  if (lastPlayed === null || lastPlayed >= addDays(now, -RECENT_DAYS)) return { ...item, status: "active", runs: item.runs.map((r, i) => (i === item.runs.length - 1 ? { ...r, finishedAt: null } : r)) };
-  if (totalMins(item) < TRIED_MINS) return { ...item, status: "dropped" };
-  // Old games stay off the 100% page: they are done with, not in progress.
-  const done = finishRun(lastPlayed)(item);
-  return { ...done, goal100: isComplete100(item) ? item.goal100 : false, runs: done.runs.map((r, i) => (i === done.runs.length - 1 ? { ...r, lastAt: lastPlayed } : r)) };
-};
-
 /** Tops up the latest run to the console's own total. Never lowers a number you already have. */
 export function applyNxMatch({ title, item, addedMins }: NxMatch, now: IsoDate): MediaItem {
   if (!item) {
@@ -111,7 +97,7 @@ export function applyNxMatch({ title, item, addedMins }: NxMatch, now: IsoDate):
     return settle(added, title.lastPlayed, now);
   }
   // A game you marked yourself keeps its place. One still waiting, only tried, or finished only by this import, is looked at again.
-  const recent = title.lastPlayed !== null && title.lastPlayed >= addDays(now, -RECENT_DAYS);
+  const recent = title.lastPlayed !== null && isRecent(title.lastPlayed, now);
   const open = item.status === "queued" || finishedByConsole(item) || (item.status === "dropped" && (recent || totalMins(item) < TRIED_MINS));
   const runs = item.runs.length ? item.runs : [makeRun({ startedAt: title.firstPlayed })];
   const elsewhere = item.platform !== null && item.platform !== "Switch 1";

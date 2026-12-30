@@ -1,6 +1,7 @@
 import { choose, expect, goTo, openSample, row, test } from "./helpers";
 
 test("a course typed by hand can have a cover from the device", async ({ page }) => {
+  await page.route("**/api/search?**", (r) => r.fulfill({ json: { hits: [] } }));
   await openSample(page);
   await page.getByRole("button", { name: "+ Add" }).click();
   await page.getByRole("searchbox").fill("Watercolour basics");

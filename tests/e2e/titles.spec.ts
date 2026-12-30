@@ -157,18 +157,22 @@ test("plan a title for a quarter from the plan itself", async ({ page }) => {
 });
 
 test("Steam: hours and achievements arrive together", async ({ page }) => {
-  await page.route("**/api/steam?**", (r) => r.fulfill({ json: { games: [{ appId: "9", name: "Hollow Test", playtimeMins: 120, lastPlayed: 1_760_000_000 }] } }));
+  await page.route("**/api/steam?**", (r) => r.fulfill({ json: { games: ["Hollow Test", "Only a Demo"].map((name, i) => ({ appId: `${i}`, name, playtimeMins: 120, lastPlayed: Math.floor(Date.now() / 1000) })) } }));
   await page.route("**/api/steam/achievements?**", (r) =>
     r.fulfill({ json: { achievements: [1, 2].map((n) => ({ id: `a${n}`, name: `Goal ${n}`, description: "", iconUrl: null, rarity: 3.2, unlocked: n === 1, unlockedAt: null })) } }),
   );
   await openSample(page);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByLabel("Steam ID").fill("76561190000000000");
+  await goTo(page, "play", "playing");
   await page.getByRole("button", { name: "Sync Steam" }).click();
-  await page.getByText("Hollow Test").click();
+  // Everything comes, but for what is unticked.
+  await expect(page.getByRole("checkbox", { name: "Hollow Test" })).toBeChecked();
+  await page.getByText("Only a Demo").click();
   await page.getByRole("button", { name: /^Sync \d/ }).click();
   await goTo(page, "play", "playing");
   await expect(row(page, "Hollow Test")).toContainText("2h");
+  await expect(row(page, "Only a Demo")).toHaveCount(0);
   await page.getByRole("button", { name: "Hollow Test", exact: true }).last().click();
   // The achievements are there to look at, whether or not it is for the 100%.
   await page.getByRole("dialog").getByRole("button", { name: "Achievements" }).click();

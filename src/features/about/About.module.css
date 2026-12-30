@@ -41,3 +41,7 @@
   color: var(--ink-soft);
   font-size: 17px;
 }
+.credit img {
+  display: block;
+  margin-bottom: 6px;
+}

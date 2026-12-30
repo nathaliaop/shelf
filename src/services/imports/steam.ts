@@ -1,14 +1,15 @@
 import { z } from "zod";
 import { toIso } from "@/domain/dates";
 import { makeItem, makeRun } from "@/domain/factory";
-import { settleCompletion } from "@/domain/mutations";
+import { reopen, settleCompletion } from "@/domain/mutations";
 import { isGame } from "@/domain/kinds";
-import { minsOn } from "@/domain/progress";
+import { finishedByConsole, minsOn } from "@/domain/progress";
 import { achievementSchema } from "@/domain/schema";
 import type { IsoDate, Library, MediaItem } from "@/domain/types";
 import { locale } from "@/i18n";
 import { callApi } from "../http";
 import { normalizeTitle } from "@/domain/text";
+import { settle } from "./settle";
 
 export const steamGameSchema = z.object({
   appId: z.string(),
@@ -44,18 +45,24 @@ export function matchSteam(library: Library, games: SteamGame[]): { tracked: { i
   return { tracked, untracked: games.filter((g) => !known.has(g.appId) && g.playtimeMins > 0).sort((a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0)) };
 }
 
+/** The day of the last achievement: when all of them are there, the day of the 100%. */
+const lastUnlock = (achievements: SteamAchievements): IsoDate | null => achievements.reduce<IsoDate | null>((last, a) => (a.unlockedAt && (!last || a.unlockedAt > last) ? a.unlockedAt : last), null);
+
 export const applySteam =
   (game: SteamGame, achievements: SteamAchievements, date: IsoDate) =>
-  (item: MediaItem): MediaItem => {
+  (known: MediaItem): MediaItem => {
+    const played = Math.max(0, game.playtimeMins - minsOn(known, "Steam") - minsOn(known, "Steam Deck"));
+    // Left alone long enough to count as done with, and now played again.
+    const item = played && (finishedByConsole(known) || known.status === "dropped") ? { ...reopen(known), goal100: null } : known;
     const main = item.platform === null || onSteam(item);
     const before = minsOn(item, "Steam") + minsOn(item, "Steam Deck");
-    const extra = Math.max(0, game.playtimeMins - before);
+    const extra = played;
     const steam = [
       { platform: "Steam Deck" as const, mins: game.deckMins },
       { platform: "Steam" as const, mins: before + extra - game.deckMins },
     ].filter((p) => p.mins > 0);
     const runs = item.runs.length || !extra ? item.runs : [makeRun({ startedAt: date })];
-    return settleCompletion(date)({
+    return settleCompletion(lastUnlock(achievements) ?? date)({
       ...item,
       ...(main
         ? { source: "steam" as const, externalId: game.appId, platform: steamPlatform(game), deckMins: game.deckMins }
@@ -70,8 +77,10 @@ export const applySteam =
 /** Where most of the hours were. */
 export const steamPlatform = (game: SteamGame): "Steam Deck" | "Steam" => (game.deckMins * 2 > game.playtimeMins ? "Steam Deck" : "Steam");
 
-export const steamItem = (game: SteamGame): MediaItem =>
-  makeItem({
+/** A game that is not on the shelf yet. Steam says when it was last played, never whether it was finished. */
+export function steamItem(game: SteamGame, now: IsoDate): MediaItem {
+  const lastPlayed = game.lastPlayed ? toIso(new Date(game.lastPlayed * 1000)) : null;
+  const item = makeItem({
     kind: "game",
     title: game.name,
     platform: steamPlatform(game),
@@ -79,7 +88,10 @@ export const steamItem = (game: SteamGame): MediaItem =>
     source: "steam",
     externalId: game.appId,
     deckMins: game.deckMins,
-    status: "active",
+    // Steam only forgets the day of games from many years ago.
+    status: "dropped",
     coverUrl: `https://cdn.cloudflare.steamstatic.com/steam/apps/${game.appId}/library_600x900.jpg`,
-    runs: [makeRun({ startedAt: game.lastPlayed ? toIso(new Date(game.lastPlayed * 1000)) : null, timeMins: game.playtimeMins })],
+    runs: [makeRun({ startedAt: lastPlayed, lastAt: lastPlayed, timeMins: game.playtimeMins })],
   });
+  return lastPlayed ? settle(item, lastPlayed, now) : item;
+}

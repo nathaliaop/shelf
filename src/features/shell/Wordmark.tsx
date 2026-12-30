@@ -2,10 +2,18 @@ import css from "./Wordmark.module.css";
 
 export const Wordmark = () => (
   <span className={css.wordmark}>
-    my shelf
+    shelf
     <svg viewBox="0 0 104 9" preserveAspectRatio="none" aria-hidden="true">
       <path d="M2 6q14-6 26-1t26-1 24 1 24-2" fill="none" stroke="var(--coral)" strokeWidth="3" strokeLinecap="round" />
     </svg>
+  </span>
+);
+
+/** The drawing and the name, as on top of every page. */
+export const Brand = () => (
+  <span className={css.brand}>
+    <ShelfMark size={40} />
+    <Wordmark />
   </span>
 );
 

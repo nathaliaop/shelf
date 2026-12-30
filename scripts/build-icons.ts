@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 
-/** Draws the PNG icons from public/icon.svg. Run after changing the SVG. */
+/** Draws every icon from public/icon.svg, the one inside the Switch app too. Run after changing the SVG. */
 const svg = await readFile("public/icon.svg", "utf8");
 // Maskable icons are cut to a circle by the phone, so theirs has square corners and more air.
 const maskable = svg.replace('rx="21"', "").replace("scale(1.14)", "scale(1)");
@@ -40,4 +40,27 @@ small.forEach((png, i) => {
   offset += png.length;
 });
 await writeFile("src/app/favicon.ico", Buffer.concat([header, ...small]));
+
+// The Switch wants a square JPEG. It sits after the program in the .nro, before the app's name, so it can be changed without building the app again.
+await page.setViewportSize({ width: 256, height: 256 });
+await page.setContent(`<style>body{margin:0}svg{display:block;width:100vw;height:100vh}</style>${svg.replace('rx="21"', "")}`);
+const photo = await page.screenshot({ type: "jpeg", quality: 92 });
+await writeFile("switch/icon.jpg", photo);
+await writeFile("public/shelf.nro", withIcon(await readFile("public/shelf.nro"), photo));
 await browser.close();
+
+/** After the program comes "ASET", a version, and where the icon, the name and the files are: a place and a size each, 8 bytes apiece. */
+function withIcon(nro: Buffer, icon: Buffer): Buffer {
+  const start = nro.readUInt32LE(0x18);
+  const assets = nro.subarray(start);
+  if (assets.toString("latin1", 0, 4) !== "ASET") throw new Error("This .nro has no icon to change");
+  const read = (at: number): number => Number(assets.readBigUInt64LE(at));
+  const [nameAt, nameSize, filesSize] = [read(24), read(32), read(48)];
+  if (filesSize) throw new Error("This .nro carries files, which would have to move too");
+  const table = Buffer.from(assets.subarray(0, 56));
+  table.writeBigUInt64LE(56n, 8);
+  table.writeBigUInt64LE(BigInt(icon.length), 16);
+  table.writeBigUInt64LE(BigInt(56 + icon.length), 24);
+  table.writeBigUInt64LE(BigInt(56 + icon.length + nameSize), 40);
+  return Buffer.concat([nro.subarray(0, start), table, icon, assets.subarray(nameAt, nameAt + nameSize)]);
+}

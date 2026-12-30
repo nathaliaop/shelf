@@ -25,7 +25,7 @@ export async function fetchDetails(item: Pick<MediaItem, "source" | "externalId"
   return callApi(`/api/details?${params}`, detailsSchema);
 }
 
-export const hitToItem = (hit: SearchHit): MediaItem =>
+export const hitToItem = ({ wellKnown: _wellKnown, ...hit }: SearchHit): MediaItem =>
   makeItem({
     ...hit,
     totalUnits: hit.totalUnits ?? null,

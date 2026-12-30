@@ -6,6 +6,8 @@ import type { Section, Tab } from "@/store/routes";
 export const test = base.extend({
   page: async ({ page }, use) => {
     const errors: string[] = [];
+    // The covers of the sample are on other sites. The drawings under them are always there.
+    await page.route(/image\.tmdb\.org|covers\.openlibrary\.org|s4\.anilist\.co|steamstatic\.com/, (r) => r.abort());
     page.on("pageerror", (e) => errors.push(e.message));
     await use(page);
     expect(errors).toEqual([]);

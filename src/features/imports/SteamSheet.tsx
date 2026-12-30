@@ -30,7 +30,7 @@ export function SteamSheet() {
   const now = useToday();
   const steamId = useShelf((s) => s.library.settings.steamId);
   const [games, setGames] = useState<SteamGame[] | null>(null);
-  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [left, setLeft] = useState<Set<string>>(new Set());
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -47,9 +47,10 @@ export function SteamSheet() {
   }, [steamId]);
 
   const { tracked, untracked } = matchSteam(library, games ?? []);
+  const chosen = untracked.filter((g) => !left.has(g.appId));
   const sync = async (): Promise<void> => {
     setBusy(true);
-    const work = [...tracked, ...untracked.filter((g) => chosen.has(g.appId)).map((game) => ({ game, item: steamItem(game) }))];
+    const work = [...tracked, ...chosen.map((game) => ({ game, item: steamItem(game, now) }))];
     let failures = 0;
     const updated = await inBatches(work, async ({ item, game }): Promise<MediaItem> => {
       const achievements = await fetchSteamAchievements(steamId, game.appId).catch(() => {
@@ -76,16 +77,21 @@ export function SteamSheet() {
       {steamId && !games && !error && <p>{t().imports.steamLooking}</p>}
       {games && (
         <>
-          <p>{tracked.length ? t().imports.steamTracked(tracked.length) : t().imports.steamNone}</p>
+          {tracked.length > 0 && <p>{t().imports.steamTracked(tracked.length)}</p>}
+          {untracked.length > 0 && <p>{t().imports.steamNew(untracked.length)}</p>}
+          {!tracked.length && !untracked.length && <p>{t().imports.steamNone}</p>}
+          <Button disabled={busy || !(tracked.length + chosen.length)} onClick={() => void sync()}>
+            {busy ? t().imports.syncing : t().imports.steamSync(tracked.length + chosen.length)}
+          </Button>
           <ul className={css.list}>
-            {untracked.slice(0, 60).map((g) => (
+            {untracked.map((g) => (
               <li key={g.appId}>
                 <CheckBox
-                  checked={chosen.has(g.appId)}
+                  checked={!left.has(g.appId)}
                   onChange={() => {
-                    const next = new Set(chosen);
+                    const next = new Set(left);
                     if (!next.delete(g.appId)) next.add(g.appId);
-                    setChosen(next);
+                    setLeft(next);
                   }}
                 >
                   {g.name}
@@ -94,9 +100,6 @@ export function SteamSheet() {
               </li>
             ))}
           </ul>
-          <Button disabled={busy || !(tracked.length + chosen.size)} onClick={() => void sync()}>
-            {busy ? t().imports.syncing : t().imports.steamSync(tracked.length + chosen.size)}
-          </Button>
         </>
       )}
     </Sheet>

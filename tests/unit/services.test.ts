@@ -118,7 +118,7 @@ describe("Steam and files, from the browser", () => {
     vi.stubGlobal("fetch", async (path: string) => Response.json(path.includes("achievements") ? { achievements: [] } : { games: [game] }));
     expect(await fetchSteamLibrary("76561190000000000")).toEqual([game]);
     expect(await fetchSteamAchievements("76561190000000000", "9")).toEqual([]);
-    expect(steamItem(game)).toMatchObject({ kind: "game", platform: "Steam", source: "steam", externalId: "9" });
+    expect(steamItem(game, "2026-06-06")).toMatchObject({ kind: "game", platform: "Steam", source: "steam", externalId: "9" });
   });
   it("saves files whichever way the host allows", async () => {
     const saver = vi.fn(async () => undefined);
@@ -144,6 +144,16 @@ describe("one search over every catalogue", () => {
     const shows = [hit({ kind: "tv", title: "Metaphor" }), hit({ kind: "tv", title: "Metaphor Lane" })];
     const games = [hit({ source: "rawg", kind: "game", title: "Metaphor: ReFantazio" })];
     expect(rank([shows, games], "metaphor", "tv").map((h) => h.title)).toEqual(["Metaphor", "Metaphor: ReFantazio", "Metaphor Lane"]);
+    const namesakes = [2001, 2002, 2003].map((year) => hit({ kind: "tv", title: "Metaphor", year }));
+    expect(rank([namesakes, games], "metaphor", "tv").map((h) => h.kind)).toEqual(["tv", "game", "tv", "tv"]);
+  });
+  it("shows a game once when TMDB has it as a show, but keeps a show some small game is named after", () => {
+    const show = hit({ kind: "tv", title: "Metaphor: ReFantazio", year: 2024 });
+    const game = hit({ source: "rawg", kind: "game", title: "Metaphor: ReFantazio", year: 2024, wellKnown: true });
+    expect(withoutTwins([show, game])).toEqual([game]);
+    expect(withoutTwins([show, { ...game, wellKnown: false }])).toHaveLength(2);
+    expect(withoutTwins([show, { ...game, year: 2010 }])).toHaveLength(2);
+    expect(withoutTwins([{ ...show, kind: "movie" }, game])).toHaveLength(2);
   });
   it("shows an anime once, from AniList", () => {
     const tmdb = hit({ kind: "tv", title: "Frieren", subtitle: "葬送のフリーレン", year: 2023 });

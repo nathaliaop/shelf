@@ -83,7 +83,7 @@ describe("dates and numbers", () => {
 describe("the screens", () => {
   const files = ["src/features", "src/ui"].flatMap((dir) => readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx")).map((f) => `${dir}/${f}`));
   /** Same in every language: the app's name and proper names. */
-  const ALLOWED = ["my shelf", "Steam ID", "h", "m"];
+  const ALLOWED = ["shelf", "Steam ID", "TMDB", "h", "m"];
   const SPOKEN = ["label", "title", "aria-label", "placeholder", "hint", "alt"];
 
   it.each(files)("%s takes its words from i18n", (file) => {

@@ -85,14 +85,27 @@ describe("Steam", () => {
   });
 });
 
+it("tells a Steam game being played from one left long ago, until it is played again", () => {
+  const at = (day: string | null, playtimeMins: number) => ({ appId: "1", name: "x", playtimeMins, deckMins: 0, lastPlayed: day ? Date.parse(day) / 1000 : null });
+  const now = "2026-06-06";
+  const old = steamItem(at("2020-02-02T12:00:00Z", 600), now);
+  expect(steamItem(at("2026-06-01T12:00:00Z", 600), now).status).toBe("active");
+  expect(old).toMatchObject({ status: "finished", runs: [{ finishedAt: "2020-02-02" }] });
+  expect(steamItem(at("2020-02-02T12:00:00Z", 30), now).status).toBe("dropped");
+  expect(steamItem(at(null, 600), now).status).toBe("dropped");
+  const done = { id: "A", name: "A", description: "", iconUrl: null, rarity: 5, unlocked: true, unlockedAt: "2020-01-20" };
+  expect(applySteam(at("2020-02-02T12:00:00Z", 600), [done], now)(old)).toMatchObject({ status: "finished", completedAt: "2020-01-20" });
+  expect(applySteam(at("2026-06-05T12:00:00Z", 660), [], now)(old)).toMatchObject({ status: "active", runs: [{ finishedAt: null, timeMins: 660 }] });
+});
+
 it("puts a Steam game on the Deck when most of it was played there", () => {
-  const on = (deckMins: number) => steamItem({ appId: "1", name: "x", playtimeMins: 100, deckMins, lastPlayed: null }).platform;
+  const on = (deckMins: number) => steamItem({ appId: "1", name: "x", playtimeMins: 100, deckMins, lastPlayed: null }, "2026-06-06").platform;
   expect([on(0), on(50), on(51)]).toEqual(["Steam", "Steam", "Steam Deck"]);
 });
 
 it("shares the hours of a Steam game between the Deck and the computer, as one game", () => {
   const played = { appId: "1", name: "x", playtimeMins: 100, deckMins: 75, lastPlayed: null };
-  const game = applySteam(played, [], "2026-06-06")(steamItem(played));
+  const game = applySteam(played, [], "2026-06-06")(steamItem(played, "2026-06-06"));
   expect(playedOn(game)).toEqual([{ platform: "Steam Deck", share: 0.75 }, { platform: "Steam", share: 0.25 }]);
   expect(isOn(game, "Steam") && isOn(game, "Steam Deck")).toBe(true);
   const stats = yearStats({ ...emptyLibrary(), items: [{ ...game, runs: [makeRun({ startedAt: "2026-06-01", timeMins: 100 })] }] }, 2026, "2026-06-06").games;
@@ -104,7 +117,7 @@ it("keeps one game when it was played on both Steam and the Switch, with the hou
   const steam = { appId: "1", name: "Hades", playtimeMins: 100, deckMins: 40, lastPlayed: null };
   const nx = { id: "9", name: "Hades", mins: 300, firstPlayed: "2020-01-01", lastPlayed: "2020-02-01" };
   const once = (item: ReturnType<typeof steamItem>, title = nx) => applyNxMatch(matchNxTitles([title], { ...emptyLibrary(), items: [item] })[0]!, "2026-06-06");
-  const onSteamFirst = once(steamItem(steam));
+  const onSteamFirst = once(steamItem(steam, "2026-06-06"));
   expect(onSteamFirst).toMatchObject({ platform: "Steam", source: "steam", externalId: "1", runs: [{ timeMins: 400 }] });
   expect(playTimes(once(onSteamFirst, { ...nx, mins: 330 }))).toEqual([{ platform: "Steam Deck", mins: 40 }, { platform: "Steam", mins: 60 }, { platform: "Switch 1", mins: 330 }]);
   const onSwitchFirst = applyNxMatch({ title: nx, item: null, addedMins: 300 }, "2026-06-06");

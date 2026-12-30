@@ -76,6 +76,7 @@ export function AddSheet({ initial, plan }: { initial: Category; plan?: { year: 
   const library = useLibrary();
   const [query, setQuery] = useState("");
   const [draft, setDraft] = useState<MediaItem | null>(null);
+  const [byHandAsked, askByHand] = useState(false);
   const text = query.trim();
   const search = useSearch(text, initial);
   const top = useRef<HTMLDivElement>(null);
@@ -93,6 +94,9 @@ export function AddSheet({ initial, plan }: { initial: Category; plan?: { year: 
   };
   const mine = plan || text.length > 1 ? library.items.filter((i) => !(plan && i.status === "finished") && plain(`${i.title} ${i.subtitle}`).includes(plain(text))).slice(0, 6) : [];
   const shown = (search?.hits ?? []).map(hitToItem).filter((hit) => !mine.some((i) => isSameTitle(i, hit)));
+
+  /** Asked for, or the only way left. */
+  const byHandOpen = byHandAsked || Boolean(search?.done && !shown.length && !mine.length);
 
   const save = (item: MediaItem, choice: AddChoice): void => {
     const added = choice === "now" ? startRun(now)(item) : item;
@@ -115,6 +119,23 @@ export function AddSheet({ initial, plan }: { initial: Category; plan?: { year: 
             <form className={css.search} onSubmit={(e) => e.preventDefault()}>
               <BareInput type="search" autoFocus label={t().add.search} value={query} onChange={(e) => setQuery(e.target.value)} />
             </form>
+            {text && !byHandOpen && (
+              <button type="button" className={css.ask} onClick={() => askByHand(true)}>
+                {t().add.byHandAsk}
+              </button>
+            )}
+            {text && byHandOpen && (
+              <div role="group" aria-label={t().add.byHand(text)}>
+                <p>{t().add.byHand(text)}</p>
+                <div className={css.kinds}>
+                  {CATEGORIES.map((category) => (
+                    <button key={category} type="button" onClick={() => byHand(category)}>
+                      {t().add.types[category]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {mine.length > 0 && (
               <>
                 <h3>{t().add.onShelf}</h3>
@@ -134,6 +155,11 @@ export function AddSheet({ initial, plan }: { initial: Category; plan?: { year: 
                 }}
                 note={(hit) => library.items.some((i) => isSameTitle(i, hit)) && t().add.mine}
               />
+              {search?.hits.some((hit) => hit.source === "rawg") && (
+                <a className={css.source} href="https://rawg.io" target="_blank" rel="noreferrer">
+                  {t().about.gameData}
+                </a>
+              )}
               {!search?.done && <p>{t().add.looking}</p>}
               {search?.problems.map((problem) => (
                 <p key={problem} role="alert">
@@ -142,18 +168,6 @@ export function AddSheet({ initial, plan }: { initial: Category; plan?: { year: 
               ))}
               {search?.done && !search.problems.length && shown.length === 0 && mine.length === 0 && text && <p>{t().add.noMatch(text)}</p>}
             </div>
-            {text && (
-              <div role="group" aria-label={t().add.byHand(text)}>
-                <p>{t().add.byHand(text)}</p>
-                <div className={css.kinds}>
-                  {CATEGORIES.map((category) => (
-                    <button key={category} type="button" onClick={() => byHand(category)}>
-                      {t().add.types[category]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
             {STANDALONE && <p className={css.source}>{t().add.builtIn}</p>}
           </>
         )}

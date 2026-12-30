@@ -129,6 +129,11 @@ export function ItemSheet({ id }: { id: string }) {
       {shown === "quotes" && <BookQuotes key="quotes" item={item} kind="quote" />}
       {shown === "lookups" && <BookQuotes key="lookups" item={item} kind="lookup" />}
       {shown === "edit" && <Details item={item} onDone={() => setPane("main")} />}
+      {item.source === "rawg" && (
+        <a className={css.credit} href={`https://rawg.io/games/${item.externalId}`} target="_blank" rel="noreferrer">
+          {t().about.gameData}
+        </a>
+      )}
     </Sheet>
   );
 }

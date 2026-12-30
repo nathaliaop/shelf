@@ -1,6 +1,7 @@
 import { addDays, daysBetween } from "@/domain/dates";
 import { defaultSettings, makeItem, makeRun } from "@/domain/factory";
 import type { Episode, IsoDate, Library, MediaItem } from "@/domain/types";
+import { SAMPLE_COVERS } from "./sampleCovers";
 import { SAMPLE_PLAN, SAMPLE_RECORDS, type SampleRecord, type SampleSeries } from "./sampleRecords";
 
 /** The year the demo shelf was written for. */
@@ -26,6 +27,7 @@ function buildItem({ runs, series, ...record }: SampleRecord, stamp: string, now
   const episodes = series ? buildEpisodes(series, now) : [];
   return makeItem({
     ...record,
+    coverUrl: SAMPLE_COVERS[record.id] ?? null,
     episodes,
     createdAt: stamp,
     updatedAt: stamp,
@@ -62,6 +64,7 @@ export function placeSample(library: Library, now: IsoDate): Library {
       const record = known.get(i.id);
       return {
         ...i,
+        coverUrl: i.coverUrl ?? SAMPLE_COVERS[i.id] ?? null,
         country: i.country ?? record?.country ?? null,
         deckMins: i.deckMins || (record?.deckMins ?? 0),
         alsoOn: i.alsoOn.length ? i.alsoOn : (record?.alsoOn ?? []),
