@@ -130,6 +130,9 @@ test("what is on the shelf already is opened, not added twice", async ({ page })
   await openSample(page);
   await page.getByRole("button", { name: "+ Add" }).click();
   const sheet = page.getByRole("dialog");
+  await sheet.getByRole("searchbox").fill("ades");
+  await expect(sheet.getByRole("button", { name: /Hades II/ })).toHaveCount(1);
+  await expect(sheet.getByRole("heading", { name: "Already on your shelf" })).toHaveCount(0);
   await sheet.getByRole("searchbox").fill("hades");
   await expect(sheet.getByRole("heading", { name: "Already on your shelf" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: /Hades II/ })).toHaveCount(1);

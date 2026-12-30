@@ -1,6 +1,10 @@
 /** Words with no accents or capitals, so "cafe" finds "Café". Other alphabets are left whole. */
 export const plain = (text: string): string => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
+const spaced = (text: string): string => ` ${plain(text).replace(/[^\p{L}\p{N}]+/gu, " ").trim()}`;
+/** Whether a title has what was typed, from the start of one of its words: "met" is in "How I Met Your Mother", "eth" is not in "Something". */
+export const hasWords = (title: string, typed: string): boolean => spaced(title).includes(spaced(typed));
+
 /** A title down to its letters and digits, to tell if two sources mean the same thing. */
 export const normalizeTitle = (title: string): string =>
   title

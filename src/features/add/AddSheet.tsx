@@ -5,7 +5,7 @@ import { anotherEdition, makeItem } from "@/domain/factory";
 import { CATEGORIES, categoryOf, isSeries, mediumOf } from "@/domain/kinds";
 import { doneBefore, startRun } from "@/domain/mutations";
 import { makePlanItem } from "@/domain/plan";
-import { plain } from "@/domain/text";
+import { hasWords } from "@/domain/text";
 import type { Category, IsoDate, MediaItem, Quarter } from "@/domain/types";
 import { t } from "@/i18n";
 import { errorText } from "@/i18n/errors";
@@ -34,6 +34,19 @@ const IN_SIGHT = 9;
 
 const NOTHING: Found = { hits: [], problems: [], done: true, waiting: [] };
 
+/** A pause in the typing, long enough to look something up. */
+const PAUSE = 450;
+
+/** What was typed, once the typing paused. Half a word is in too many titles, and their covers would come and go. */
+function useSettled(text: string): string {
+  const [settled, settle] = useState(text);
+  useEffect(() => {
+    const timer = setTimeout(() => settle(text), PAUSE);
+    return () => clearTimeout(timer);
+  }, [text]);
+  return text && settled;
+}
+
 /** Null while nothing was found yet. */
 function useSearch(query: string, first: Category, only: Category | null): Found | null {
   const [found, setFound] = useState<Found | null>(NOTHING);
@@ -50,7 +63,7 @@ function useSearch(query: string, first: Category, only: Category | null): Found
       await picturesReady(shortlist(next.hits, query).best.slice(0, IN_SIGHT).flatMap((hit) => (hit.coverUrl ? smallCover(hit.coverUrl) : [])));
       if (turn === latest && !controller.signal.aborted) setFound(next);
     };
-    const timer = setTimeout(() => void searchEverywhere(query, first, controller.signal, (next) => void show(next), only), STANDALONE ? 0 : 450);
+    const timer = setTimeout(() => void searchEverywhere(query, first, controller.signal, (next) => void show(next), only), STANDALONE ? 0 : PAUSE);
     return () => {
       clearTimeout(timer);
       controller.abort();
@@ -122,7 +135,8 @@ export function AddSheet({ initial, plan, like }: { initial: Category; plan?: { 
     addPlan(makePlanItem(item.id, plan.year, plan.quarter));
     closeDialog();
   };
-  const mine = plan || text.length > 1 ? library.items.filter((i) => fits(i) && !(plan && i.status === "finished") && plain(`${i.title} ${i.subtitle}`).includes(plain(text))).slice(0, 6) : [];
+  const typed = useSettled(text);
+  const mine = plan || typed.length > 1 ? library.items.filter((i) => fits(i) && !(plan && i.status === "finished") && hasWords(`${i.title} ${i.subtitle}`, typed)).slice(0, 6) : [];
   const [all, showAll] = useState("");
   const { best, rest } = shortlist((search?.hits ?? []).filter(fits), text);
   const isNew = (hit: MediaItem): boolean => !mine.some((i) => isSameTitle(i, hit));
