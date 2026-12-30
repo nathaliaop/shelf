@@ -9,6 +9,7 @@ import type { Episode, IsoDate, MediaItem, Run } from "@/domain/types";
 import { mergeEpisodes } from "../search";
 import type { Details, SearchHit } from "../search/types";
 import type { Past } from "./history";
+import { fitNumbers } from "./numbering";
 
 /** What the catalogues know about a title. */
 export interface Found {
@@ -33,7 +34,7 @@ export const findOwn = (past: Past, found: Found | null, items: MediaItem[]): Me
   const alike = items.filter((i) => sameSort(i, past.kind));
   return (
     alike.find((i) => found && i.externalId === found.hit.externalId && i.source === found.hit.source) ??
-    alike.find((i) => [i.title, i.subtitle].some((n) => names.includes(normalizeTitle(n))) && (past.kind === "tv" || !past.year || !i.year || Math.abs(past.year - i.year) <= 1)) ??
+    alike.find((i) => !(past.kind !== "book" && found && i.externalId && i.source === found.hit.source) && [i.title, i.subtitle].some((n) => names.includes(normalizeTitle(n))) && (past.kind === "tv" || !past.year || !i.year || Math.abs(past.year - i.year) <= 1)) ??
     null
   );
 };
@@ -74,10 +75,13 @@ function withEpisodes(item: MediaItem, past: Past, knowsAll: boolean, now: IsoDa
   const days = watched.flatMap((w) => w.at ?? []);
   const last = days.at(-1) ?? null;
 
+  // The day of the end is only known if the last episode has one.
+  const ended = watched.find((w) => w.episodeId === full.episodes.at(-1)?.id)?.at ? last : null;
+
   const left = full.episodes.filter((e) => !watched.some((w) => w.episodeId === e.id));
   const recent = last !== null && last >= addDays(now, -RECENT_DAYS);
-  const status = left.length === 0 ? (knowsAll || !recent ? "finished" : "active") : left.some((e) => hasAired(e, now)) ? (past.state === "dropped" || !recent ? "dropped" : "active") : "active";
-  const run = { ...(before ?? makeRun()), watched, startedAt: days[0] ?? null, finishedAt: status === "finished" ? last : null, progress: watched.length };
+  const status = left.length === 0 ? (knowsAll ? "finished" : past.state === "dropped" ? "dropped" : recent ? "active" : "finished") : left.some((e) => hasAired(e, now)) ? (past.state === "dropped" || !recent ? "dropped" : "active") : "active";
+  const run = { ...(before ?? makeRun()), watched, startedAt: watched[0]?.at ?? null, finishedAt: status === "finished" ? ended : null, progress: watched.length };
   const again = !before && status === "finished" && past.episodes.length > 0 && past.episodes.every((e) => e.days.length > 1);
   const second = again ? past.episodes.map((e) => ({ episodeId: idOf(e), at: e.days[1]! })).sort((a, b) => a.at.localeCompare(b.at)) : [];
   const rewatch = again ? [makeRun({ number: 2, watched: second, startedAt: second[0]!.at, finishedAt: second.at(-1)!.at, progress: second.length })] : [];
@@ -109,7 +113,7 @@ function lived(past: Past, found: Found | null, own: MediaItem | null, now: IsoD
   // Shows and movies take the name they have in your language. A book keeps the name of the edition you read.
   const named = found && !own && past.kind !== "book" ? { ...blank, title: found.hit.title, subtitle: found.hit.subtitle } : blank;
   const item = found ? describe(named, found, past.bookKind ?? found.hit.kind) : named;
-  if (isSeries(item)) return withEpisodes(item, past, Boolean(found?.details), now);
+  if (isSeries(item)) return withEpisodes(item, { ...past, episodes: fitNumbers(past.episodes, found?.details?.episodes.length ? found.details.episodes : item.episodes) }, Boolean(found?.details), now);
   if (own && (own.runs.length || own.status !== "queued" || past.state === "queued")) return item;
   if (past.state === "active" || (past.state === "dropped" && past.startedAt)) return { ...item, status: past.state, runs: [makeRun({ startedAt: past.startedAt, notes: past.notes })] };
   // Finished on a day nobody wrote down: it counts as finished, with no day made up for it.

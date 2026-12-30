@@ -168,6 +168,22 @@ test("years of shows, movies and books come in from one file each, and only once
   await expect(dialog.getByRole("alert")).toContainText("Nothing new");
 });
 
+test("a long list of shows never started is only brought in if you say so", async ({ page }) => {
+  await page.route("**/api/{find,search}?**", (route) => route.fulfill({ json: { hits: [] } }));
+  await openSample(page);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "TV Time, Bingers, Skoob, Obsidian" }).click();
+  const never = Array.from({ length: 31 }, (_, i) => `show,Never ${i},watching`).join("\n");
+  const dialog = page.getByRole("dialog");
+  await dialog.locator("input[type=file]").setInputFiles([
+    { name: "library.csv", mimeType: "text/csv", buffer: Buffer.from(`type,title,list_status\n${never}`) },
+    { name: "watches.csv", mimeType: "text/csv", buffer: Buffer.from("type,title,season_number,episode_number,last_watched_at\nepisode,Seen It,1,1,2020-01-01") },
+  ]);
+  await expect(dialog).toContainText("31 titles on your list you never started");
+  await dialog.getByRole("button", { name: "Only what I watched" }).click();
+  await expect(dialog.getByRole("status")).toContainText("1 title brought in");
+});
+
 test("a folder of Obsidian notes comes in with its quotes", async ({ page }) => {
   await page.route("**/api/search?**", (route) => route.fulfill({ json: { hits: [] } }));
   await openSample(page);

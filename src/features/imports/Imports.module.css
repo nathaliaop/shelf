@@ -52,3 +52,8 @@
   height: 14px;
   accent-color: var(--stamp);
 }
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

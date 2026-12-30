@@ -69,7 +69,7 @@ const COLUMNS = {
   creator: ["author", "autor", "autores", "authors"],
   isbn: ["isbn13", "isbn_13", "isbn", "isbn10", "isbn_10"],
   pages: ["number_of_pages", "paginas", "numero_de_paginas", "pages", "num_paginas"],
-  state: ["exclusive_shelf", "status", "situacao", "read_status", "status_de_leitura", "estante", "state", "bookshelves"],
+  state: ["exclusive_shelf", "list_status", "status", "situacao", "read_status", "status_de_leitura", "estante", "state", "bookshelves"],
   finished: ["date_read", "last_date_read", "data_de_leitura", "data_leitura", "data_de_conclusao", "data_da_leitura", "data_fim", "data_de_termino", "lido_em", "finished_at", "read_at", "termino", "fim"],
   started: ["date_started", "started_at", "data_de_inicio", "data_inicio", "inicio"],
   notes: ["my_review", "review", "resenha", "minha_resenha"],
@@ -105,7 +105,7 @@ export function toDay(text: string): IsoDate | null {
 
 /** The first that fits: "quero ler" also has "ler" in it. */
 const STATES: [RegExp, Status][] = [
-  [/to.?read|to.?watch|want|plan|quero|desej|watch.?list|for.?later|queued/, "queued"],
+  [/to.?read|to.?watch|want|plan|quero|desej|watch.?list|for.?later|queued|^follow/, "queued"],
   [/abandon|dropped|did.?not.?finish|dnf|stopped|archived|pausad|on.?hold/, "dropped"],
   [/currently|reading|lendo|relendo|watching|in.?progress|assistindo/, "active"],
   [/read|lido|finished|completed|watched|visto|concluid/, "finished"],
@@ -115,22 +115,32 @@ const stateFrom = (text: string): Status | null => STATES.find(([words]) => word
 /** Gathers rows about the same title, whichever file and order they come in. */
 class Shelf {
   readonly all = new Map<string, Past>();
+  /** The same titles by their catalogue numbers: one table may leave out the year another has. */
+  private readonly numbered = new Map<string, Past>();
   at(kind: Past["kind"], title: string, row: Row): Past {
     const year = kind === "tv" ? null : Number(/\d{4}/.exec(get(row, "released"))?.[0]) || null;
     // Two movies may share a name, but not a year. A show is one show.
     const key = `${kind}:${normalizeTitle(title)}:${kind === "movie" ? (year ?? "") : ""}:${kind === "book" ? normalizeTitle(get(row, "creator")) : ""}`;
-    const past = this.all.get(key) ?? {
+    const tmdb = catalogue(get(row, "tmdb"));
+    const number = tmdb && `${kind}:${tmdb}`;
+    const named = this.all.get(key);
+    // Namesakes with numbers of their own are different titles, however alike the names.
+    const other = Boolean(named?.tmdb && tmdb && named.tmdb !== tmdb);
+    const known = this.numbered.get(number) ?? (other ? undefined : named);
+    const past = known ?? {
       ...emptyPast(kind, title),
       creator: get(row, "creator"),
       year,
       isbn: get(row, "isbn").replace(/[^\dXx]/g, ""),
       pages: wholeNumber(get(row, "pages")) || null,
     };
-    past.tmdb ||= catalogue(get(row, "tmdb"));
+    past.year ??= year;
+    past.tmdb ||= tmdb;
     past.tvdb ||= catalogue(get(row, "tvdb"));
     past.imdb ||= catalogue(get(row, "imdb"), /^tt\d+$/);
     past.favorite ||= isYes(get(row, "favorite"));
-    this.all.set(key, past);
+    if (number && !this.numbered.has(number)) this.numbered.set(number, past);
+    if (!known) this.all.set(other ? `${key}:${tmdb}` : key, past);
     return past;
   }
 }
@@ -169,6 +179,20 @@ function sawMovie(past: Past, day: IsoDate | null): void {
   past.state = "finished";
   if (day && (!past.finishedAt || day < past.finishedAt)) past.finishedAt = past.startedAt = day;
 }
+
+/** Nobody watches this many episodes in a day. */
+const MOST_IN_A_DAY = 60;
+
+/** A day with hundreds of episodes is the day they were ticked off in the app, not the day they were watched. */
+function forgetTickedDays(all: Past[]): void {
+  const count = new Map<IsoDate, number>();
+  const episodes = all.flatMap((p) => p.episodes);
+  for (const day of episodes.flatMap((e) => e.days)) count.set(day, (count.get(day) ?? 0) + 1);
+  for (const e of episodes) e.days = e.days.filter((day) => count.get(day)! <= MOST_IN_A_DAY);
+}
+
+/** On a list, but never started. */
+export const isUnstarted = (p: Past): boolean => p.kind !== "book" && !p.episodes.length && p.state !== "finished" && p.state !== "dropped";
 
 const READ_BY_NAME = /rating|comment|react|review|profile|friend|follower|following|message|notif|badge|character|(^|[^h])lists?\b/;
 
@@ -224,6 +248,7 @@ export function parseHistory(files: TextFile[]): Past[] {
     else readWatching(shelf, name, rows);
   }
   const found = [...shelf.all.values()].filter((p) => p.kind !== "tv" || p.episodes.length || p.state);
+  forgetTickedDays(found);
   if (!found.length) throw new ReadableError(t().imports.notHistory);
   return found;
 }

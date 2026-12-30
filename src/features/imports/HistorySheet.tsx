@@ -6,7 +6,7 @@ import { errorText } from "@/i18n/errors";
 import { useToday } from "@/features/shared/hooks";
 import { STANDALONE } from "@/services/capabilities";
 import { bringAll } from "@/services/imports/bringIn";
-import { parseHistory } from "@/services/imports/history";
+import { isUnstarted, parseHistory, type Past } from "@/services/imports/history";
 import { lookUpAll } from "@/services/imports/lookUp";
 import { parseNotes } from "@/services/imports/notes";
 import { readTexts } from "@/services/imports/zip";
@@ -17,10 +17,14 @@ import { Sheet } from "@/ui/Sheet";
 import { DropBox } from "./DropBox";
 import css from "./Imports.module.css";
 
+/** Up to here, titles never started just go to the queue. A longer list is worth a question. */
+const FEW = 30;
+
 /** Brings in years of shows, movies and books from the apps they were kept in. */
 export function HistorySheet() {
   const now = useToday();
   const [step, setStep] = useState<{ done: number; total: number } | null>(null);
+  const [asking, setAsking] = useState<Past[] | null>(null);
   const [said, setSaid] = useState("");
   const [finished, setFinished] = useState(false);
 
@@ -32,6 +36,17 @@ export function HistorySheet() {
       const notes = parseNotes(texts.filter((f) => /\.md$/i.test(f.name)));
       const tables = texts.filter((f) => !/\.md$/i.test(f.name));
       const all = [...notes, ...(tables.length || !notes.length ? parseHistory(tables) : [])];
+      const unstarted = all.filter(isUnstarted).length;
+      if (unstarted > FEW && unstarted < all.length) setAsking(all);
+      else await bring(all);
+    } catch (e) {
+      setSaid(errorText(e, t().common.fileUnreadable));
+    }
+  };
+
+  const bring = async (all: Past[]): Promise<void> => {
+    setAsking(null);
+    try {
       const total = all.length;
       setStep({ done: 0, total });
       const found = await lookUpAll(all, useShelf.getState().library.settings.homeCountry, (done) => setStep({ done, total }));
@@ -57,6 +72,16 @@ export function HistorySheet() {
           <p role="status">{t().imports.historyLooking(step.done, step.total)}</p>
           <progress className={css.progress} value={step.done} max={step.total} aria-label={t().imports.historyTitle} />
           <p>{t().imports.historyStay}</p>
+        </>
+      ) : asking ? (
+        <>
+          <p>{t().imports.historyUnstarted(asking.filter(isUnstarted).length)}</p>
+          <div className={css.answers}>
+            <Button onClick={() => void bring(asking.filter((p) => !isUnstarted(p)))}>{t().imports.historyOnlySeen}</Button>
+            <Button tone="plain" onClick={() => void bring(asking)}>
+              {t().imports.historyAll}
+            </Button>
+          </div>
         </>
       ) : (
         !finished && (

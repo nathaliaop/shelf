@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { makeItem, makeRun } from "@/domain/factory";
 import { bringIn, findOwn, type Found } from "@/services/imports/bringIn";
 import { parseCsv } from "@/services/imports/csv";
-import { parseHistory, toDay } from "@/services/imports/history";
+import { isUnstarted, parseHistory, toDay } from "@/services/imports/history";
 import { readTexts } from "@/services/imports/zip";
 
 const NOW = "2026-12-30";
@@ -107,6 +107,23 @@ describe("TV Time and Bingers", () => {
       ["movie", "Alien", "finished", "", 0, "2023-03-05"],
     ]);
   });
+  it("puts Bingers' two tables together, whichever has the year", () => {
+    const all = parseHistory([
+      { name: "watches.csv", text: "type,title,tvdb_id,tmdb_id,season_number,episode_number,first_watched_at,last_watched_at,plays\nmovie,Ghostbusters,,620,,,2024-01-02T12:00:00.000Z,2024-01-02T12:00:00.000Z,1\nepisode,Dark,1,70523,1,1,2024-01-02T12:00:00.000Z,2024-01-02T12:00:00.000Z,1" },
+      { name: "library.csv", text: "type,title,original_title,year,tvdb_id,tmdb_id,favorite,list_status\nmovie,Ghostbusters,,2016,,43074,no,following\nmovie,Ghostbusters,,1984,,620,yes,following\nshow,Dark,,2017,1,70523,no,stopped\nshow,Lost,,2004,2,4607,no,watching" },
+    ]);
+    expect(all.map((p) => [p.title, p.tmdb, p.year, p.state, p.favorite, p.finishedAt, isUnstarted(p)])).toEqual([
+      ["Ghostbusters", "620", 1984, "finished", true, "2024-01-02", false],
+      ["Dark", "70523", null, "dropped", false, null, false],
+      ["Ghostbusters", "43074", 2016, "queued", false, null, true],
+      ["Lost", "4607", null, "active", false, null, true],
+    ]);
+  });
+  it("does not take the day hundreds of episodes were ticked off as the day they were watched", () => {
+    const rows = Array.from({ length: 61 }, (_, i) => `Dark,1,${i + 1},2015-10-05`).join("\n");
+    const past = only("episodes.csv", `show_name,season,episode,watched_at\n${rows}\nDark,1,62,2015-10-06`);
+    expect(past.episodes.map((e) => e.days).slice(-2)).toEqual([[], ["2015-10-06"]]);
+  });
   it("says so when there is nothing to read", () => {
     expect(() => parseHistory([{ name: "x.csv", text: "a,b\n1,2" }])).toThrow(/nothing in this file/);
   });
@@ -164,6 +181,28 @@ describe("bringing a title in", () => {
   it("counts a second watch only when all of it was seen again", () => {
     expect(bringIn(dark("Dark,1,1,2021-01-01\nDark,1,2,2021-01-05\nDark,1,1,2022-01-01\nDark,1,2,2022-01-05"), found(two), null, NOW).runs.map((r) => r.finishedAt)).toEqual(["2021-01-05", "2022-01-05"]);
     expect(bringIn(dark("Dark,1,1,2021-01-01\nDark,1,2,2021-01-05\nDark,1,1,2022-01-01"), found(two), null, NOW).runs).toHaveLength(1);
+  });
+  it("follows the order when the catalogue cuts the seasons elsewhere", () => {
+    const long = Array.from({ length: 6 }, (_, i) => episode(i + 1, "2020-01-01"));
+    const cut = dark([1, 2, 3].flatMap((s) => [1, 2].map((n) => `Dark,${s},${n},2021-0${s}-0${n}`)).join("\n"));
+    const item = bringIn(cut, found(long), null, NOW);
+    expect(item).toMatchObject({ status: "finished", runs: [{ startedAt: "2021-01-01", finishedAt: "2021-03-02", progress: 6 }] });
+    expect(item.episodes).toHaveLength(6);
+    expect(bringIn(cut, found(long), item, NOW)).toBe(item);
+  });
+  it("does not mix two shows of the same name", () => {
+    const past = dark("Dark,1,1,2021-01-01");
+    const other = makeItem({ kind: "tv", title: "Dark", source: "tmdb", externalId: "8" });
+    expect(findOwn(past, found(two), [other])).toBeNull();
+  });
+  it("keeps a show you stopped as put down, even when no catalogue knows it", () => {
+    const past = { ...dark("Dark,1,1,2021-01-01"), state: "dropped" as const };
+    expect(bringIn(past, null, null, NOW).status).toBe("dropped");
+  });
+  it("leaves the days out when the file does not know them", () => {
+    const past = dark("Dark,1,1,2021-01-01\nDark,1,2,2021-01-05");
+    past.episodes.forEach((e) => (e.days = []));
+    expect(bringIn(past, found(two), null, NOW)).toMatchObject({ status: "finished", runs: [{ startedAt: null, finishedAt: null, timeMins: 40 }] });
   });
   it("adds only what is missing to a title you have, and nothing the second time", () => {
     const past = dark("Dark,1,1,2021-01-01\nDark,1,2,2021-01-05");

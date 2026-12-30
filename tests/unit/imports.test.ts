@@ -4,7 +4,7 @@ import { isOn, playedOn, playTimes, totalMins } from "@/domain/progress";
 import { yearStats } from "@/domain/stats";
 import { finishedBack, finishRun, stillPlaying } from "@/domain/mutations";
 import { applyNxMatch, matchNxTitles, parseNxLog } from "@/services/imports/nx";
-import { applySteam, bringSteam, matchSteam, steamItem } from "@/services/imports/steam";
+import { applySteam, bringSteam, matchSteam, steamItem, wasLeftOut } from "@/services/imports/steam";
 
 const file = JSON.stringify({
   exportVersion: "1.0",
@@ -156,4 +156,11 @@ it("keeps one game when it was played on both Steam and the Switch, with the hou
   const synced = applySteam({ ...steam, playtimeMins: 130 }, [], "2026-06-06")(applySteam(steam, [], "2026-06-06")(tracked[0]!.item));
   expect(synced).toMatchObject({ platform: "Switch 1", source: "nx", runs: [{ timeMins: 430 }] });
   expect(playTimes(synced)).toEqual([{ platform: "Switch 1", mins: 300 }, { platform: "Steam Deck", mins: 40 }, { platform: "Steam", mins: 90 }]);
+});
+
+it("keeps out a Steam game you did not bring last time, until you play it again", () => {
+  const game = { appId: "1", name: "Ori", playtimeMins: 1, deckMins: 0, lastPlayed: Date.parse("2025-01-01T00:00:00Z") / 1000 } as Parameters<typeof wasLeftOut>[0];
+  expect(wasLeftOut(game, null)).toBe(false);
+  expect(wasLeftOut(game, "2026-12-30T00:00:00Z")).toBe(true);
+  expect(wasLeftOut(game, "2024-12-30T00:00:00Z")).toBe(false);
 });

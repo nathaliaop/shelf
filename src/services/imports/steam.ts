@@ -135,3 +135,6 @@ export function bringSteam(game: SteamGame, achievements: SteamAchievements, now
   const done = doneBefore(null, now)(guessed);
   return { ...done, runs: done.runs.map((r) => ({ ...r, timeMins: game.playtimeMins })) };
 }
+
+/** A game you did not bring last time stays out, unless you have played it since. */
+export const wasLeftOut = (game: SteamGame, lastSync: string | null): boolean => Boolean(lastSync) && (game.lastPlayed ?? 0) * 1000 <= Date.parse(lastSync!);
