@@ -23,6 +23,9 @@
 .sage {
   background: var(--sage);
 }
+.coral {
+  background: var(--coral-light);
+}
 .plain {
   background: transparent;
   border-color: currentColor;

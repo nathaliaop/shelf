@@ -4,7 +4,7 @@ import { cx } from "./cx";
 import { Icon, type IconName } from "./Icon";
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
-  tone?: "sticky" | "sage" | "plain" | "danger";
+  tone?: "sticky" | "sage" | "coral" | "plain" | "danger";
   icon?: IconName;
 }
 export function Button({ tone = "sticky", icon, className, children, type = "button", ...rest }: Props) {

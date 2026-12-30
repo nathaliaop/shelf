@@ -15,6 +15,11 @@ test("one search finds a title in every form it has", async ({ page }) => {
   await expect(found.nth(0)).toContainText(/TV ?2019/);
   await expect(found.nth(1)).toContainText(/Book ?1993/);
   await expect(found.nth(2)).toContainText(/Game ?2015/);
+  // The wrong one: the X goes back to what was found.
+  await found.nth(0).getByRole("button").click();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet.getByRole("searchbox")).toHaveValue("the witcher");
+  await expect(found).toHaveCount(3);
   await found.nth(2).getByRole("button").click();
   await sheet.getByRole("button", { name: "Save for later" }).click();
   await goTo(page, "play", "backlog");

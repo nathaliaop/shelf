@@ -126,7 +126,7 @@ export function SteamSheet() {
           {untracked.length > 0 && <p>{t().imports.steamNew(untracked.length)}</p>}
           {!tracked.length && !untracked.length && <p>{t().imports.steamNone}</p>}
           <Button disabled={busy || !(tracked.length + chosen.length)} onClick={() => void sync()}>
-            {busy ? t().imports.syncing : t().imports.steamSync(tracked.length + chosen.length)}
+            {busy ? t().imports.syncing : tracked.length ? t().imports.steamSync(tracked.length + chosen.length) : t().imports.steamAdd(chosen.length)}
           </Button>
           {groups.map(({ group, list }) => (
             <section key={group}>

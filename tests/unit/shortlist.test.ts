@@ -31,6 +31,17 @@ it("shows what there is when nothing has the words, as with a typo, and never mo
   expect(shortlist(many, "dune").rest).toHaveLength(0);
 });
 
+it("never takes away what it has shown when a slower place answers", () => {
+  const film: SearchHit = { ...book("Tudo é Rio", "", false), source: "tmdb", kind: "movie" };
+  const loose = { ...film, externalId: "2", title: "Tudo é Rio de Janeiro" };
+  const early = shortlist([film, loose], "tudo é rio", false).best;
+  expect(early).toEqual([film]);
+  const late = [film, loose, book("Tudo é rio", "Carla Madeira"), book("TUDO É RIO", "Someone Else", false)];
+  expect(names(shortlist(late, "tudo é rio").best)).toEqual(["Tudo é Rio/", "Tudo é rio/Carla Madeira"]);
+  expect(shortlist([loose], "tudo é rio", false).best).toEqual([]);
+  expect(shortlist([loose], "tudo é rio").best).toEqual([loose]);
+});
+
 it("asks each place for a small picture", () => {
   expect(smallCover("https://covers.openlibrary.org/b/id/1-L.jpg")).toBe("https://covers.openlibrary.org/b/id/1-M.jpg");
   expect(smallCover("https://image.tmdb.org/t/p/w342/a.jpg")).toBe("https://image.tmdb.org/t/p/w185/a.jpg");

@@ -15,7 +15,7 @@ import css from "./AddSheet.module.css";
 /** later: wishlist. now: start it today. seen: done already, go and write when. */
 export type AddChoice = "later" | "now" | "seen";
 
-export function ConfirmForm({ initial, onBack, onSave }: { initial: MediaItem; onBack: () => void; onSave: (item: MediaItem, choice: AddChoice, date?: IsoDate | null) => void }) {
+export function ConfirmForm({ initial, onSave }: { initial: MediaItem; onSave: (item: MediaItem, choice: AddChoice, date?: IsoDate | null) => void }) {
   const byRecent = (a: MediaItem, b: MediaItem): number => b.updatedAt.localeCompare(a.updatedAt);
   const lastPlayedOn = [...useItems(isGame)].sort(byRecent).find((g) => g.platform)?.platform;
   const lastMangaOn = [...useItems(isManga)].sort(byRecent).find((m) => m.format)?.format;
@@ -59,9 +59,6 @@ export function ConfirmForm({ initial, onBack, onSave }: { initial: MediaItem; o
       {ended !== null ? (
         <div className={css.row}>
           <Button type="submit">{t().common.save}</Button>
-          <Button tone="plain" onClick={() => setEnded(null)}>
-            {t().common.back}
-          </Button>
         </div>
       ) : (
       <div className={css.row}>
@@ -69,7 +66,7 @@ export function ConfirmForm({ initial, onBack, onSave }: { initial: MediaItem; o
           {t().add.later}
         </Button>
         {isMovie(item) ? (
-          <Button tone="sage" icon="check" disabled={!title} onClick={() => save("seen")}>
+          <Button tone="coral" disabled={!title} onClick={() => save("seen")}>
             {t().add.seen}
           </Button>
         ) : (
@@ -78,13 +75,10 @@ export function ConfirmForm({ initial, onBack, onSave }: { initial: MediaItem; o
           </Button>
         )}
         {!isMovie(item) && !isCourse(item) && (
-          <Button tone="plain" icon="check" disabled={!title} onClick={() => setEnded("")}>
+          <Button tone="coral" disabled={!title} onClick={() => setEnded("")}>
             {t().add.already[mediumOf(item)]}
           </Button>
         )}
-        <Button tone="plain" onClick={onBack}>
-          {t().common.back}
-        </Button>
       </div>
       )}
     </form>

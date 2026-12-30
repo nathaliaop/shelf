@@ -14,7 +14,7 @@ test("a book on paper and as audio is one book, read in either", async ({ page }
   await expect(sheet.getByText("Audiobook + Physical")).toBeVisible();
   await sheet.getByRole("button", { name: "Edit", exact: true }).click();
   await sheet.getByRole("button", { name: "Remove Physical" }).click();
-  await sheet.getByRole("button", { name: "Another format" }).click();
+  await sheet.getByRole("button", { name: "Add another copy" }).click();
   await choose(page, "Format", "Ebook");
   await sheet.getByRole("button", { name: "Save", exact: true }).click();
   await expect(sheet.getByText("Audiobook + Ebook")).toBeVisible();
@@ -45,7 +45,7 @@ test("with a book on paper and on the Kindle, a quote says which page it means",
   await expect(place).not.toContainText("Physical");
   await sheet.getByRole("button", { name: "Progress" }).click();
   await sheet.getByRole("button", { name: "Edit", exact: true }).click();
-  await sheet.getByRole("button", { name: "Another format" }).click();
+  await sheet.getByRole("button", { name: "Add another copy" }).click();
   await sheet.getByRole("button", { name: "Save", exact: true }).click();
   await sheet.getByRole("button", { name: "Highlights" }).click();
   await expect(place).toContainText(/Physical|Ebook/);

@@ -191,7 +191,7 @@ test("Steam: hours and achievements arrive together", async ({ page }) => {
   await expect(page.getByRole("checkbox", { name: "Hollow Test" })).toBeChecked();
   await expect(page.getByRole("combobox", { name: "How Hollow Test goes in" })).toHaveText("Playing");
   await page.getByText("Only a Demo").click();
-  await page.getByRole("button", { name: /^Sync \d/ }).click();
+  await page.getByRole("button", { name: /^Add \d/ }).click();
   await goTo(page, "play", "playing");
   await expect(row(page, "Hollow Test")).toContainText("2h");
   await expect(row(page, "Only a Demo")).toHaveCount(0);
@@ -393,7 +393,7 @@ test("Steam: a wrong guess is corrected in the list, before it comes", async ({ 
   await how("Long One").click();
   await page.getByRole("option", { name: "Chasing 100%" }).click();
   await expect(how("Long One")).toHaveText("Chasing 100%");
-  await page.getByRole("button", { name: /^Sync \d/ }).click();
+  await page.getByRole("button", { name: /^Add \d/ }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await goTo(page, "play", "finished");
   await expect(row(page, "Tiny Gem")).toBeVisible();

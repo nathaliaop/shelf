@@ -1,20 +1,25 @@
-.cover {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
 .photo {
-  flex: none;
-  width: 64px;
-  height: 84px;
-  padding: 5px 5px 12px;
+  position: relative;
+  display: block;
+  width: 78px;
+  height: 104px;
+  padding: 5px 5px 14px;
+  border: 0;
   background: #fff;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
 }
-.buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.edit {
+  position: absolute;
+  right: -10px;
+  bottom: -8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--card-ink);
+  border-radius: 50%;
+  background: var(--sticky);
+  color: var(--card-ink);
 }
 /* One line to slide along, however many there are. */
 .editions {

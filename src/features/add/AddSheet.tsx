@@ -47,7 +47,7 @@ function useSearch(query: string, first: Category, only: Category | null): Found
     let latest = 0;
     const show = async (next: Found): Promise<void> => {
       const turn = ++latest;
-      await picturesReady(shortlist(next.hits, query).best.slice(0, IN_SIGHT).flatMap((hit) => (hit.coverUrl ? smallCover(hit.coverUrl) : [])));
+      await picturesReady(shortlist(next.hits, query, next.done).best.slice(0, IN_SIGHT).flatMap((hit) => (hit.coverUrl ? smallCover(hit.coverUrl) : [])));
       if (turn === latest && !controller.signal.aborted) setFound(next);
     };
     const timer = setTimeout(() => void searchEverywhere(query, first, controller.signal, (next) => void show(next), only), STANDALONE ? 0 : 450);
@@ -124,7 +124,7 @@ export function AddSheet({ initial, plan, like }: { initial: Category; plan?: { 
   };
   const mine = plan || text.length > 1 ? library.items.filter((i) => fits(i) && !(plan && i.status === "finished") && hasWords(`${i.title} ${i.subtitle}`, text)).slice(0, 6) : [];
   const [all, showAll] = useState("");
-  const { best, rest } = shortlist((search?.hits ?? []).filter(fits), text);
+  const { best, rest } = shortlist((search?.hits ?? []).filter(fits), text, search?.done);
   const isNew = (hit: MediaItem): boolean => !mine.some((i) => isSameTitle(i, hit));
   const more = rest.map(hitToItem).filter(isNew);
   const shown = [...best.map(hitToItem).filter(isNew), ...(all === text ? more : [])];
@@ -150,11 +150,14 @@ export function AddSheet({ initial, plan, like }: { initial: Category; plan?: { 
       .catch((e: unknown) => notify(t().add.detailsFailed(errorText(e))));
   };
 
+  /** From a title you picked, back to where you picked it, with the search still there. */
+  const leave = (): void => (!draft ? closeDialog() : like ? openItem(like) : setDraft(null));
+
   return (
-    <Sheet title={plan ? t().add.planTitle(plan.quarter, plan.year) : t().add.title} onClose={closeDialog}>
+    <Sheet title={plan ? t().add.planTitle(plan.quarter, plan.year) : t().add.title} onClose={leave}>
       <div ref={top} className={css.page}>
         {draft ? (
-          <ConfirmForm initial={draft} onBack={() => (like ? openItem(like) : setDraft(null))} onSave={save} />
+          <ConfirmForm initial={draft} onSave={save} />
         ) : (
           <>
             <form className={css.search} onSubmit={(e) => e.preventDefault()}>

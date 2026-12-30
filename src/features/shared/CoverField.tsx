@@ -6,12 +6,11 @@ import { t } from "@/i18n";
 import { errorText } from "@/i18n/errors";
 import { editionCovers, hasEditionCovers, smallCover, type EditionCover } from "@/services/editionCovers";
 import { readPhoto } from "@/services/photo";
-import { Button } from "@/ui/Button";
 import { Icon } from "@/ui/Icon";
 import { Cover } from "@/ui/Cover";
 import css from "./CoverField.module.css";
 
-/** The cover of any edition of a book, or your own photo. Without one, the title keeps its drawing. */
+/** The cover of any edition of a book, or your own photo. Without one, the title keeps its drawing. The cover is its own button. */
 export function CoverField({ item, onChange }: { item: MediaItem; onChange: (coverUrl: string | null) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
@@ -36,20 +35,13 @@ export function CoverField({ item, onChange }: { item: MediaItem; onChange: (cov
   };
   return (
     <div>
-      <div className={css.cover} role="group" aria-label={t().detail.cover}>
-        <span className={css.photo}>
+      <div role="group" aria-label={t().detail.cover}>
+        <button type="button" className={css.photo} aria-label={item.coverUrl ? t().detail.changeCover : t().detail.chooseCover} aria-expanded={hasEditionCovers(item) ? covers !== null : undefined} onClick={choose}>
           <Cover item={item} />
-        </span>
-        <div className={css.buttons}>
-          <Button tone="plain" aria-expanded={hasEditionCovers(item) ? covers !== null : undefined} onClick={choose}>
-            {item.coverUrl ? t().detail.changeCover : t().detail.chooseCover}
-          </Button>
-          {item.coverUrl && (
-            <Button tone="plain" onClick={() => onChange(null)}>
-              {t().detail.noCover}
-            </Button>
-          )}
-        </div>
+          <span className={css.edit}>
+            <Icon name="edit" size={16} />
+          </span>
+        </button>
         <input ref={input} type="file" accept="image/*" hidden onChange={(e) => void load(e.target.files?.[0]).finally(() => input.current && (input.current.value = ""))} />
       </div>
       {covers && (
