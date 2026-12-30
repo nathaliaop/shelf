@@ -507,7 +507,7 @@ export const pt: Messages = {
     steamGroups: { active: "Jogando", dropped: "Largados", finished: "Zerados" },
     steamTracked: (n) => `${count(n, "jogo da sua estante vai receber", "jogos da sua estante vão receber")} horas e conquistas novas.`,
     steamNew: (n) => `${count(n, "jogo novo", "jogos novos")} para trazer. Desmarque os que não quiser e corrija o que estiver errado.`,
-    steamStates: { active: "Jogando", finished: "Zerado", dropped: "Largado" },
+    steamStates: { active: "Jogando", finished: "Zerado", hunting: "Rumo aos 100%", dropped: "Largado" },
     steamStateOf: (title) => `Como ${title} entra`,
     steamNone: "A Steam não tem jogos jogados para trazer.",
     steamSync: (n) => `Sincronizar ${n}`,

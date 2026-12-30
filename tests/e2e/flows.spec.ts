@@ -125,7 +125,7 @@ test("a code scanned from the Switch brings every game in, even on a new phone",
   // An hour, years ago, is not a finished game.
   await tab(page, "Backlog");
   const zelda = page.getByRole("article").filter({ hasText: "Breath of the Wild" });
-  await expect(page.getByRole("heading", { name: "Put down" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dropped" })).toBeVisible();
   await zelda.getByRole("button", { name: "I finished it" }).click();
   await tab(page, "Finished");
   await expect(zelda).toContainText("2023");

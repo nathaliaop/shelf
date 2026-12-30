@@ -40,7 +40,7 @@ test("a show: write a season in, tick it, put it down, pick it up, finish it", a
   await sheet.getByLabel("Episodes", { exact: true }).fill("3");
   await sheet.getByRole("button", { name: "Write it in" }).click();
   await sheet.getByText("1. Episode 1").click();
-  await sheet.getByRole("button", { name: "Put it down" }).click();
+  await sheet.getByRole("button", { name: "Drop it" }).click();
   await sheet.getByRole("button", { name: "Pick it up again" }).click();
   await expect(sheet.getByRole("button", { name: "I finished it" })).toHaveCount(0);
   await sheet.getByText("2. Episode 2").click();
@@ -376,18 +376,27 @@ test("Steam: a wrong guess is corrected in the list, before it comes", async ({ 
   await goTo(page, "play", "playing");
   await page.getByRole("button", { name: "Sync Steam" }).click();
   const how = (title: string) => page.getByRole("combobox", { name: `How ${title} goes in` });
-  await expect(how("Tiny Gem")).toHaveText("Put down");
+  await expect(how("Tiny Gem")).toHaveText("Dropped");
   await expect(how("Whole Thing")).toHaveText("100%");
   await expect(how("Long One")).toHaveText("Finished");
   const groups = page.getByRole("dialog").getByRole("heading", { level: 3 });
-  await expect(groups).toHaveText(["Put down · 1", "100% · 1", "Finished · 1"]);
+  await expect(groups).toHaveText(["Dropped · 1", "100% · 1", "Finished · 1"]);
   await how("Tiny Gem").click();
   await page.getByRole("option", { name: "Finished" }).click();
   // Corrected, and still in its place.
   await expect(how("Tiny Gem")).toHaveText("Finished");
-  await expect(groups).toHaveText(["Put down · 1", "100% · 1", "Finished · 1"]);
+  await expect(groups).toHaveText(["Dropped · 1", "100% · 1", "Finished · 1"]);
+  // A game already at 100% has nothing left to go for.
+  await how("Whole Thing").click();
+  await expect(page.getByRole("option")).toHaveText([/Playing/, /100%/, /Dropped/]);
+  await page.keyboard.press("Escape");
+  await how("Long One").click();
+  await page.getByRole("option", { name: "Chasing 100%" }).click();
+  await expect(how("Long One")).toHaveText("Chasing 100%");
   await page.getByRole("button", { name: /^Sync \d/ }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await goTo(page, "play", "finished");
   await expect(row(page, "Tiny Gem")).toBeVisible();
+  await goTo(page, "play", "complete");
+  await expect(row(page, "Long One")).toBeVisible();
 });

@@ -3,7 +3,7 @@ import { toIso } from "@/domain/dates";
 import { makeItem, makeRun } from "@/domain/factory";
 import { doneBefore, finishedBack, finishRun, reopen, settleCompletion, stillPlaying } from "@/domain/mutations";
 import { isGame } from "@/domain/kinds";
-import { currentRun, finishedByConsole, isComplete100, minsOn } from "@/domain/progress";
+import { aimsFor100, currentRun, finishedByConsole, isComplete100, minsOn } from "@/domain/progress";
 import { achievementSchema } from "@/domain/schema";
 import type { IsoDate, Library, MediaItem } from "@/domain/types";
 import { locale } from "@/i18n";
@@ -100,8 +100,12 @@ export function steamItem(game: SteamGame, now: IsoDate): MediaItem {
 }
 
 /** What a game that comes from Steam is taken for, until you say otherwise. */
-export const STEAM_STATES = ["active", "finished", "dropped"] as const;
+export const STEAM_STATES = ["active", "finished", "hunting", "dropped"] as const;
 export type SteamState = (typeof STEAM_STATES)[number];
+export function steamStateOf(item: MediaItem): SteamState {
+  if (item.status !== "finished") return item.status === "active" ? "active" : "dropped";
+  return aimsFor100(item) && !isComplete100(item) ? "hunting" : "finished";
+}
 
 const lastDay = (game: SteamGame): IsoDate | null => (game.lastPlayed ? toIso(new Date(game.lastPlayed * 1000)) : null);
 
@@ -110,6 +114,11 @@ export function bringSteam(game: SteamGame, achievements: SteamAchievements, now
   const item = applySteam(game, achievements, now)(steamItem(game, now));
   // Nothing left to do in it: done, even if that was yesterday.
   const guessed = item.status === "active" && isComplete100(item) ? finishRun(lastDay(game) ?? now)(item) : item;
+  if (said === "hunting") {
+    const finished = bringSteam(game, achievements, now, "finished");
+    // You said it is finished, so the hours of the chase do not open it again.
+    return { ...finished, goal100: true, runs: finished.runs.map((r) => ({ ...r, lastAt: null })) };
+  }
   if (!said || said === guessed.status) return guessed;
   if (said === "active") return stillPlaying(guessed);
   if (said === "dropped") return { ...reopen(guessed), status: "dropped", goal100: null };

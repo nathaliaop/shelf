@@ -111,6 +111,10 @@ it("guesses how each Steam game goes on the shelf, and takes your word over it",
   expect(bringSteam(game("2020-02-02", 40), [], now, "finished")).toMatchObject({ status: "finished", runs: [{ finishedAt: "2020-02-02", timeMins: 40 }] });
   expect(bringSteam(game("2020-02-02", 600), [], now, "active")).toMatchObject({ status: "active", runs: [{ finishedAt: null }] });
   expect(bringSteam(game("2020-02-02", 600), [], now, "dropped")).toMatchObject({ status: "dropped", runs: [{ finishedAt: null, timeMins: 600 }] });
+  // Finished and still after the rest: later hours do not open it again.
+  const hunt = bringSteam(game("2020-02-02", 600), [], now, "hunting");
+  expect(hunt).toMatchObject({ status: "finished", goal100: true, completedAt: null });
+  expect(applySteam(game("2026-06-05", 660), [], now)(hunt)).toMatchObject({ status: "finished", goal100: true, runs: [{ timeMins: 660 }] });
   // Steam forgot the day: finished, but not today.
   const long = bringSteam(game(null, 600), [], now, "finished");
   expect(long).toMatchObject({ status: "finished", runs: [{ timeMins: 600 }] });

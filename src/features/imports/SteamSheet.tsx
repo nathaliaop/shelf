@@ -8,7 +8,7 @@ import { isComplete100 } from "@/domain/progress";
 import type { MediaItem } from "@/domain/types";
 import { joined } from "@/features/shared/describe";
 import { useLibrary, useToday } from "@/features/shared/hooks";
-import { applySteam, bringSteam, fetchSteamAchievements, fetchSteamLibrary, matchSteam, STEAM_STATES, type SteamAchievements, type SteamGame, type SteamState } from "@/services/imports/steam";
+import { applySteam, bringSteam, fetchSteamAchievements, fetchSteamLibrary, matchSteam, STEAM_STATES, steamStateOf, type SteamAchievements, type SteamGame, type SteamState } from "@/services/imports/steam";
 import { editSettings, putItems, useShelf } from "@/store/shelfStore";
 import { notify } from "@/store/toastStore";
 import { closeDialog, openSide } from "@/store/uiStore";
@@ -89,7 +89,8 @@ export function SteamSheet() {
   /** By what was guessed, so a game you correct stays where it is. The longest list comes last. */
   const groupOf = (game: SteamGame): Group => {
     const item = come(game);
-    return isComplete100(item) ? "complete" : (STEAM_STATES.find((state) => state === item.status) ?? "dropped");
+    const state = steamStateOf(item);
+    return isComplete100(item) ? "complete" : state === "hunting" ? "finished" : state;
   };
   const groups = ready ? GROUPS.map((group) => ({ group, list: untracked.filter((g) => groupOf(g) === group) })).filter(({ list }) => list.length > 0) : [];
   const sync = async (): Promise<void> => {
@@ -153,9 +154,9 @@ export function SteamSheet() {
                         <Select
                           bare
                           label={t().imports.steamStateOf(g.name)}
-                          value={STEAM_STATES.find((state) => state === item.status) ?? "dropped"}
+                          value={steamStateOf(item)}
                           onChange={(state) => setSaid({ ...said, [g.appId]: state })}
-                          options={STEAM_STATES.map((value) => ({ value, label: nameOf(value) }))}
+                          options={STEAM_STATES.filter((state) => state !== "hunting" || !isComplete100(item)).map((value) => ({ value, label: nameOf(value) }))}
                         />
                       )}
                     </li>
