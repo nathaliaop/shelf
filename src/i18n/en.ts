@@ -161,6 +161,7 @@ export const en = {
     done: (n: number, total: number) => `${n}/${total} done`,
     now: "now",
     from: (year: number) => `from ${year}`,
+    to: (year: number) => `moved to ${year}`,
     addTo: (quarter: string) => `Add to ${quarter}`,
     rollOver: "Roll over",
     rollTitle: (year: number) => `Roll ${year} over to ${year + 1}`,

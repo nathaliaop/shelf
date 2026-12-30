@@ -45,6 +45,16 @@ it("leaves alone a game taken off the shelf until it is played again", async () 
   expect(items().map((i) => i.id)).toEqual(["mine", "steam-3"]);
 });
 
+it("knows a removed game by its name, when it was added by hand", async () => {
+  const { find, items } = await load(ago(10));
+  const { putItems, removeItem } = await import("@/store/shelfStore");
+  putItems([makeItem({ id: "by-hand", kind: "game", title: "Game 2", source: "rawg", externalId: "77" })]);
+  removeItem("by-hand");
+  answer([game("2", 30, 2)]);
+  await find();
+  expect(items().map((i) => i.id)).toEqual(["mine"]);
+});
+
 it("keeps the day it was last right when Steam does not answer, and does not insist", async () => {
   const before = ago(10);
   const { find, settings } = await load(before);

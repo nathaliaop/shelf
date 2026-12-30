@@ -106,8 +106,10 @@ describe("plan", () => {
     const old = makePlanItem(item.id, 2026, "Q2");
     const library = { ...emptyLibrary(), items: [item], plan: [old] };
     const rolled = rollOver(library, 2026, { [old.id]: "Q1" });
-    expect(rolled.plan).toHaveLength(1);
-    expect(rolled.plan[0]).toMatchObject({ year: 2027, quarter: "Q1", rolledFrom: 2026 });
+    expect(rolled.plan).toHaveLength(2);
+    expect(planEntries(rolled, 2026)[0]).toMatchObject({ done: false, movedTo: 2027 });
+    expect(planEntries(rolled, 2027)[0]?.movedTo).toBeNull();
+    expect(rolled.plan[1]).toMatchObject({ year: 2027, quarter: "Q1", rolledFrom: 2026 });
     expect(rollOver(library, 2026, { [old.id]: "drop" }).plan).toHaveLength(0);
   });
   it("lists years newest first, always with this one and the next", () => {

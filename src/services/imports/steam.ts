@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { toIso } from "@/domain/dates";
 import { makeItem, makeRun } from "@/domain/factory";
+import { gameRemovedAt, steamItemId } from "@/domain/graves";
 import { doneBefore, finishedBack, finishRun, reopen, settleCompletion, stillPlaying } from "@/domain/mutations";
 import { isGame } from "@/domain/kinds";
 import { aimsFor100, currentRun, finishedByConsole, isComplete100, minsOn } from "@/domain/progress";
@@ -86,9 +87,6 @@ export const applySteam =
 /** Where most of the hours were. */
 export const steamPlatform = (game: SteamGame): "Steam Deck" | "Steam" => (game.deckMins * 2 > game.playtimeMins ? "Steam Deck" : "Steam");
 
-/** The same on every device, so two of them never bring one game twice. */
-export const steamItemId = (appId: string): string => `steam-${appId}`;
-
 /** A game that is not on the shelf yet. Steam says when it was last played, never whether it was finished. */
 export function steamItem(game: SteamGame, now: IsoDate): MediaItem {
   const lastPlayed = lastDay(game);
@@ -142,5 +140,8 @@ export function bringSteam(game: SteamGame, achievements: SteamAchievements, now
   return { ...done, runs: done.runs.map((r) => ({ ...r, timeMins: game.playtimeMins })) };
 }
 
-/** A game you did not bring last time stays out, unless you have played it since. */
-export const wasLeftOut = (game: SteamGame, lastSync: string | null): boolean => Boolean(lastSync) && (game.lastPlayed ?? 0) * 1000 <= Date.parse(lastSync!);
+/** A game you did not bring last time, or took off the shelf, stays out unless you have played it since. */
+export function wasLeftOut(game: SteamGame, { settings, tombstones }: Pick<Library, "settings" | "tombstones">): boolean {
+  const left = [settings.lastSteamSync, gameRemovedAt(tombstones, game)].flatMap((at) => (at ? Date.parse(at) : []));
+  return left.length > 0 && (game.lastPlayed ?? 0) * 1000 <= Math.max(...left);
+}

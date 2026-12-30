@@ -4,7 +4,7 @@ import { today } from "@/domain/dates";
 import { emptyLibrary } from "@/domain/factory";
 import { mergeLibraries } from "@/domain/merge";
 import type { ItemEdit } from "@/domain/mutations";
-import { readerItemId } from "@/domain/reader";
+import { gravesOf } from "@/domain/graves";
 import { makePlanItem, rollOver, type RollChoice } from "@/domain/plan";
 import type { Library, MediaItem, PlanItem, Settings } from "@/domain/types";
 import { locale, t, type Locale } from "@/i18n";
@@ -55,7 +55,7 @@ export function removeItem(id: string): void {
   const library = get();
   const item = library.items.find((i) => i.id === id);
   if (!item) return;
-  const gone = [id, ...library.plan.filter((p) => p.itemId === id).map((p) => p.id), ...(item.reader ? [readerItemId(item.reader.id)] : [])];
+  const gone = [...gravesOf(item), ...library.plan.filter((p) => p.itemId === id).map((p) => p.id)];
   const at = stampAfter(item.updatedAt);
   put({
     ...library,
@@ -109,7 +109,7 @@ export const absorb = (remote: Library): void => put(mergeLibraries(get(), remot
 export function eraseDiary(): void {
   const library = get();
   const at = stampAfter();
-  const dead = Object.fromEntries([...[...library.items, ...library.plan].map((x) => x.id), ...library.items.flatMap((i) => (i.reader ? [readerItemId(i.reader.id)] : []))].map((id) => [id, at]));
+  const dead = Object.fromEntries([...library.items.flatMap(gravesOf), ...library.plan.map((p) => p.id)].map((id) => [id, at]));
   put({ ...library, items: [], plan: [], tombstones: { ...library.tombstones, ...dead } });
 }
 

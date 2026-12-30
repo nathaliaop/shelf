@@ -97,6 +97,8 @@ test("roll the year over", async ({ page }) => {
   const sheet = page.getByRole("dialog");
   const first = (await sheet.getByRole("listitem").first().locator("strong").textContent()) ?? "";
   await sheet.getByRole("button", { name: "Roll over" }).click();
+  await expect(page.getByRole("button", { name: new RegExp(`^${first}.*moved to 2027`) })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Roll over" })).toHaveCount(0);
   await choose(page, "Year", "2027");
   await expect(page.getByRole("button", { name: new RegExp(`^${first}.*from 2026`) })).toBeVisible();
 });

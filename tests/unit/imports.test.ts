@@ -160,9 +160,11 @@ it("keeps one game when it was played on both Steam and the Switch, with the hou
 
 it("keeps out a Steam game you did not bring last time, until you play it again", () => {
   const game = { appId: "1", name: "Ori", playtimeMins: 1, deckMins: 0, lastPlayed: Date.parse("2025-01-01T00:00:00Z") / 1000 } as Parameters<typeof wasLeftOut>[0];
-  expect(wasLeftOut(game, null)).toBe(false);
-  expect(wasLeftOut(game, "2026-12-30T00:00:00Z")).toBe(true);
-  expect(wasLeftOut(game, "2024-12-30T00:00:00Z")).toBe(false);
+  const shelf = (lastSteamSync: string | null, tombstones = {}) => ({ settings: { ...emptyLibrary().settings, lastSteamSync }, tombstones });
+  expect(wasLeftOut(game, shelf(null))).toBe(false);
+  expect(wasLeftOut(game, shelf("2026-12-30T00:00:00Z"))).toBe(true);
+  expect(wasLeftOut(game, shelf("2024-12-30T00:00:00Z"))).toBe(false);
+  expect(wasLeftOut(game, shelf("2024-12-30T00:00:00Z", { "game-ori": "2025-01-02T00:00:00Z" }))).toBe(true);
 });
 
 it("offers a Steam game never opened, and puts it in the queue with no hours", () => {

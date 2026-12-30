@@ -1,5 +1,5 @@
 import { yearOf } from "@/domain/dates";
-import { comingQuarters } from "@/domain/plan";
+import { comingQuarters, movedTo } from "@/domain/plan";
 import type { MediaItem, PlanItem } from "@/domain/types";
 import { useLibrary, useToday } from "@/features/shared/hooks";
 import { t } from "@/i18n";
@@ -14,19 +14,21 @@ const keyOf = ({ year, quarter }: When): string => `${year}-${quarter}`;
 export function PlanLine({ item }: { item: MediaItem }) {
   const now = useToday();
   const selected = useUi((s) => s.year);
-  const plans = useLibrary().plan.filter((p) => p.itemId === item.id);
+  const all = useLibrary().plan;
+  // One that went on to another year is only a memory of the old one.
+  const plans = all.filter((p) => p.itemId === item.id && !movedTo(p, item, all));
   // The year on screen first: its plan is where this was opened from.
   const plan = plans.find((p) => p.year === selected) ?? plans.find((p) => p.year >= yearOf(now));
   if (!plan && item.status === "finished") return null;
   const coming: When[] = comingQuarters(now);
-  const all = plan && !coming.some((q) => keyOf(q) === keyOf(plan)) ? [plan, ...coming] : coming;
+  const quarters = plan && !coming.some((q) => keyOf(q) === keyOf(plan)) ? [plan, ...coming] : coming;
   return (
     <Select
       quiet
       label={t().tabs.plan}
       value={plan ? keyOf(plan) : "anytime"}
-      options={[{ value: "anytime", label: t().plan.anytime }, ...all.map((q) => ({ value: keyOf(q), label: t().plan.quarterYear(q.quarter, q.year) }))]}
-      onChange={(key) => movePlan(item.id, plan, all.find((q) => keyOf(q) === key) ?? null)}
+      options={[{ value: "anytime", label: t().plan.anytime }, ...quarters.map((q) => ({ value: keyOf(q), label: t().plan.quarterYear(q.quarter, q.year) }))]}
+      onChange={(key) => movePlan(item.id, plan, quarters.find((q) => keyOf(q) === key) ?? null)}
     />
   );
 }

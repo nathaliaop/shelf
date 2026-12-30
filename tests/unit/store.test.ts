@@ -52,11 +52,11 @@ describe("the diary", () => {
     expect(lib().plan).toHaveLength(1);
     expect(useToast.getState().toast?.message).toBe("Already in the 2026 plan");
     rollYear(2026, { [plan.id]: "Q1" });
-    expect(lib().plan[0]?.year).toBe(2027);
-    movePlan(item.id, lib().plan[0], { year: 2027, quarter: "Q3" });
-    expect(lib().plan).toMatchObject([{ year: 2027, quarter: "Q3", rolledFrom: 2026 }]);
-    movePlan(item.id, lib().plan[0], null);
-    expect(lib().plan).toHaveLength(0);
+    expect(lib().plan.map((p) => p.year)).toEqual([2026, 2027]);
+    movePlan(item.id, lib().plan[1], { year: 2027, quarter: "Q3" });
+    expect(lib().plan).toMatchObject([{ year: 2026 }, { year: 2027, quarter: "Q3", rolledFrom: 2026 }]);
+    movePlan(item.id, lib().plan[1], null);
+    expect(lib().plan).toMatchObject([{ year: 2026 }]);
   });
   it("erases itself in a way other devices will follow", () => {
     const item = book();

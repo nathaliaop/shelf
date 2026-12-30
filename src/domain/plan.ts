@@ -8,10 +8,19 @@ export interface PlanEntry {
   item: MediaItem;
   /** The title was finished that year. */
   done: boolean;
+  /** Not finished, and planned again for this later year. */
+  movedTo: number | null;
 }
 
 function reached(plan: PlanItem, item: MediaItem): boolean {
   return [item.completedAt, ...item.runs.map((r) => r.finishedAt)].some((date) => date && yearOf(date) === plan.year);
+}
+
+/** The next year a title that was not finished in time is planned for. */
+export function movedTo(plan: PlanItem, item: MediaItem, all: PlanItem[]): number | null {
+  if (reached(plan, item)) return null;
+  const later = all.filter((p) => p.itemId === plan.itemId && p.year > plan.year).map((p) => p.year);
+  return later.length ? Math.min(...later) : null;
 }
 
 export function planEntries(library: Library, year: number): PlanEntry[] {
@@ -19,7 +28,7 @@ export function planEntries(library: Library, year: number): PlanEntry[] {
   return library.plan.flatMap((plan) => {
     const item = items.get(plan.itemId);
     if (plan.year !== year || !item) return [];
-    return [{ plan, item, done: reached(plan, item) }];
+    return [{ plan, item, done: reached(plan, item), movedTo: movedTo(plan, item, library.plan) }];
   });
 }
 
@@ -48,7 +57,7 @@ export const makePlanItem = (itemId: string, year: number, quarter: Quarter, rol
 
 export type RollChoice = "Q1" | "drop";
 
-/** Moves what is left of a year into the next one. Titles already planned there are not doubled. */
+/** Plans what is left of a year for the next one, and leaves it in the old one as it was. Titles already planned there are not doubled. */
 export function rollOver(library: Library, year: number, choices: Record<string, RollChoice>): Library {
   const planned = new Set(library.plan.filter((p) => p.year === year + 1).map((p) => p.itemId));
   const now = new Date().toISOString();
@@ -57,12 +66,12 @@ export function rollOver(library: Library, year: number, choices: Record<string,
   const added: PlanItem[] = [];
   for (const plan of library.plan) {
     const choice = choices[plan.id];
-    if (!choice) {
-      kept.push(plan);
+    if (choice === "drop") {
+      tombstones[plan.id] = now;
       continue;
     }
-    tombstones[plan.id] = now;
-    if (choice !== "drop" && !planned.has(plan.itemId)) {
+    kept.push(plan);
+    if (choice && !planned.has(plan.itemId)) {
       added.push(makePlanItem(plan.itemId, year + 1, choice, plan.rolledFrom ?? year));
     }
   }

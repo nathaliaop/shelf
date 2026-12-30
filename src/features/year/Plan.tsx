@@ -14,22 +14,23 @@ import { Button } from "@/ui/Button";
 import { Select } from "@/ui/Select";
 import { Cover } from "@/ui/Cover";
 import { Icon } from "@/ui/Icon";
+import { cx } from "@/ui/cx";
 import { EmptyPage } from "@/ui/marks";
 import css from "./Plan.module.css";
 import { YearPicker } from "./Year";
 
 /** Ticks on its own once the title is finished. Another quarter, or taking it off, is in the title itself. */
 export function PlanRow({ entry }: { entry: PlanEntry }) {
-  const { item, plan, done } = entry;
+  const { item, plan, done, movedTo } = entry;
   return (
-    <li className={css.row}>
+    <li className={cx(css.row, movedTo !== null && css.moved)}>
       <button type="button" className={css.title} onClick={() => openItem(item.id)}>
         <span className={css.cover}>
           <Cover item={item} />
         </span>
         <span>
           <strong data-done={done || undefined}>{item.title}</strong>
-          <small>{joined(t().kinds[item.kind], (item.platform && platformName(item.platform)) ?? (formatNames(item)), plan.rolledFrom && t().plan.from(plan.rolledFrom))}</small>
+          <small>{joined(t().kinds[item.kind], (item.platform && platformName(item.platform)) ?? (formatNames(item)), plan.rolledFrom && t().plan.from(plan.rolledFrom), movedTo && t().plan.to(movedTo))}</small>
         </span>
       </button>
       {done && (
@@ -48,7 +49,8 @@ export function Plan() {
   const year = useUi((s) => s.year);
   const [quarter, setQuarter] = useFilter<Quarter | "all">("year-plan", ["all", ...QUARTERS]);
   const entries = planEntries(library, year);
-  const left = entries.filter((e) => !e.done).length;
+  const finished = entries.filter((e) => e.done).length;
+  const left = entries.filter((e) => !e.done && !e.movedTo).length;
   const inQuarter = (q: Quarter): PlanEntry[] => entries.filter((e) => e.plan.quarter === q);
   const order = quarterOrder(year, now);
   const groups = order.filter((q) => (quarter === "all" ? inQuarter(q).length > 0 : q === quarter));
@@ -62,9 +64,9 @@ export function Plan() {
         {entries.length > 0 && (
           <span>
             <span aria-hidden="true">
-              ✓ {entries.length - left}/{entries.length}
+              ✓ {finished}/{entries.length}
             </span>
-            <span className="visually-hidden">{t().plan.done(entries.length - left, entries.length)}</span>
+            <span className="visually-hidden">{t().plan.done(finished, entries.length)}</span>
           </span>
         )}
         <Select

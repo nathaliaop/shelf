@@ -12,6 +12,13 @@
   min-height: 66px;
   border-bottom: 2px dashed var(--tab);
 }
+/* It went on to another year. Pale, but still easy to read. */
+.moved .cover {
+  opacity: 0.5;
+}
+.moved strong {
+  color: var(--ink-soft);
+}
 .tick {
   flex: none;
   display: grid;

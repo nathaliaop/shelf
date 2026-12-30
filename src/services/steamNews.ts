@@ -2,7 +2,7 @@ import { today } from "@/domain/dates";
 import { minsOn } from "@/domain/progress";
 import { editItem, editSettings, putItems, useShelf } from "@/store/shelfStore";
 import { STANDALONE } from "./capabilities";
-import { applySteam, bringSteam, fetchSteamAchievements, fetchSteamLibrary, matchSteam, steamItemId, type SteamAchievements } from "./imports/steam";
+import { applySteam, bringSteam, fetchSteamAchievements, fetchSteamLibrary, matchSteam, wasLeftOut, type SteamAchievements } from "./imports/steam";
 
 const EVERY = 6 * 3_600_000;
 /** After no answer, so a bad day of Steam's is not asked about at every change. */
@@ -30,9 +30,7 @@ export async function findSteamNews(): Promise<void> {
       editItem(item.id, applySteam(game, await achievementsOf(game.appId), today()));
     }
     for (const game of untracked) {
-      const removed = library.tombstones[steamItemId(game.appId)];
-      const since = Math.max(Date.parse(lastSteamSync), removed ? Date.parse(removed) : 0);
-      if ((game.lastPlayed ?? 0) * 1000 > since) putItems([bringSteam(game, await achievementsOf(game.appId), today())]);
+      if (!wasLeftOut(game, library)) putItems([bringSteam(game, await achievementsOf(game.appId), today())]);
     }
     editSettings({ lastSteamSync: new Date(now).toISOString() });
   } catch {

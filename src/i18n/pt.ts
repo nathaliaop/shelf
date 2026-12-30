@@ -161,6 +161,7 @@ export const pt: Messages = {
     done: (n, total) => `${n} de ${total} prontos`,
     now: "agora",
     from: (year) => `veio de ${year}`,
+    to: (year) => `foi para ${year}`,
     addTo: (quarter) => `Adicionar em: ${quarter}`,
     rollOver: "Passar adiante",
     rollTitle: (year) => `Passar de ${year} para ${year + 1}`,

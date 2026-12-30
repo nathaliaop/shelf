@@ -52,7 +52,7 @@ export function SteamSheet() {
     fetchSteamLibrary(steamId).then(
       (list) => {
         if (!current) return;
-        setLeft(new Set(list.filter((g) => !g.playtimeMins || wasLeftOut(g, lastSync)).map((g) => g.appId)));
+        setLeft(new Set(list.filter((g) => !g.playtimeMins || wasLeftOut(g, useShelf.getState().library)).map((g) => g.appId)));
         setGames(list);
       },
       (e: unknown) => current && setError(errorText(e, serverErrorText("unavailable", "Steam"))),
@@ -94,7 +94,7 @@ export function SteamSheet() {
   /** By what was guessed, so a game you correct stays where it is. */
   const groupOf = (game: SteamGame): Group => {
     if (!game.playtimeMins) return "unplayed";
-    if (wasLeftOut(game, lastSync)) return "leftOut";
+    if (wasLeftOut(game, library)) return "leftOut";
     const item = come(game);
     const state = steamStateOf(item);
     return isComplete100(item) ? "complete" : state === "hunting" ? "finished" : state;

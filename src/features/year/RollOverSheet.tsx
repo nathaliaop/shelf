@@ -13,7 +13,7 @@ import css from "./RollOverSheet.module.css";
 
 export function RollOverSheet({ year }: { year: number }) {
   const library = useLibrary();
-  const left = planEntries(library, year).filter((e) => !e.done);
+  const left = planEntries(library, year).filter((e) => !e.done && !e.movedTo);
   const [choices, setChoices] = useState<Record<string, RollChoice>>(() => Object.fromEntries(left.map((e) => [e.plan.id, "Q1"])));
   return (
     <Sheet title={t().plan.rollTitle(year)} onClose={closeDialog}>
