@@ -3,7 +3,7 @@ import { addDays } from "./dates";
 import { makeItem } from "./factory";
 import { isFromNotes, notAmong } from "./highlights";
 import { BOOK_KINDS } from "./kinds";
-import { finishRun, startRun } from "./mutations";
+import { finishRun, startRun, switchCopy } from "./mutations";
 import { currentRun, isIn, openRun } from "./progress";
 import { highlightSchema, isoDate, STATUSES } from "./schema";
 import { normalizeTitle } from "./text";
@@ -105,7 +105,9 @@ function follow(item: MediaItem, report: ReaderReport, now: IsoDate): MediaItem 
     ? item
     : { ...item, runs: [...item.runs, { ...startRun(report.lastReadAt ?? now)(item).runs.at(-1)!, id: `${item.id}-r${item.runs.length + 1}`, ...(item.runs.length ? {} : { startedAt: report.startedAt }) }] };
   const run = currentRun(opened)!;
-  const percent = report.percent === null ? run.percent : Math.min(99, report.percent);
+  // Read on paper meanwhile, the e-reader is behind and does not know. It leads again once it catches up.
+  const behind = report.percent !== null && run.percent !== null && (before?.percent ?? 100) < run.percent && report.percent < run.percent;
+  const percent = report.percent === null || behind ? run.percent : Math.min(99, report.percent);
   const progress = item.totalUnits && percent !== null ? Math.round((item.totalUnits * percent) / 100) : run.progress;
   const reading = withTime(
     { ...opened, status: "active", runs: opened.runs.map((r) => (r === run ? { ...r, startedAt: r.startedAt ?? report.startedAt, percent, progress, lastAt: report.lastReadAt } : r)) },
@@ -124,12 +126,17 @@ function withTime(item: MediaItem, report: ReaderReport): MediaItem {
   const run = currentRun(item);
   if (!run) return item;
   const earlier = item.runs.slice(0, -1).reduce((sum, r) => sum + r.timeMins, 0);
-  const timeMins = Math.max(run.timeMins, report.timeMins - earlier);
+  // Hours on paper and on the e-reader add up: what counts is how much its own grew.
+  const more = item.reader ? Math.max(0, report.timeMins - item.reader.timeMins) : 0;
+  const timeMins = Math.max(run.timeMins + more, item.reader ? 0 : report.timeMins - earlier);
   return timeMins === run.timeMins ? item : { ...item, runs: item.runs.map((r) => (r === run ? { ...r, timeMins } : r)) };
 }
 
 const wentBack = (before: MediaItem["reader"], report: ReaderReport): boolean =>
   before !== null && (report.timeMins < before.timeMins || (report.percent ?? 0) < (before.percent ?? 0));
+
+const wentOn = (before: MediaItem["reader"], report: ReaderReport): boolean =>
+  before !== null && report.timeMins > before.timeMins && (report.percent ?? 0) > (before.percent ?? 0);
 
 function take(found: MediaItem | null, report: ReaderReport, now: IsoDate): MediaItem {
   const fresh = found ?? makeItem({ id: readerItemId(report.bookId), kind: report.kind, title: report.title, creator: report.creator, year: report.year, format: "Ebook" });
@@ -143,7 +150,10 @@ function take(found: MediaItem | null, report: ReaderReport, now: IsoDate): Medi
     alsoIn: fresh.runs.length && fresh.format && !isIn(fresh, "Ebook") ? [...fresh.alsoIn, { format: "Ebook" as const, edition: "" }] : fresh.alsoIn,
     highlights: mergeHighlights(fresh, report.highlights, wentBack(fresh.reader, report)),
   };
-  const followed = item.format === "Ebook" ? follow(item, report, now) : item;
+  // On paper until now, and going on in the e-reader: that is the copy being read.
+  const back = item.format === "Physical" && item.status === "active" && isIn(item, "Ebook") && wentOn(fresh.reader, report);
+  const held = back ? switchCopy({ format: "Ebook", edition: item.alsoIn.find((c) => c.format === "Ebook")?.edition ?? "" })(item) : item;
+  const followed = held.format === "Ebook" ? follow(held, report, now) : held;
   return { ...followed, reader: { id: report.bookId, stamp: report.stamp, at: report.at, state: report.state, percent: report.percent, timeMins: report.timeMins } };
 }
 

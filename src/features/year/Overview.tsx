@@ -1,6 +1,6 @@
 "use client";
 
-import { isGame, isSeries, mediumOf } from "@/domain/kinds";
+import { LEISURE_BOOKS, isGame, isSeries, mediumOf } from "@/domain/kinds";
 import { aimsFor100, completion, currentRun, isComplete100, isPinned, nextEpisode, readyEpisodes, progressOf } from "@/domain/progress";
 import { byWarmth, type YearStats } from "@/domain/stats";
 import { sumMins } from "@/domain/time";
@@ -58,7 +58,7 @@ function SoFar({ stats, year }: { stats: YearStats; year: number }) {
   return (
     <div className={css.sticky}>
       <h2>{t().overview.soFar(year)}</h2>
-      <button type="button" onClick={() => openArchive({ category: "books" })}>
+      <button type="button" onClick={() => openArchive({ kinds: LEISURE_BOOKS })}>
         {t().overview.booksRead(stats.books.finished)}
       </button>
       <button type="button" onClick={() => goSection("year", "stats")}>

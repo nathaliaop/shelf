@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { monthOf, yearOf } from "@/domain/dates";
-import { BOOK_KINDS } from "@/domain/kinds";
+import { LEISURE_BOOKS } from "@/domain/kinds";
 import type { TimeGroup } from "@/domain/stats";
 import { sumMins } from "@/domain/time";
 import type { MediaKind, Medium } from "@/domain/types";
@@ -22,7 +22,7 @@ import { YearPicker } from "./Year";
 
 const GROUP_KINDS: Record<TimeGroup, MediaKind[]> = {
   games: ["game"],
-  books: [...BOOK_KINDS],
+  books: LEISURE_BOOKS,
   tv: ["tv", "anime_tv"],
   manga: ["manga"],
   movies: ["movie", "anime_movie"],
@@ -104,8 +104,8 @@ export function TimeCard() {
 
 export function Stats() {
   const { year, stats } = useYearStats();
-  const { books, manga, movies, episodes, courses, games } = stats;
-  if (!stats.totalMins && !stats.finished.length && !courses.mins) {
+  const { books, manga, movies, episodes, courses, manuals, games } = stats;
+  if (!stats.totalMins && !stats.finished.length && !courses.mins && !manuals.mins) {
     return (
       <>
         <Toolbar filters={<YearPicker />} />
@@ -121,11 +121,11 @@ export function Stats() {
         <TimeCard />
         <OriginsCard finished={stats.finished} />
         <Card title={t().categories.books} tape="amber">
-          <Fact value={books.finished} label={t().stats.finishedPages(wholeNumber(books.pages))} onOpen={() => openArchive({ category: "books" })} />
-          <Bars medium="read" bars={books.byKind.map((b) => ({ label: t().kinds[b.kind], value: b.finished, text: `${b.finished} · ${hours(b.mins)}`, onOpen: () => openArchive({ kinds: [b.kind] }) }))} />
+          <Fact value={books.finished} label={t().stats.finishedPages(wholeNumber(books.pages))} onOpen={() => openArchive({ kinds: LEISURE_BOOKS })} />
+          <Bars medium="read" bars={books.byKind.filter((b) => b.finished || b.mins).map((b) => ({ label: t().kinds[b.kind], value: b.finished, text: `${b.finished} · ${hours(b.mins)}`, onOpen: () => openArchive({ kinds: [b.kind] }) }))} />
           <div className={css.chips}>
             {(["Physical", "Ebook", "Audiobook"] as const).map((format) => (
-              <button key={format} type="button" onClick={() => openArchive({ category: "books", format })}>
+              <button key={format} type="button" onClick={() => openArchive({ kinds: LEISURE_BOOKS, format })}>
                 {t().formats[format]} {books.byFormat[format]}
               </button>
             ))}
@@ -163,12 +163,19 @@ export function Stats() {
           <Fact value={episodes.tv} label={t().stats.tvEpisodes} onOpen={() => go({ section: "watch", tab: "tv" }, "all")} />
           <Fact value={episodes.anime} label={t().stats.animeEpisodes} onOpen={() => go({ section: "watch", tab: "anime" }, "series")} />
         </Card>
-        {(courses.mins > 0 || courses.finished + courses.ongoing > 0) && (
-          <Card title={t().categories.courses} tape="pink">
-            <Fact value={hours(courses.mins)} label={t().stats.studied} />
-            <button type="button" className={css.fact} onClick={openCourses}>
-              {t().stats.doneAndOngoing(courses.finished, courses.ongoing)}
-            </button>
+        {courses.mins + manuals.mins + courses.finished + courses.ongoing + manuals.finished + manuals.ongoing > 0 && (
+          <Card title={t().stats.study} tape="pink">
+            <Fact value={hours(courses.mins + manuals.mins)} label={t().stats.studied} />
+            {courses.finished + courses.ongoing > 0 && (
+              <button type="button" className={css.fact} onClick={openCourses}>
+                {t().categories.courses}: {t().stats.doneAndOngoing(courses.finished, courses.ongoing)}
+              </button>
+            )}
+            {manuals.finished + manuals.ongoing > 0 && (
+              <button type="button" className={css.fact} onClick={() => (setFilter("read-genre", "technical"), go({ section: "read", tab: manuals.finished ? "done" : "reading" }))}>
+                {t().stats.manuals}: {t().stats.doneAndOngoing(manuals.finished, manuals.ongoing)}
+              </button>
+            )}
             <p className={css.note}>{t().stats.studyApart(hours(stats.totalMins))}</p>
           </Card>
         )}

@@ -36,6 +36,9 @@ export const isMovie = (i: Kinded): boolean => i.kind === "movie" || i.kind === 
 export const isBook = (i: Kinded): boolean => KINDS[i.kind].category === "books";
 export const isManga = (i: Kinded): boolean => i.kind === "manga";
 export const isGame = (i: Kinded): boolean => i.kind === "game";
+/** Technical books are looked things up in, rarely read whole. Like courses, they are study, and counted apart. */
+export const isManual = (i: Kinded): boolean => i.kind === "book_technical";
+export const LEISURE_BOOKS = BOOK_KINDS.filter((kind) => kind !== "book_technical");
 export const isCourse = (i: Kinded): boolean => i.kind === "course";
 export const categoryOf = (i: Kinded): Category => KINDS[i.kind].category;
 export const mediumOf = (i: Kinded): Medium => KINDS[i.kind].medium;

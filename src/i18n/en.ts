@@ -19,7 +19,7 @@ export const en = {
   kinds: {
     book_fiction: "Fiction",
     book_nonfiction: "Non-Fiction",
-    book_growth: "Self-development",
+    book_growth: "Practical life",
     book_technical: "Technical",
     manga: "Manga",
     tv: "TV",
@@ -200,6 +200,8 @@ export const en = {
     episodes: "Episodes",
     tvEpisodes: "TV episodes",
     animeEpisodes: "anime episodes",
+    study: "Study",
+    manuals: "Technical books",
     studied: "of study",
     doneAndOngoing: (finished: number, ongoing: number) => `${finished} finished, ${ongoing} in progress`,
     studyApart: (total: string) => `Studying is counted on its own, so these hours are not part of the ${total} at the top.`,
@@ -216,7 +218,7 @@ export const en = {
   read: {
     genre: "Genre",
     allGenres: "All genres",
-    genres: { fiction: "Fiction", nonfiction: "Non-Fiction", growth: "Self-development", technical: "Technical", manga: "Manga" },
+    genres: { fiction: "Fiction", nonfiction: "Non-Fiction", growth: "Practical life", technical: "Technical", manga: "Manga" },
     goingOnIn: "Reading it as",
     updateAt: "I am at…",
     longerCopy: "Longer than shelf knew. How long is yours?",

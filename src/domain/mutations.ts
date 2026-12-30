@@ -1,5 +1,5 @@
 import { makeRun, newId } from "./factory";
-import { isBook, isCourse, isMovie, isSeries } from "./kinds";
+import { isBook, isCourse, isManual, isMovie, isSeries } from "./kinds";
 import { completion, currentRun, estimateMins, hasAired, copiesOf, minsOn, openRun, placeUnit, progressOf } from "./progress";
 import type { Copy, IsoDate, MediaItem, Platform, Run } from "./types";
 
@@ -36,7 +36,7 @@ export const finishRun =
   (original) => {
     const { item, run } = withOpenRun(original, date);
     const timeMins = isMovie(item) && !run.timeMins ? (item.minsPerUnit ?? 0) : placeUnit(item) === "minutes" ? (item.audioMins ?? run.timeMins) : run.timeMins;
-    const progress = isMovie(item) ? 1 : isSeries(item) ? run.progress : (item.totalUnits ?? run.progress);
+    const progress = isMovie(item) ? 1 : isSeries(item) || (isManual(item) && run.progress > 0) ? run.progress : (item.totalUnits ?? run.progress);
     return { ...replaceRun(item, { ...run, finishedAt: date, lastAt: null, progress, timeMins }), status: "finished", pinned: false };
   };
 

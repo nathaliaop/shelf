@@ -1,6 +1,6 @@
 import { finishedIn, type ArchiveEntry } from "./archive";
 import { yearOf } from "./dates";
-import { BOOK_KINDS, isBook, isCourse, isGame, isMovie, isSeries, mediumOf } from "./kinds";
+import { isBook, isCourse, isGame, isManual, isMovie, isSeries, LEISURE_BOOKS, mediumOf } from "./kinds";
 import { achievementCount, isComplete100, isOn, formatsOf, playedOn, isPinned } from "./progress";
 import { emptyMonths, itemMonths, sumMins, type MonthMins } from "./time";
 import type { BookFormat, IsoDate, Library, MediaItem, MediaKind, Medium, Platform } from "./types";
@@ -23,6 +23,7 @@ export interface YearStats {
   episodes: { tv: number; anime: number };
   /** Study is counted apart: it never adds to the hours above. */
   courses: { finished: number; ongoing: number; mins: number };
+  manuals: { finished: number; ongoing: number; mins: number };
   games: {
     mins: number;
     played: number;
@@ -35,6 +36,8 @@ export interface YearStats {
   };
   finished: ArchiveEntry[];
 }
+
+const isStudy = (item: MediaItem): boolean => isCourse(item) || isManual(item);
 
 const groupOf = (item: MediaItem): TimeGroup => {
   if (isGame(item)) return "games";
@@ -52,20 +55,23 @@ export function yearStats(library: Library, year: number, now: IsoDate): YearSta
   for (const item of library.items) {
     const own = itemMonths(item, year, now);
     spent.set(item.id, sumMins(own));
-    if (isCourse(item)) continue;
+    if (isStudy(item)) continue;
     const medium = mediumOf(item);
     months[medium] = add(months[medium], own);
     months.all = add(months.all, own);
   }
   const minsOf = (items: MediaItem[]): number => items.reduce((s, i) => s + (spent.get(i.id) ?? 0), 0);
-  const leisure = library.items.filter((i) => !isCourse(i));
+  const leisure = library.items.filter((i) => !isStudy(i));
   const finished = finishedIn(library, year);
-  const finishedBooks = finished.filter((e) => isBook(e.item));
+  const finishedBooks = finished.filter((e) => isBook(e.item) && !isManual(e.item));
   const viewings = finished.filter((e) => isMovie(e.item));
   const games = library.items.filter((i) => isGame(i) && (spent.get(i.id) ?? 0) > 0);
   const manga = library.items.filter((i) => i.kind === "manga");
   const inYear = (item: MediaItem): boolean => (spent.get(item.id) ?? 0) > 0;
-  const courses = library.items.filter(isCourse);
+  const study = (is: (item: MediaItem) => boolean): YearStats["courses"] => {
+    const own = library.items.filter(is);
+    return { finished: finished.filter((e) => is(e.item)).length, ongoing: own.filter((i) => i.status === "active").length, mins: minsOf(own) };
+  };
   const episodesOf = (kind: MediaKind): number =>
     library.items
       .filter((i) => i.kind === kind)
@@ -84,7 +90,7 @@ export function yearStats(library: Library, year: number, now: IsoDate): YearSta
     books: {
       finished: finishedBooks.length,
       pages: finishedBooks.reduce((s, e) => s + (e.item.totalUnits ?? e.run.progress), 0),
-      byKind: BOOK_KINDS.map((kind) => ({
+      byKind: LEISURE_BOOKS.map((kind) => ({
         kind,
         finished: finishedBooks.filter((e) => e.item.kind === kind).length,
         mins: minsOf(library.items.filter((i) => i.kind === kind)),
@@ -104,11 +110,8 @@ export function yearStats(library: Library, year: number, now: IsoDate): YearSta
       people: [...people].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
     },
     episodes: { tv: episodesOf("tv"), anime: episodesOf("anime_tv") },
-    courses: {
-      finished: finished.filter((e) => isCourse(e.item)).length,
-      ongoing: courses.filter((i) => i.status === "active").length,
-      mins: minsOf(courses),
-    },
+    courses: study(isCourse),
+    manuals: study(isManual),
     games: {
       mins: minsOf(games),
       played: games.length,

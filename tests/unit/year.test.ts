@@ -32,7 +32,9 @@ describe("stats on the sample shelf", () => {
     expect(librarySchema.safeParse(sample).success).toBe(true);
   });
   it("matches the planned numbers", () => {
-    expect(stats.books.finished).toBe(6);
+    // Six with the two technical ones, which are study.
+    expect(stats.books.finished).toBe(4);
+    expect(stats.manuals.finished).toBe(2);
     expect(stats.movies.watches).toBe(7);
     expect(stats.movies.theater).toBe(4);
     expect(stats.games.perfect).toHaveLength(3);
@@ -45,6 +47,13 @@ describe("stats on the sample shelf", () => {
     expect(stats.groups.reduce((s, g) => s + g.mins, 0)).toBeCloseTo(stats.totalMins);
     expect(sumMins(stats.months.all)).toBeCloseTo(stats.totalMins);
     expect(stats.courses.mins).toBeGreaterThan(0);
+  });
+  it("counts technical books as study, not among the books read", () => {
+    const manual = makeItem({ kind: "book_technical", title: "x", totalUnits: 500, status: "finished", runs: [makeRun({ startedAt: "2026-01-02", finishedAt: "2026-02-02", progress: 40, timeMins: 90 })] });
+    const more = yearStats({ ...sample, items: [...sample.items, manual] }, 2026, NOW);
+    expect(more).toMatchObject({ totalMins: stats.totalMins, books: { finished: stats.books.finished, pages: stats.books.pages } });
+    expect(more.manuals.finished).toBe(stats.manuals.finished + 1);
+    expect(more.manuals.mins).toBeCloseTo(stats.manuals.mins + 90);
   });
   it("opens an archive with as many titles as the number said", () => {
     const seen = finishedIn(sample, 2026).filter(matches({ category: "all", favorites: false, location: "theater" }));

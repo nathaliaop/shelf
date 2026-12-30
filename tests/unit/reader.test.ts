@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyLibrary, makeItem, makeRun } from "@/domain/factory";
 import { byChapter, favoriteQuote, minutesOf, removeQuote, searchQuotes, timeMark, toggleDone, toggleStar, toLookUp, writeQuote } from "@/domain/highlights";
-import { finishRun, reopen, startRun } from "@/domain/mutations";
+import { finishRun, reopen, startRun, switchCopy } from "@/domain/mutations";
 import { currentRun } from "@/domain/progress";
 import { followsReader, readerItemId, readerStamps, takeReports, type ReaderReport } from "@/domain/reader";
 import { markMatches } from "@/domain/text";
@@ -73,6 +73,18 @@ describe("a book from the e-reader", () => {
     expect(item.runs).toEqual(paper.runs);
     expect(item.highlights).toHaveLength(1);
     expect(followsReader(item)).toBe(false);
+  });
+  it("goes back to the e-reader by itself, and never behind what was read on paper", () => {
+    const kindle = read(null, report());
+    const paper = switchCopy({ format: "Physical", edition: "" })(kindle);
+    // From page 66 to 132 on paper, in an hour.
+    const later = { ...paper, runs: paper.runs.map((r) => ({ ...r, progress: 132, timeMins: 160 })) };
+    expect(read(later, report()).format).toBe("Physical");
+    const behind = read(later, report({ percent: 27, timeMins: 110 }));
+    expect(behind).toMatchObject({ format: "Ebook", runs: [{ percent: 50, timeMins: 170 }] });
+    const ahead = read(behind, report({ percent: 55, timeMins: 130 }));
+    expect(ahead).toMatchObject({ format: "Ebook", runs: [{ percent: 55, timeMins: 190 }] });
+    expect(currentRun(read(ahead, report({ percent: 40, timeMins: 131 })))?.percent).toBe(40);
   });
   it("respects what you decide here until it is read again", () => {
     const first = read(null, report());
