@@ -162,6 +162,14 @@ describe("Steam", () => {
     wire({ GetOwnedGames: { response: { games: [{ appid: 504230, name: "Celeste", playtime_forever: 400, playtime_deck_forever: 300, rtime_last_played: 0 }] } } });
     expect((await call(steam, `steamId=${ID}`)).body).toEqual({ games: [{ appId: "504230", name: "Celeste", playtimeMins: 400, deckMins: 300, lastPlayed: null }] });
   });
+  it("leaves out programs, which Steam sells next to its games", async () => {
+    const played = (appid: number, name: string) => ({ appid, name, playtime_forever: 60 });
+    wire({
+      GetOwnedGames: { response: { games: [played(224760, "FEZ"), played(431960, "Wallpaper Engine")] } },
+      IStoreBrowseService: { response: { store_items: [{ appid: 224760, type: 0 }, { appid: 431960, type: 6 }] } },
+    });
+    expect((await call(steam, `steamId=${ID}`)).body.games.map((g: { name: string }) => g.name)).toEqual(["FEZ"]);
+  });
   it("explains a private library, and never repeats the key", async () => {
     wire({ GetOwnedGames: { response: {} } });
     const answer = await call(steam, `steamId=${ID}`);

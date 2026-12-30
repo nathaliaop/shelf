@@ -20,11 +20,31 @@ const ownedSchema = z.object({
   }),
 });
 
+const kindsSchema = z.object({
+  response: z.object({ store_items: z.array(z.object({ appid: z.number().optional(), type: z.number().optional() })).default([]) }),
+});
+/** What the store calls a program, like Wallpaper Engine or RPG Maker. */
+const PROGRAM = 6;
+const IDS_AT_ONCE = 100;
+
+/** Which of these are programs. The store not answering is no reason to hold back the games. */
+async function programsAmong(appIds: number[]): Promise<Set<number>> {
+  const parts = Array.from({ length: Math.ceil(appIds.length / IDS_AT_ONCE) }, (_, i) => appIds.slice(i * IDS_AT_ONCE, (i + 1) * IDS_AT_ONCE));
+  const found = await Promise.all(
+    parts.map((part) => {
+      const input = { ids: part.map((appid) => ({ appid })), context: { language: "english", country_code: "US" }, data_request: {} };
+      return getJson("Steam", address("/IStoreBrowseService/GetItems/v1/", { input_json: JSON.stringify(input) }, false), kindsSchema).catch(() => null);
+    }),
+  );
+  return new Set(found.flatMap((f) => f?.response.store_items ?? []).flatMap((i) => (i.type === PROGRAM && i.appid ? [i.appid] : [])));
+}
+
 export async function steamGames(steamId: string): Promise<SteamGame[]> {
   const url = address("/IPlayerService/GetOwnedGames/v1/", { steamid: steamId, include_appinfo: "true", include_played_free_games: "true" });
   const { response } = await getJson("Steam", url, ownedSchema);
   if (!response.games) throw new HttpError(403, "steam_private", "Steam");
-  return response.games.map((g) => ({
+  const programs = await programsAmong(response.games.filter((g) => g.playtime_forever > 0).map((g) => g.appid));
+  return response.games.filter((g) => !programs.has(g.appid)).map((g) => ({
     appId: String(g.appid),
     name: g.name,
     playtimeMins: g.playtime_forever,
