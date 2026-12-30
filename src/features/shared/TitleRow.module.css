@@ -74,9 +74,9 @@
   align-items: center;
   gap: 8px 14px;
 }
-/* On a desk, a filter with nothing beside it goes up to the line of the page's name. */
+/* On a desk, a filter with nothing beside it goes up to the line of the page's name, if there is one in sight. */
 @media (min-width: 1000px) {
-  :global(main) > .lone {
+  :global(main) > :not(h1) + .lone {
     /* Only as wide as what is in it: the way back is under the rest of the line. */
     width: fit-content;
     justify-self: end;

@@ -215,13 +215,15 @@ export function Play() {
     <>
       <Toolbar>
         {(tab === "playing" || tab === "complete") && <SyncSteam />}
-        <Select
-          narrow
-          label={t().common.platform}
-          value={platform}
-          onChange={setPlatform}
-          options={[{ value: "all", label: t().play.allPlatforms, count: games.length }, ...platforms.map((p) => ({ value: p as string, label: platformName(p), count: games.filter((g) => isOn(g, p)).length }))]}
-        />
+        {platforms.length > 0 && (
+          <Select
+            narrow
+            label={t().common.platform}
+            value={platform}
+            onChange={setPlatform}
+            options={[{ value: "all", label: t().play.allPlatforms, count: games.length }, ...platforms.map((p) => ({ value: p as string, label: platformName(p), count: games.filter((g) => isOn(g, p)).length }))]}
+          />
+        )}
       </Toolbar>
       <Tab games={platform === "all" ? games : games.filter((g) => isOn(g, platform as Platform))} />
     </>

@@ -83,3 +83,20 @@ test("a title opens like a book on a desk, and the year fills the page", async (
   expect(name.x + name.width).toBeLessThan(tabs.x);
   expect(tabs.y).toBeLessThan(name.y);
 });
+
+test("on an empty shelf nothing on the page climbs over the bar", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start my own diary" }).click();
+  await expect(page.getByRole("navigation")).toBeVisible();
+  for (const section of ["year", "read", "watch", "play"] as const) {
+    await goTo(page, section);
+    const over = await page.evaluate(() => {
+      const bar = document.querySelector("header")!.getBoundingClientRect().bottom;
+      return [...document.querySelectorAll("main button")].filter((b) => b.getBoundingClientRect().top < bar).map((b) => b.textContent);
+    });
+    expect(over).toEqual([]);
+  }
+  await expect(page.getByRole("main").getByRole("button", { name: "Sync Steam" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Platform" })).toHaveCount(0);
+});
