@@ -145,6 +145,14 @@ describe("books", () => {
       state: "queued",
     });
   });
+  it("reads its other file, made for Livrim, where the day a book was added is only the day of the export", () => {
+    const head = "Book Id,Title,Author,ISBN,ISBN13,My Rating,Number of Pages,Year Published,Date Read,Date Added,Bookshelves,Exclusive Shelf,Read Count";
+    const rows = ['1,Gatos \\u0026 Cães (Coleção Leste),Ana,"=""8532508731""","=""9788532508737""",0,191,1998,,2026/12/30,skoob-favoritos,,0', '2,Mar (Onda #1),Bia,"=""B00AICQ95A""","=""""",0,90,2012,2026/10/09,2026/12/30,,read,1'];
+    expect(parseHistory([{ name: "livrim.csv", text: [head, ...rows].join("\n") }])).toMatchObject([
+      { title: "Gatos & Cães", isbn: "9788532508737", pages: 191, state: "finished", favorite: true, finishedAt: null },
+      { title: "Mar", isbn: "", pages: 90, state: "finished", favorite: false, finishedAt: "2026-10-09" },
+    ]);
+  });
   it("reads the file of the Skoob extension, which leaves a favourite without a state", () => {
     const head = "Title, Author, ISBN, My Rating, Average Rating, Publisher, Binding, Year Published, Original Publication Year, Date Read, Date Added,Shelves, Bookshelves, My Review";
     const rows = ["A,Ana,8532508731,0,4,Rocco,,2017,,,,currently-reading,,", "B,Bia,853250874X,5,4,Rocco,,2017,,,,,skoob-favoritos,", "C,Caio,8532508732,0,4,Rocco,,2017,,,,read,,", "D,Davi,8532508733,0,4,Rocco,,2017,,,,to-read,,"];

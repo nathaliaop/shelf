@@ -219,11 +219,13 @@ function readWatching(shelf: Shelf, name: string, rows: Row[]): void {
   }
 }
 
+/** Series and editions written after the name: "The Wise Man's Fear (The Kingkiller Chronicle, #2)", "O idiota (Coleção Leste)". */
+const EDITION = /\s*\((?:[^()]*#[^()]*|cole[çc][ãa]o [^()]*|cl[áa]ssicos [^()]*|english edition)\)$/i;
+
 /** Skoob through any of its extensions, and Goodreads, whose columns most of them copy. */
 function readBooks(shelf: Shelf, rows: Row[]): void {
   for (const row of rows) {
-    // Goodreads writes the series after the name: "The Wise Man's Fear (The Kingkiller Chronicle, #2)".
-    const title = get(row, "title").replace(/\s*\([^()]*#[^()]*\)$/, "");
+    const title = get(row, "title").replace(EDITION, "").replace(/\s*:$/, "");
     if (!title) continue;
     const past = shelf.at("book", title, row);
     past.finishedAt = toDay(get(row, "finished"));
