@@ -45,6 +45,7 @@ export const pt: Messages = {
   },
 
   common: {
+    seeMore: (n) => `Ver mais ${n}`,
     pin: (title) => `Fixar ${title} no topo`,
     yesRemove: "Sim, remover",
     all: "Tudo",
@@ -270,6 +271,9 @@ export const pt: Messages = {
     follows: "O KOReader cuida de onde você parou e do tempo de leitura.",
   },
   watch: {
+    later: "Depois",
+    backInLine: "Voltar para a fila",
+    forLater: (n) => `Para depois · ${n}`,
     comingSoon: "Filmes por estrear",
     watching: "Assistindo",
     finishedShows: "Vistas",
@@ -453,7 +457,6 @@ export const pt: Messages = {
     anything: "Tudo",
     noMatch: (query) => `Nada encontrado para “${query}”.`,
     byHand: (title) => `Adicionar “${title}” à mão como:`,
-    seeMore: (n) => `Ver mais ${n}`,
     byHandAsk: "Não achou? Adicione à mão",
     detailsFailed: (why) => `Salvo, mas os detalhes não carregaram. ${why}`,
     later: "Guardar para depois",

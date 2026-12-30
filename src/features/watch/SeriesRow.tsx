@@ -1,4 +1,4 @@
-import { toggleEpisode, startRun } from "@/domain/mutations";
+import { toggleEpisode, toggleLater, startRun } from "@/domain/mutations";
 import { episodeCode, hasAired, nextEpisode, progressOf, readyEpisodes, totalMins } from "@/domain/progress";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
@@ -41,6 +41,11 @@ export function SeriesRow({ item, index, canPin }: { item: MediaItem; index: num
         {next && canWatch && (
           <Button tone="sage" icon="check" onClick={() => editItem(item.id, toggleEpisode(next.id, now))}>
             {episodeCode(next)}
+          </Button>
+        )}
+        {(item.later || canWatch) && (
+          <Button tone="plain" onClick={() => editItem(item.id, toggleLater)}>
+            {item.later ? t().watch.backInLine : t().watch.later}
           </Button>
         )}
         {!item.episodes.length && <Button onClick={() => openItem(item.id)}>{t().watch.addEpisodes}</Button>}

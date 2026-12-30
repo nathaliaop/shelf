@@ -45,6 +45,7 @@ export const en = {
   },
 
   common: {
+    seeMore: (n: number) => `See ${n} more`,
     pin: (title: string) => `Keep ${title} on top`,
     yesRemove: "Yes, remove",
     all: "All",
@@ -270,6 +271,9 @@ export const en = {
     follows: "KOReader keeps your place and your reading time.",
   },
   watch: {
+    later: "Later",
+    backInLine: "Bring it back",
+    forLater: (n: number) => `For later · ${n}`,
     comingSoon: "Movies coming out",
     watching: "Watching",
     finishedShows: "Finished",
@@ -453,7 +457,6 @@ export const en = {
     anything: "Anything",
     noMatch: (query: string) => `No match for “${query}”.`,
     byHand: (title: string) => `Add “${title}” by hand as:`,
-    seeMore: (n: number) => `See ${n} more`,
     byHandAsk: "Not there? Add it by hand",
     detailsFailed: (why: string) => `Saved, but its details did not load. ${why}`,
     later: "Save for later",

@@ -1,0 +1,11 @@
+.later {
+  margin-top: 26px;
+}
+.later summary {
+  width: fit-content;
+  min-height: 40px;
+  color: var(--ink-soft);
+  font-size: 20px;
+  line-height: 40px;
+  cursor: pointer;
+}

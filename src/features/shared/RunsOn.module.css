@@ -20,28 +20,47 @@
 .pill svg {
   flex: none;
 }
-/* A note stuck on the page, in the colour of the answer. */
+/* One slip of paper for each thing, two by two. The one left over gets the whole line. */
 .notes {
   display: grid;
-  gap: 16px;
-  padding: 18px 18px 20px;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding: 4px 2px;
+}
+.notes li {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 14px 14px 16px;
   background: var(--sticky);
   color: var(--card-ink);
   font-size: 19px;
   box-shadow: 0 2px 7px rgb(0 0 0 / 0.18);
-  rotate: -0.6deg;
+  rotate: -1deg;
 }
-.notes[data-verdict="well"] {
+.notes li:nth-child(4n + 2) {
   background: var(--sage);
+  rotate: 0.9deg;
 }
-.notes[data-verdict="no"] {
+.notes li:nth-child(4n + 3) {
   background: var(--coral-light);
+  rotate: 0.7deg;
 }
-.notes li {
-  display: grid;
+.notes li:nth-child(4n) {
+  background: var(--blue-light);
+}
+.notes li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
   grid-template-columns: 30px minmax(0, 1fr);
   align-items: center;
   gap: 14px;
+  rotate: -0.5deg;
+}
+.notes li[data-verdict="well"] {
+  background: var(--sage);
+}
+.notes li[data-verdict="no"] {
+  background: var(--coral-light);
 }
 .notes strong {
   font: 400 22px/1.1 var(--hand);

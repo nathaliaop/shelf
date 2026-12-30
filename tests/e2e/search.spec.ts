@@ -42,6 +42,21 @@ test("a search can be for one kind of title only", async ({ page }) => {
   await expect.poll(() => [...new Set(asked)]).toEqual(["books"]);
 });
 
+test("an anime film is found as an anime and as a film", async ({ page }) => {
+  const film = { ...hit("anime_movie", "Suzume", 2022), source: "anilist" };
+  const answers: Record<string, unknown[]> = { anime: [film, { ...hit("anime_tv", "Suzume no Mori", 2010), source: "anilist" }], movies: [{ ...hit("movie", "Suzume", 2022), source: "tmdb" }] };
+  await page.route("**/api/search?**", (r) => r.fulfill({ json: { hits: answers[new URL(r.request().url()).searchParams.get("category")!] ?? [] } }));
+  await openSample(page);
+  await page.getByRole("button", { name: "+ Add" }).click();
+  await choose(page, "What is it?", /^Movie/);
+  await page.getByRole("searchbox").fill("suzume");
+  const found = page.getByRole("dialog").getByRole("listitem");
+  await expect(found).toHaveCount(1);
+  await expect(found).toContainText("Anime");
+  await choose(page, "What is it?", /^Anime/);
+  await expect(found).toHaveCount(2);
+});
+
 test("what only shares a word, or has no cover, waits behind a button", async ({ page }) => {
   const books = [{ ...hit("book_fiction", "Tudo é rio", 2014), coverUrl: "https://covers.test/a.jpg" }, hit("book_fiction", "Tudo é rio", 1988), hit("book_fiction", "Vale do Rio Doce", 2007)];
   books[1]!.externalId = "other";

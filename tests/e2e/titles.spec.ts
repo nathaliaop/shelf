@@ -328,3 +328,37 @@ test("Read is reading, want to read and finished, narrowed by genre everywhere",
   await choose(page, "Genre", /^Manga/);
   await expect(page.getByRole("article")).toHaveCount(1);
 });
+
+test("a show can wait: out of the way with one tap, back with another", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "watch", "next");
+  await row(page, "Severance").getByRole("button", { name: "Later", exact: true }).click();
+  await expect(row(page, "Severance")).toBeHidden();
+  await goTo(page, "year", "overview");
+  await expect(page.getByRole("main").getByText("Severance")).toHaveCount(0);
+  await goTo(page, "watch", "next");
+  await page.getByText("For later · 1").click();
+  await row(page, "Severance").getByRole("button", { name: "Bring it back" }).click();
+  await expect(page.getByText(/^For later/)).toHaveCount(0);
+  await expect(row(page, "Severance")).toBeVisible();
+});
+
+test("many shows in line: a phone shows the first few, and the rest on request", async ({ page }) => {
+  await openSample(page);
+  await saved(page, "Severance");
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("shelf:v1")!);
+    const show = saved.library.items.find((i: { title: string }) => i.title === "Severance");
+    for (let n = 0; n < 9; n++) saved.library.items.push({ ...show, id: `many-${n}`, externalId: null, source: "manual", title: `Many ${n}`, runs: [{ ...show.runs[0], id: `many-run-${n}` }] });
+    localStorage.setItem("shelf:v1", JSON.stringify(saved));
+  });
+  await page.reload();
+  await goTo(page, "watch", "next");
+  const rows = page.getByRole("main").getByRole("article").filter({ hasText: "S2 E05" });
+  const more = page.getByRole("button", { name: /^See \d+ more$/ });
+  if (await more.count()) {
+    await expect(rows).toHaveCount(6);
+    await more.click();
+  }
+  await expect(rows).toHaveCount(10);
+});

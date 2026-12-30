@@ -14,7 +14,7 @@ import { useLibrary, useToday } from "@/features/shared/hooks";
 import { STANDALONE } from "@/services/capabilities";
 import { applyDetails, fetchDetails, hitToItem, isSameTitle } from "@/services/search";
 import { picturesReady, shortlist, smallCover } from "@/services/search/shortlist";
-import { searchEverywhere, type Found } from "@/services/search/everywhere";
+import { isOf, searchEverywhere, type Found } from "@/services/search/everywhere";
 import { addPlan, editItem, putItems } from "@/store/shelfStore";
 import { notify } from "@/store/toastStore";
 import { closeDialog, openItem, showItem } from "@/store/uiStore";
@@ -25,6 +25,9 @@ import { Select } from "@/ui/Select";
 import { Sheet } from "@/ui/Sheet";
 import css from "./AddSheet.module.css";
 import { ConfirmForm, type AddChoice } from "./ConfirmForm";
+
+/** No catalogue knows courses: those are written in by hand. */
+const SEARCHED = CATEGORIES.filter((c) => c !== "courses");
 
 const NOTHING: Found = { hits: [], problems: [], done: true, waiting: [] };
 
@@ -101,7 +104,7 @@ export function AddSheet({ initial, plan, like }: { initial: Category; plan?: { 
     setOnly(next);
     if (asked) setAsked(next);
   };
-  const fits = (item: { kind: MediaItem["kind"] }): boolean => !only || categoryOf(item) === only;
+  const fits = (item: Pick<MediaItem, "kind">): boolean => isOf(item, only);
   const search = useSearch(text, initial, asked);
   const top = useRef<HTMLDivElement>(null);
 
@@ -156,7 +159,7 @@ export function AddSheet({ initial, plan, like }: { initial: Category; plan?: { 
                 setQuery(e.target.value);
                 setAsked(only);
               }} />
-              <Select narrow label={t().add.what} value={only ?? "all"} onChange={narrow} options={[{ value: "all" as const, label: t().add.anything }, ...CATEGORIES.map((value) => ({ value, label: t().add.types[value] }))]} />
+              <Select narrow label={t().add.what} value={only ?? "all"} onChange={narrow} options={[{ value: "all" as const, label: t().add.anything }, ...SEARCHED.map((value) => ({ value, label: t().add.types[value] }))]} />
             </form>
             {text && !byHandOpen && (
               <button type="button" className={css.ask} onClick={() => askByHand(true)}>
@@ -196,7 +199,7 @@ export function AddSheet({ initial, plan, like }: { initial: Category; plan?: { 
               />
               {search?.done && more.length > 0 && all !== text && (
                 <button type="button" className={css.ask} onClick={() => showAll(text)}>
-                  {t().add.seeMore(more.length)}
+                  {t().common.seeMore(more.length)}
                 </button>
               )}
               {search?.hits.some((hit) => hit.source === "rawg") && (

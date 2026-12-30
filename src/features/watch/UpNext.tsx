@@ -9,6 +9,7 @@ import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { errorText } from "@/i18n/errors";
 import { describe, joined } from "@/features/shared/describe";
+import { FewRows } from "@/features/shared/FewRows";
 import { useFilter, useItems, useToday } from "@/features/shared/hooks";
 import { ProgressLine } from "@/features/shared/ProgressLine";
 import { Actions, Rows, SectionTitle, TitleRow, Toolbar } from "@/features/shared/TitleRow";
@@ -23,8 +24,10 @@ import { Select } from "@/ui/Select";
 import { EmptyPage } from "@/ui/marks";
 import { MovieRow } from "./MovieRow";
 import { SeriesRow } from "./SeriesRow";
+import css from "./UpNext.module.css";
 
-export const activeSeries = (i: MediaItem): boolean => isSeries(i) && i.status === "active";
+export const activeSeries = (i: MediaItem): boolean => isSeries(i) && i.status === "active" && !i.later;
+const forLater = (i: MediaItem): boolean => isSeries(i) && i.status === "active" && i.later;
 
 export function CourseRow({ item, index, canPin }: { item: MediaItem; index: number; canPin: boolean }) {
   const now = useToday();
@@ -86,6 +89,7 @@ const courseLabel = (status: (typeof COURSE_FILTERS)[number]): string =>
 export function UpNext() {
   const now = useToday();
   const shows = useItems(activeSeries);
+  const later = useItems(forLater).sort(byWarmth);
   const coming = useItems(isMovie).filter((i) => isComing(i, now)).sort((a, b) => a.releaseDate!.localeCompare(b.releaseDate!));
   const courses = useItems(isCourse);
   const [view, setView] = useFilter("watch-next", ["shows", "courses"]);
@@ -117,11 +121,7 @@ export function UpNext() {
       </Toolbar>
       {view === "shows" ? (
         queue.length ? (
-          <Rows>
-            {queue.map((item, i) => (
-              <SeriesRow key={item.id} item={item} index={i} canPin={canPin(queue, item)} />
-            ))}
-          </Rows>
+          <FewRows items={queue}>{(item, i) => <SeriesRow key={item.id} item={item} index={i} canPin={canPin(queue, item)} />}</FewRows>
         ) : (
           <EmptyPage title={t().watch.nextEmptyTitle} action={<Button onClick={() => goSection("watch", "tv")}>{t().watch.seeShows}</Button>}>
             {t().watch.nextEmpty}
@@ -141,12 +141,20 @@ export function UpNext() {
       {view === "shows" && coming.length > 0 && (
         <>
           <SectionTitle>{t().watch.comingSoon}</SectionTitle>
+          <FewRows items={coming} most={3}>
+            {(item, i) => <MovieRow key={item.id} item={item} index={i} />}
+          </FewRows>
+        </>
+      )}
+      {view === "shows" && later.length > 0 && (
+        <details className={css.later}>
+          <summary>{t().watch.forLater(later.length)}</summary>
           <Rows>
-            {coming.map((item, i) => (
-              <MovieRow key={item.id} item={item} index={i} />
+            {later.map((item, i) => (
+              <SeriesRow key={item.id} item={item} index={i} canPin={false} />
             ))}
           </Rows>
-        </>
+        </details>
       )}
     </>
   );

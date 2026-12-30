@@ -1,6 +1,6 @@
 import { categoryOf, CATEGORIES } from "@/domain/kinds";
 import { normalizeTitle } from "@/domain/text";
-import type { Category } from "@/domain/types";
+import type { Category, MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { errorText } from "@/i18n/errors";
 import { canSearch, searchTitles } from ".";
@@ -52,12 +52,15 @@ export function withoutTwins(hits: SearchHit[]): SearchHit[] {
   return kept.flatMap((h) => (gameOf(h) ? [] : games.includes(h) ? [h, ...kept.filter((show) => gameOf(show) === h)] : [h]));
 }
 
+/** Whether a title is of the kind asked for. An anime film is kept with the anime, and is a film all the same. */
+export const isOf = (item: Pick<MediaItem, "kind">, only: Category | null): boolean => !only || categoryOf(item) === only || (only === "movies" && item.kind === "anime_movie");
+
 /** Asks every catalogue at once, or only one. What comes late goes at the end, so nothing moves under your finger. */
 export async function searchEverywhere(query: string, first: Category, signal: AbortSignal, onFound: (found: Found) => void, only: Category | null = null): Promise<void> {
   let shown: SearchHit[] = [];
   let waiting: SearchHit[][] = [];
   const problems = new Set<string>();
-  const asked = CATEGORIES.filter((c) => canSearch(c) && (!only || c === only));
+  const asked = CATEGORIES.filter((c) => canSearch(c) && (!only || c === only || (only === "movies" && c === "anime")));
   const silent = new Set(asked);
   let patient = true;
   const tell = (done: boolean): void => {

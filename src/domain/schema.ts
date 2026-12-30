@@ -161,6 +161,8 @@ export const mediaItemSchema = z.object({
   favorite: z.boolean(),
   /** Kept on top of what is going on. Only shows while the title is active. */
   pinned: z.boolean().default(false),
+  /** Still being watched, but not now: out of the way until an episode is ticked. */
+  later: z.boolean().default(false),
   missables: z.string(),
   /** Pages, chapters or lessons. */
   totalUnits: count.nullable(),

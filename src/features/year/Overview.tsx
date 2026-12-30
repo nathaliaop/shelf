@@ -25,7 +25,7 @@ function usePicks(): { read?: MediaItem; watch?: MediaItem; play?: MediaItem } {
   const { items } = useLibrary();
   const now = useToday();
   const active = items.filter((i) => i.status === "active").sort(byWarmth);
-  const shows = active.filter(isSeries);
+  const shows = active.filter((i) => isSeries(i) && !i.later);
   const games = active.filter((i) => isGame(i) && !isComplete100(i));
   const closest = games.filter((g) => aimsFor100(g) && (completion(g)?.percent ?? 0) >= 80).sort((a, b) => (completion(b)?.percent ?? 0) - (completion(a)?.percent ?? 0));
   return {

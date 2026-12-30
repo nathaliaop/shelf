@@ -13,13 +13,16 @@ export const toggleFavorite: ItemEdit = (item) => ({ ...item, favorite: !item.fa
 
 export const togglePin: ItemEdit = (item) => ({ ...item, pinned: !item.pinned });
 
+/** Out of the way for now, or back in line. */
+export const toggleLater: ItemEdit = (item) => ({ ...item, later: !item.later, pinned: false });
+
 /** Opens a run: the first one, or a re-read, re-watch or replay. */
 export const startRun =
   (date: IsoDate): ItemEdit =>
   (item) =>
     openRun(item)
-      ? { ...item, status: "active" }
-      : { ...item, status: "active", runs: [...item.runs, makeRun({ number: nextNumber(item), startedAt: date, edition: item.edition })] };
+      ? { ...item, status: "active", later: false }
+      : { ...item, status: "active", later: false, runs: [...item.runs, makeRun({ number: nextNumber(item), startedAt: date, edition: item.edition })] };
 
 const withOpenRun = (item: MediaItem, date: IsoDate): { item: MediaItem; run: Run } => {
   const started = startRun(date)(item);

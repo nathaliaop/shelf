@@ -6,6 +6,7 @@ import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { comesOut } from "@/i18n/format";
 import { useItems, useToday } from "@/features/shared/hooks";
+import { TONIGHT } from "@/features/shared/FewRows";
 import { glimpse, Shelf, ShelfTitle, Shelves } from "@/features/shared/Shelf";
 import { Rows } from "@/features/shared/TitleRow";
 import { go, goSection } from "@/store/uiStore";
@@ -13,9 +14,6 @@ import { SeriesRow } from "./SeriesRow";
 import { activeSeries, CourseRow, inQueue, RefreshShows, UpNext } from "./UpNext";
 
 const isWatched = (i: MediaItem): boolean => mediumOf(i) === "watch";
-/** Enough for tonight. The rest is behind the arrow. */
-const TONIGHT = 6;
-
 /** Every shelf of Watch on one wide page. */
 export function WatchSpread() {
   const now = useToday();

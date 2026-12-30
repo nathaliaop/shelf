@@ -46,7 +46,7 @@ export function RunsOn({ item }: { item: MediaItem }) {
       </div>
       {open && (
         <Sheet title={t().play.deck[verdict!]} onClose={() => setOpen(false)}>
-          <ul className={css.notes} data-verdict={verdict}>
+          <ul className={css.notes}>
             {notes.length ? (
               notes.map((note) => (
                 <li key={note}>
@@ -58,7 +58,7 @@ export function RunsOn({ item }: { item: MediaItem }) {
                 </li>
               ))
             ) : (
-              <li>
+              <li data-verdict={verdict}>
                 <Icon name={verdict === "no" ? "close" : "check"} size={30} />
                 <div>{t().play.deckWhy[verdict!]}</div>
               </li>
