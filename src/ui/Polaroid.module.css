@@ -44,6 +44,22 @@
   background: repeating-linear-gradient(45deg, var(--tape) 0 6px, rgb(255 255 255 / 0.5) 6px 9px);
   opacity: 0.9;
 }
+.written {
+  position: absolute;
+  z-index: 1;
+  top: -19px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 13px 4px;
+  background: color-mix(in srgb, var(--tape) 75%, #fff);
+  clip-path: polygon(0 0, 4px 17%, 0 33%, 4px 50%, 0 67%, 4px 83%, 0 100%, 100% 100%, calc(100% - 4px) 83%, 100% 67%, calc(100% - 4px) 50%, 100% 33%, calc(100% - 4px) 17%, 100% 0);
+  font-size: 18px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
 /* A round red pin, holding the photo in place of the tape. */
 .pin {
   position: absolute;
@@ -78,6 +94,10 @@
 .caption ~ .star {
   top: -9px;
   bottom: auto;
+}
+/* On the photo's lower corner, clear of what the tape says. */
+.written ~ .star {
+  top: calc(var(--photo-h, 116px) - 20px);
 }
 .badge {
   left: -9px;

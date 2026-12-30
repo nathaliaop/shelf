@@ -12,9 +12,9 @@ test("one search finds a title in every form it has", async ({ page }) => {
   await sheet.getByRole("searchbox").fill("the witcher");
   const found = sheet.getByRole("listitem");
   await expect(found).toHaveCount(3);
-  await expect(found.nth(0)).toContainText(/TV ?2019/);
-  await expect(found.nth(1)).toContainText(/Book ?1993/);
-  await expect(found.nth(2)).toContainText(/Game ?2015/);
+  await expect(found.nth(0)).toContainText(/TV.*2019/);
+  await expect(found.nth(1)).toContainText(/Book.*1993/);
+  await expect(found.nth(2)).toContainText(/Game.*2015/);
   // The wrong one: the X goes back to what was found.
   await found.nth(0).getByRole("button").click();
   await sheet.getByRole("button", { name: "Close" }).click();
@@ -84,8 +84,8 @@ test("from the shows page, a game with the name of a show is told apart", async 
   await page.getByRole("button", { name: "+ Add" }).click();
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("searchbox").fill("metaphor");
-  const game = sheet.getByRole("listitem").filter({ hasText: /Game ?2030/ });
-  await expect(sheet.getByRole("listitem").filter({ hasText: /TV ?2011|Game ?2030/ }).first()).toContainText("Game");
+  const game = sheet.getByRole("listitem").filter({ hasText: /Game.*2030/ });
+  await expect(sheet.getByRole("listitem").filter({ hasText: /TV.*2011|Game.*2030/ }).first()).toContainText("Game");
   await game.getByRole("button").click();
   await expect(sheet.getByText("Game · 2030")).toBeVisible();
   await sheet.getByRole("button", { name: "Playing", exact: true }).click();

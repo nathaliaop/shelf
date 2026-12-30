@@ -61,7 +61,9 @@ function useSearch(query: string, first: Category, only: Category | null): Found
 
 const DEFAULT_KIND = { books: "book_fiction", manga: "manga", tv: "tv", movies: "movie", anime: "anime_tv", courses: "course", games: "game" } as const;
 
-const TAPES: TapeTone[] = ["teal", "amber", "violet", "pink"];
+/** The tape says what each one is, in one colour for each kind. */
+const TAPES: Record<Category, TapeTone> = { books: "teal", manga: "teal", tv: "violet", anime: "violet", movies: "pink", courses: "amber", games: "amber" };
+
 /** Titles as loose photos, ready to be stuck on a page. */
 function Photos({ items, onPick, note }: { items: MediaItem[]; onPick: (item: MediaItem) => void; note?: (item: MediaItem) => string | false }) {
   return items.length === 0 ? null : (
@@ -71,14 +73,16 @@ function Photos({ items, onPick, note }: { items: MediaItem[]; onPick: (item: Me
           <Polaroid
             item={item.coverUrl ? { ...item, coverUrl: smallCover(item.coverUrl) } : item}
             index={i}
-            tape={TAPES[i % TAPES.length]!}
+            tape={TAPES[categoryOf(item)]}
+            label={
+              <>
+                <Icon name={mediumOf(item)} size={18} /> {t().add.types[categoryOf(item)]}
+              </>
+            }
             onOpen={() => onPick(item)}
             caption={
               <>
                 <strong>{item.title}</strong>
-                <span className={css.kind}>
-                  <Icon name={mediumOf(item)} size={18} /> {t().add.types[categoryOf(item)]}
-                </span>
                 {note?.(item) || joined(item.year, item.creator)}
               </>
             }

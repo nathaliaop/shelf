@@ -12,9 +12,9 @@
   --photo-h: 104px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 26px 14px;
+  gap: 32px 14px;
   align-items: start;
-  padding: 14px 4px 8px;
+  padding: 20px 4px 8px;
 }
 .source {
   color: var(--ink-soft);
@@ -64,11 +64,4 @@
   color: var(--ink-soft);
   font-size: 18px;
   text-decoration: underline;
-}
-/* A game and a show can share a name: this is what tells them apart. */
-.kind {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
 }
