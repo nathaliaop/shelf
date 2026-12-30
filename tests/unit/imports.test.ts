@@ -4,7 +4,7 @@ import { isOn, playedOn, playTimes, totalMins } from "@/domain/progress";
 import { yearStats } from "@/domain/stats";
 import { finishedBack, finishRun, stillPlaying } from "@/domain/mutations";
 import { applyNxMatch, matchNxTitles, parseNxLog } from "@/services/imports/nx";
-import { applySteam, matchSteam, steamItem } from "@/services/imports/steam";
+import { applySteam, bringSteam, matchSteam, steamItem } from "@/services/imports/steam";
 
 const file = JSON.stringify({
   exportVersion: "1.0",
@@ -100,6 +100,21 @@ it("tells a Steam game being played from one left long ago, until it is played a
   expect(applySteam(short, [done], now)(steamItem(short, now))).toMatchObject({ status: "finished", runs: [{ finishedAt: "2020-02-02" }] });
   expect(applySteam(short, [{ ...done, unlocked: false, unlockedAt: null }], now)(steamItem(short, now)).status).toBe("dropped");
   expect(applySteam(at("2026-06-05T12:00:00Z", 660), [], now)(old)).toMatchObject({ status: "active", runs: [{ finishedAt: null, timeMins: 660 }] });
+});
+
+it("guesses how each Steam game goes on the shelf, and takes your word over it", () => {
+  const now = "2026-06-06";
+  const game = (day: string | null, mins: number) => ({ appId: "1", name: "x", playtimeMins: mins, deckMins: 0, lastPlayed: day ? Date.parse(`${day}T12:00:00Z`) / 1000 : null });
+  const done = [{ id: "A", name: "A", description: "", iconUrl: null, rarity: 5, unlocked: true, unlockedAt: "2026-06-04" }];
+  expect(bringSteam(game("2026-06-04", 600), [], now).status).toBe("active");
+  expect(bringSteam(game("2026-06-04", 600), done, now)).toMatchObject({ status: "finished", completedAt: "2026-06-04", runs: [{ finishedAt: "2026-06-04" }] });
+  expect(bringSteam(game("2020-02-02", 40), [], now, "finished")).toMatchObject({ status: "finished", runs: [{ finishedAt: "2020-02-02", timeMins: 40 }] });
+  expect(bringSteam(game("2020-02-02", 600), [], now, "active")).toMatchObject({ status: "active", runs: [{ finishedAt: null }] });
+  expect(bringSteam(game("2020-02-02", 600), [], now, "dropped")).toMatchObject({ status: "dropped", runs: [{ finishedAt: null, timeMins: 600 }] });
+  // Steam forgot the day: finished, but not today.
+  const long = bringSteam(game(null, 600), [], now, "finished");
+  expect(long).toMatchObject({ status: "finished", runs: [{ timeMins: 600 }] });
+  expect(long.runs.some((r) => r.finishedAt === now)).toBe(false);
 });
 
 it("puts a Steam game on the Deck when most of it was played there", () => {

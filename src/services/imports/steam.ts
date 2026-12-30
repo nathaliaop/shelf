@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { toIso } from "@/domain/dates";
 import { makeItem, makeRun } from "@/domain/factory";
-import { finishedBack, reopen, settleCompletion } from "@/domain/mutations";
+import { doneBefore, finishedBack, finishRun, reopen, settleCompletion, stillPlaying } from "@/domain/mutations";
 import { isGame } from "@/domain/kinds";
 import { currentRun, finishedByConsole, isComplete100, minsOn } from "@/domain/progress";
 import { achievementSchema } from "@/domain/schema";
@@ -82,7 +82,7 @@ export const steamPlatform = (game: SteamGame): "Steam Deck" | "Steam" => (game.
 
 /** A game that is not on the shelf yet. Steam says when it was last played, never whether it was finished. */
 export function steamItem(game: SteamGame, now: IsoDate): MediaItem {
-  const lastPlayed = game.lastPlayed ? toIso(new Date(game.lastPlayed * 1000)) : null;
+  const lastPlayed = lastDay(game);
   const item = makeItem({
     kind: "game",
     title: game.name,
@@ -97,4 +97,24 @@ export function steamItem(game: SteamGame, now: IsoDate): MediaItem {
     runs: [makeRun({ startedAt: lastPlayed, lastAt: lastPlayed, timeMins: game.playtimeMins })],
   });
   return lastPlayed ? settle(item, lastPlayed, now) : item;
+}
+
+/** What a game that comes from Steam is taken for, until you say otherwise. */
+export const STEAM_STATES = ["active", "finished", "dropped"] as const;
+export type SteamState = (typeof STEAM_STATES)[number];
+
+const lastDay = (game: SteamGame): IsoDate | null => (game.lastPlayed ? toIso(new Date(game.lastPlayed * 1000)) : null);
+
+/** A new game as it goes on the shelf: as guessed from its hours, its last day and its achievements, or as you said. */
+export function bringSteam(game: SteamGame, achievements: SteamAchievements, now: IsoDate, said?: SteamState): MediaItem {
+  const item = applySteam(game, achievements, now)(steamItem(game, now));
+  // Nothing left to do in it: done, even if that was yesterday.
+  const guessed = item.status === "active" && isComplete100(item) ? finishRun(lastDay(game) ?? now)(item) : item;
+  if (!said || said === guessed.status) return guessed;
+  if (said === "active") return stillPlaying(guessed);
+  if (said === "dropped") return { ...reopen(guessed), status: "dropped", goal100: null };
+  const day = lastDay(game);
+  if (day) return finishedBack(day)(guessed);
+  const done = doneBefore(null, now)(guessed);
+  return { ...done, runs: done.runs.map((r) => ({ ...r, timeMins: game.playtimeMins })) };
 }

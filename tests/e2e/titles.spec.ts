@@ -189,6 +189,7 @@ test("Steam: hours and achievements arrive together", async ({ page }) => {
   await page.getByRole("button", { name: "Sync Steam" }).click();
   // Everything comes, but for what is unticked.
   await expect(page.getByRole("checkbox", { name: "Hollow Test" })).toBeChecked();
+  await expect(page.getByRole("combobox", { name: "How Hollow Test goes in" })).toHaveText("Playing");
   await page.getByText("Only a Demo").click();
   await page.getByRole("button", { name: /^Sync \d/ }).click();
   await goTo(page, "play", "playing");
@@ -361,4 +362,27 @@ test("many shows in line: a phone shows the first few, and the rest on request",
     await more.click();
   }
   await expect(rows).toHaveCount(10);
+});
+
+test("Steam: a wrong guess is corrected in the list, before it comes", async ({ page }) => {
+  const old = Math.floor(Date.now() / 1000) - 400 * 86_400;
+  await page.route("**/api/steam?**", (r) => r.fulfill({ json: { games: [["Tiny Gem", 45], ["Whole Thing", 300], ["Long One", 900]].map(([name, playtimeMins], i) => ({ appId: `${i}`, name, playtimeMins, lastPlayed: old })) } }));
+  await page.route("**/api/steam/achievements?**", (r) =>
+    r.fulfill({ json: { achievements: r.request().url().includes("appId=1&") ? [{ id: "a", name: "All", description: "", iconUrl: null, rarity: 3.2, unlocked: true, unlockedAt: "2025-01-02" }] : [] } }),
+  );
+  await openSample(page);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByLabel("Steam ID").fill("76561190000000000");
+  await goTo(page, "play", "playing");
+  await page.getByRole("button", { name: "Sync Steam" }).click();
+  const how = (title: string) => page.getByRole("combobox", { name: `How ${title} goes in` });
+  await expect(how("Tiny Gem")).toHaveText("Put down");
+  await expect(how("Whole Thing")).toHaveText("100%");
+  await expect(how("Long One")).toHaveText("Finished");
+  await how("Tiny Gem").click();
+  await page.getByRole("option", { name: "Finished" }).click();
+  await page.getByRole("button", { name: /^Sync \d/ }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await goTo(page, "play", "finished");
+  await expect(row(page, "Tiny Gem")).toBeVisible();
 });

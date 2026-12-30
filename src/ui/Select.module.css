@@ -14,6 +14,8 @@
   text-align: left;
 }
 .button > span {
+  /* Room for the tail of a "g". */
+  line-height: 1.4;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
