@@ -12,6 +12,7 @@ import { useToday } from "@/features/shared/hooks";
 import { Toolbar } from "@/features/shared/TitleRow";
 import { go, openArchive, setFilter } from "@/store/uiStore";
 import { CrayonBar, EmptyPage, TONE_OF } from "@/ui/marks";
+import { TAPE_OF } from "@/ui/Polaroid";
 import { Seal } from "@/ui/Seal";
 import { MonthChart } from "./MonthChart";
 import { OriginsCard } from "./OriginsCard";
@@ -83,7 +84,7 @@ export function TimeCard() {
   const { year, stats } = useYearStats();
   const monthsSoFar = yearOf(now) === year ? monthOf(now) + 1 : 12;
   return (
-    <Card title={t().stats.timeSpent} tape="teal">
+    <Card title={t().stats.timeSpent}>
       <p className={css.hero}>
         <strong>{hours(stats.totalMins)}</strong> {t().stats.aMonth(hours(sumMins(stats.months.all) / monthsSoFar))}
       </p>
@@ -120,7 +121,7 @@ export function Stats() {
         <MonthChart stats={stats} year={year} />
         <TimeCard />
         <OriginsCard finished={stats.finished} />
-        <Card title={t().categories.books} tape="amber">
+        <Card title={t().categories.books} tape={TAPE_OF.books}>
           <Fact value={books.finished} label={t().stats.finishedPages(wholeNumber(books.pages))} onOpen={() => openArchive({ kinds: LEISURE_BOOKS })} />
           <Bars medium="read" bars={books.byKind.filter((b) => b.finished || b.mins).map((b) => ({ label: t().kinds[b.kind], value: b.finished, text: `${b.finished} · ${hours(b.mins)}`, onOpen: () => openArchive({ kinds: [b.kind] }) }))} />
           <div className={css.chips}>
@@ -131,14 +132,14 @@ export function Stats() {
             ))}
           </div>
         </Card>
-        <Card title={t().categories.manga} tape="pink">
+        <Card title={t().categories.manga} tape={TAPE_OF.manga}>
           <Fact value={manga.chapters} label={t().stats.chapters} />
           <Fact value={manga.volumes} label={t().stats.volumes} />
           <button type="button" className={css.fact} onClick={() => (setFilter("read-genre", "manga"), go({ section: "read", tab: manga.finished ? "done" : "reading" }))}>
             {t().stats.doneAndOngoing(manga.finished, manga.ongoing)}
           </button>
         </Card>
-        <Card title={t().categories.movies} tape="violet">
+        <Card title={t().categories.movies} tape={TAPE_OF.movies}>
           <Fact value={movies.watches} label={t().stats.viewings(movies.watches)} onOpen={() => openArchive({ kinds: FILMS })} />
           <Bars
             medium="watch"
@@ -159,12 +160,12 @@ export function Stats() {
             </div>
           )}
         </Card>
-        <Card title={t().stats.episodes} tape="teal">
+        <Card title={t().stats.episodes} tape={TAPE_OF.tv}>
           <Fact value={episodes.tv} label={t().stats.tvEpisodes} onOpen={() => go({ section: "watch", tab: "tv" }, "all")} />
           <Fact value={episodes.anime} label={t().stats.animeEpisodes} onOpen={() => go({ section: "watch", tab: "anime" }, "series")} />
         </Card>
         {courses.mins + manuals.mins + courses.finished + courses.ongoing + manuals.finished + manuals.ongoing > 0 && (
-          <Card title={t().stats.study} tape="pink">
+          <Card title={t().stats.study} tape={TAPE_OF.courses}>
             <Fact value={hours(courses.mins + manuals.mins)} label={t().stats.studied} />
             {courses.finished + courses.ongoing > 0 && (
               <button type="button" className={css.fact} onClick={openCourses}>
@@ -179,7 +180,7 @@ export function Stats() {
             <p className={css.note}>{t().stats.studyApart(hours(stats.totalMins))}</p>
           </Card>
         )}
-        <Card title={t().categories.games} tape="amber">
+        <Card title={t().categories.games} tape={TAPE_OF.games}>
           <Fact value={games.played} label={t().stats.gamesPlayed(games.finished)} onOpen={() => openArchive({ category: "games" })} />
           {games.perfect.length > 0 && <Seal className={css.seal} value={games.perfect.length} label={t().overview.at100(games.perfect.length)} onOpen={() => go({ section: "play", tab: "finished" })} />}
           <Bars

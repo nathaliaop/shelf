@@ -17,14 +17,14 @@ export function SeriesRow({ item, index, canPin }: { item: MediaItem; index: num
   const next = nextEpisode(item);
   if (item.status === "queued" || item.status === "dropped") {
     return (
-      <TitleRow item={item} index={index} canPin={canPin} meta={joined(describe(item), item.episodes.length > 0 && t().describe.episodes(item.episodes.length))} tape="violet">
+      <TitleRow item={item} index={index} canPin={canPin} meta={joined(describe(item), item.episodes.length > 0 && t().describe.episodes(item.episodes.length))}>
         <Actions>
           <Button onClick={() => editItem(item.id, startRun(now))}>{item.runs.length ? t().common.resume : t().watch.start}</Button>
         </Actions>
       </TitleRow>
     );
   }
-  if (item.status === "finished") return <TitleRow item={item} index={index} meta={joined(describe(item), item.episodes.length > 0 && t().describe.episodes(item.episodes.length))} tape="violet" />;
+  if (item.status === "finished") return <TitleRow item={item} index={index} meta={joined(describe(item), item.episodes.length > 0 && t().describe.episodes(item.episodes.length))} />;
   const ready = readyEpisodes(item, now).length;
   const canWatch = next && hasAired(next, now);
   return (
@@ -32,7 +32,6 @@ export function SeriesRow({ item, index, canPin }: { item: MediaItem; index: num
       item={item}
       index={index}
       canPin={canPin}
-      tape="violet"
       isNew={ready > 0}
       meta={next ? (canWatch ? joined(episodeTitle(next), ready > 1 && t().watch.ready(ready)) : airingText(item, now)) : item.episodes.length ? t().watch.caughtUp : t().watch.noEpisodes}
     >

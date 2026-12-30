@@ -4,7 +4,7 @@ import { Tape, type TapeTone } from "@/ui/Polaroid";
 import css from "./Stats.module.css";
 
 /** One taped sheet of numbers in Stats. */
-export const Card = ({ title, tape, children }: { title: string; tape: TapeTone; children: ReactNode }) => (
+export const Card = ({ title, tape = "yellow", children }: { title: string; tape?: TapeTone; children: ReactNode }) => (
   <Paper className={css.card} label={title}>
     <Tape tone={tape} />
     <h2>{title}</h2>

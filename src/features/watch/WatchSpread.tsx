@@ -40,16 +40,15 @@ export function WatchSpread() {
         </section>
       )}
       <Shelves>
-        <Shelf title={t().tabs.tv} tape="violet" items={glimpse(items.filter((i) => i.kind === "tv"), queue)} onOpen={() => goSection("watch", "tv")} />
-        <Shelf title={t().tabs.anime} tape="violet" items={glimpse(items.filter((i) => i.kind === "anime_tv" || i.kind === "anime_movie"), queue)} onOpen={() => goSection("watch", "anime")} />
+        <Shelf title={t().tabs.tv} items={glimpse(items.filter((i) => i.kind === "tv"), queue)} onOpen={() => goSection("watch", "tv")} />
+        <Shelf title={t().tabs.anime} items={glimpse(items.filter((i) => i.kind === "anime_tv" || i.kind === "anime_movie"), queue)} onOpen={() => goSection("watch", "anime")} />
         <Shelf
           title={t().tabs.movies}
-          tape="pink"
           items={[...coming, ...glimpse(movies.filter((i) => !coming.includes(i)))]}
           onOpen={() => goSection("watch", "movies")}
           {...(coming.length ? { note: (i: MediaItem) => (isComing(i, now) ? comesOut(i.releaseDate!, now) : i.creator) } : {})}
         />
-        {!studying.length && <Shelf title={t().categories.courses} tape="amber" items={glimpse(courses)} onOpen={openCourses} />}
+        {!studying.length && <Shelf title={t().categories.courses} items={glimpse(courses)} onOpen={openCourses} />}
       </Shelves>
       {studying.length > 0 && (
         <section>

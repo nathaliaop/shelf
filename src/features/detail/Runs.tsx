@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { isIsoDate } from "@/domain/dates";
-import { isMovie } from "@/domain/kinds";
+import { categoryOf, isMovie } from "@/domain/kinds";
 import { logViewing, removeRun, updateRun } from "@/domain/mutations";
 import type { MediaItem, Run } from "@/domain/types";
 import { t } from "@/i18n";
@@ -15,7 +15,7 @@ import { ConfirmButton } from "@/ui/ConfirmButton";
 import { DateField, Fields, TextArea, TextField } from "@/ui/controls";
 import { Select } from "@/ui/Select";
 import { Paper } from "@/ui/marks";
-import { Tape } from "@/ui/Polaroid";
+import { Tape, TAPE_OF } from "@/ui/Polaroid";
 import css from "./ItemSheet.module.css";
 
 const parsePeople = (text: string): string[] => [...new Set(text.split(",").map((p) => p.trim()).filter(Boolean))];
@@ -132,7 +132,7 @@ export function Runs({ item, logging, onLogged }: { item: MediaItem; logging: bo
       {logging && <ViewingForm item={item} onDone={onLogged} />}
       {item.runs.length > 0 && (
         <Paper className={css.log}>
-          <Tape tone="pink" tilt={-3} />
+          <Tape tone={TAPE_OF[categoryOf(item)]} tilt={-3} />
           <ol>
             {[...item.runs].reverse().map((run) => (
               <li key={run.id}>

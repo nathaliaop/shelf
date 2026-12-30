@@ -3,12 +3,12 @@ import type { Progress } from "@/domain/progress";
 import { CrayonBar } from "@/ui/marks";
 import css from "./ProgressLine.module.css";
 
-export function ProgressLine({ progress, mins, title, tone }: { progress: Progress | null; mins?: number; title: string; tone?: "coral" | "blue" }) {
+export function ProgressLine({ progress, mins, title }: { progress: Progress | null; mins?: number; title: string }) {
   if (!progress) return null;
   const label = progressLabel(progress);
   return (
     <div className={css.line}>
-      {progress.percent !== null && <CrayonBar percent={progress.percent} label={`${title}: ${label}`} tone={tone} />}
+      {progress.percent !== null && <CrayonBar percent={progress.percent} label={`${title}: ${label}`} />}
       <span>
         {label}
         {mins && progress.unit !== "minutes" ? ` · ${hours(mins)}` : ""}

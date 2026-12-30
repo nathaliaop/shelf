@@ -105,3 +105,12 @@ for (const locale of ["en", "pt"] as const) {
     });
   }
 }
+
+test("the open section in the bar has the colour of its titles' tapes", async ({ page }) => {
+  await openSample(page);
+  const tapeIn = (where: string) => page.locator(where).first().evaluate((e) => (e as HTMLElement).style.getPropertyValue("--tape"));
+  for (const [section, tab] of [["read", "done"], ["watch", "tv"], ["play", "finished"]] as const) {
+    await goTo(page, section, tab);
+    expect(await tapeIn("nav [aria-current]"), section).toBe(await tapeIn('main article [style*="--tape"]'));
+  }
+});

@@ -36,9 +36,9 @@ export function PlaySpread() {
         </section>
       )}
       <Shelves>
-        <Shelf title={t().tabs.complete} tape="amber" items={games.filter((g) => BELONGS.complete(g) && !playing.includes(g)).sort(byGoal)} note={(g) => `${percent(g)}%`} onOpen={() => goSection("play", "complete")} />
-        <Shelf title={t().tabs.backlog} tape="amber" items={glimpse(games.filter(BELONGS.backlog))} note={onDeck} onOpen={() => goSection("play", "backlog")} />
-        <Shelf title={t().tabs.finished} tape="amber" items={glimpse(games.filter(BELONGS.finished))} onOpen={() => goSection("play", "finished")} />
+        <Shelf title={t().tabs.complete} items={games.filter((g) => BELONGS.complete(g) && !playing.includes(g)).sort(byGoal)} note={(g) => `${percent(g)}%`} onOpen={() => goSection("play", "complete")} />
+        <Shelf title={t().tabs.backlog} items={glimpse(games.filter(BELONGS.backlog))} note={onDeck} onOpen={() => goSection("play", "backlog")} />
+        <Shelf title={t().tabs.finished} items={glimpse(games.filter(BELONGS.finished))} onOpen={() => goSection("play", "finished")} />
       </Shelves>
     </>
   );

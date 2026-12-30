@@ -1,19 +1,24 @@
 import type { CSSProperties, ReactNode } from "react";
+import { categoryOf } from "@/domain/kinds";
 import { isPinned } from "@/domain/progress";
-import type { MediaItem } from "@/domain/types";
+import type { Category, MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { Cover } from "./Cover";
 import { cx } from "./cx";
 import css from "./Polaroid.module.css";
 
 const TILTS = [-3, 2, -1.5, 3];
-export type TapeTone = "teal" | "amber" | "violet" | "pink";
-const TAPES: Record<TapeTone, string> = { teal: "#7fb7be", amber: "#f2b84b", violet: "#8d77bd", pink: "#e79bb8" };
+export type TapeTone = "teal" | "amber" | "violet" | "pink" | "yellow";
+const TAPES: Record<TapeTone, string> = { teal: "#7fb7be", amber: "#f2b84b", violet: "#8d77bd", pink: "#e79bb8", yellow: "#ffd95c" };
+export const tapeColor = (tone: TapeTone): CSSProperties => ({ "--tape": TAPES[tone] }) as CSSProperties;
+
+/** Everywhere in the app, the colour of the tape says what a title is. What is about all of them is yellow, like the year. */
+export const TAPE_OF: Record<Category, TapeTone> = { books: "teal", manga: "teal", tv: "violet", anime: "violet", movies: "pink", courses: "amber", games: "amber" };
 
 /** With something written on it, the tape is plain and wide enough to read. */
 export function Tape({ tone = "teal", tilt = -4, children }: { tone?: TapeTone; tilt?: number; children?: ReactNode }) {
   return (
-    <span className={children ? css.written : css.tape} aria-hidden={children ? undefined : "true"} style={{ "--tape": TAPES[tone], rotate: `${tilt}deg` } as CSSProperties}>
+    <span className={children ? css.written : css.tape} aria-hidden={children ? undefined : "true"} style={{ ...tapeColor(tone), rotate: `${tilt}deg` }}>
       {children}
     </span>
   );
@@ -24,7 +29,6 @@ interface Props {
   onOpen: () => void;
   /** Alternates the tilt so a page of them looks hand-stuck. */
   index?: number;
-  tape?: TapeTone;
   /** Written on the tape, such as what kind of thing it is. */
   label?: ReactNode;
   caption?: ReactNode;
@@ -33,13 +37,13 @@ interface Props {
   isNew?: boolean;
   className?: string;
 }
-export function Polaroid({ item, onOpen, index = 0, tape = "teal", label, caption, badge, isNew, className }: Props) {
+export function Polaroid({ item, onOpen, index = 0, label, caption, badge, isNew, className }: Props) {
   return (
     <button type="button" className={cx(css.polaroid, className)} style={{ rotate: `${TILTS[index % TILTS.length]}deg` }} onClick={onOpen} aria-label={caption ? undefined : [t().common.open(item.title), isNew && t().common.isNew, badge].filter(Boolean).join(", ")}>
       {isPinned(item) && !label ? (
         <span className={css.pin} aria-hidden="true" />
       ) : (
-        <Tape tone={tape} tilt={index % 2 ? 4 : -4}>
+        <Tape tone={TAPE_OF[categoryOf(item)]} tilt={index % 2 ? 4 : -4}>
           {label}
         </Tape>
       )}

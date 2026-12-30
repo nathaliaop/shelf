@@ -5,7 +5,7 @@ import { byWarmth } from "@/domain/stats";
 import { shortDate } from "@/i18n/format";
 import { openItem } from "@/store/uiStore";
 import { Icon } from "@/ui/Icon";
-import { Polaroid, type TapeTone } from "@/ui/Polaroid";
+import { Polaroid } from "@/ui/Polaroid";
 import css from "./Shelf.module.css";
 
 /** As many photos as fit in one line of a wide page. */
@@ -43,7 +43,7 @@ const noteOf = (item: MediaItem): string => {
 };
 
 /** One line of loose photos under its heading. Nothing at all when there is nothing to show. */
-export function Shelf({ title, items, onOpen, tape, note = noteOf }: { title: string; items: MediaItem[]; onOpen: () => void; tape?: TapeTone; note?: (item: MediaItem) => string }) {
+export function Shelf({ title, items, onOpen, note = noteOf }: { title: string; items: MediaItem[]; onOpen: () => void; note?: (item: MediaItem) => string }) {
   if (!items.length) return null;
   const shown = items.slice(0, FITS);
   return (
@@ -55,7 +55,6 @@ export function Shelf({ title, items, onOpen, tape, note = noteOf }: { title: st
             <Polaroid
               item={item}
               index={i}
-              tape={tape}
               onOpen={() => openItem(item.id)}
               caption={
                 <>

@@ -50,7 +50,7 @@
   font: 400 20px/1 var(--hand);
 }
 .nav button[aria-current] {
-  background: var(--sticky);
+  background: color-mix(in srgb, var(--tape) 75%, #fff);
   border-color: var(--card-ink);
   color: var(--card-ink);
 }

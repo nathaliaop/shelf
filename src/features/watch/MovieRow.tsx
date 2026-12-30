@@ -17,7 +17,7 @@ export function MovieRow({ item, index, canPin }: { item: MediaItem; index: numb
   const run = currentRun(item);
   const seen = lastFinished(item);
   return (
-    <TitleRow item={item} index={index} canPin={canPin} tape="pink" meta={joined(item.creator, item.minsPerUnit && `${item.minsPerUnit} min`, seen && t().describe.seenOn(shortDate(seen)))}>
+    <TitleRow item={item} index={index} canPin={canPin} meta={joined(item.creator, item.minsPerUnit && `${item.minsPerUnit} min`, seen && t().describe.seenOn(shortDate(seen)))}>
       {seen && run ? (
         <div className={css.stubs}>
           {run.location && (

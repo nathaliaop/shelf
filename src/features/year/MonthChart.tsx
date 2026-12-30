@@ -31,7 +31,7 @@ export function MonthChart({ stats, year }: { stats: YearStats; year: number }) 
     MEDIA.map((m) => `${t().sections[m]} ${hours(month === null ? sumMins(stats.months[m]) : (stats.months[m][month] ?? 0))}`).join(" · ");
   return (
     <Paper className={css.card} label={t().months.title}>
-      <Tape tone="pink" tilt={4} />
+      <Tape tone="yellow" tilt={4} />
       <div className={css.head}>
         <h2>{t().months.title}</h2>
         <strong aria-live="polite">{picked === null ? hours(sumMins(months)) : `${names[picked]}: ${hours(months[picked] ?? 0)}`}</strong>

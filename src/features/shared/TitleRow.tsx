@@ -9,7 +9,7 @@ import { hasArrived, openItem, useUi } from "@/store/uiStore";
 import { t } from "@/i18n";
 import { cx } from "@/ui/cx";
 import { Icon } from "@/ui/Icon";
-import { Polaroid, type TapeTone } from "@/ui/Polaroid";
+import { Polaroid } from "@/ui/Polaroid";
 import css from "./TitleRow.module.css";
 
 interface Props {
@@ -18,7 +18,6 @@ interface Props {
   /** One line under the title. */
   meta: ReactNode;
   children?: ReactNode;
-  tape?: TapeTone;
   isNew?: boolean;
   /** Offers the pin that keeps it on top. */
   canPin?: boolean | undefined;
@@ -31,7 +30,7 @@ function pin(item: MediaItem): void {
 }
 
 /** One title on the page: a taped photo with its notes beside it, swapping sides as you go down. */
-export function TitleRow({ item, index, meta, children, tape, isNew, canPin }: Props) {
+export function TitleRow({ item, index, meta, children, isNew, canPin }: Props) {
   const runs = item.runs.length;
   const row = useRef<HTMLElement>(null);
   const arrived = useUi((s) => s.arrived === item.id);
@@ -42,7 +41,7 @@ export function TitleRow({ item, index, meta, children, tape, isNew, canPin }: P
   }, [arrived]);
   return (
     <article ref={row} className={cx(css.row, index % 2 === 1 && css.flip)}>
-      <Polaroid item={item} index={index} onOpen={() => openItem(item.id)} tape={tape} isNew={isNew} badge={runs > 1 ? `×${runs}` : undefined} />
+      <Polaroid item={item} index={index} onOpen={() => openItem(item.id)} isNew={isNew} badge={runs > 1 ? `×${runs}` : undefined} />
       <div className={css.notes}>
         <div className={css.heading}>
           <h2>

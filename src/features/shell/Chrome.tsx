@@ -3,11 +3,12 @@ import type { Category } from "@/domain/types";
 import { t } from "@/i18n";
 import { useWide } from "@/features/shared/hooks";
 import { useSync } from "@/services/sync/engine";
-import { addressOf, SECTION_NAMES, tabsOf, toHash, type Route, type Tab } from "@/store/routes";
+import { addressOf, SECTION_NAMES, tabsOf, toHash, type Route, type Section, type Tab } from "@/store/routes";
 import { goSection, openDialog, openSide, useUi } from "@/store/uiStore";
 import { Button, IconButton } from "@/ui/Button";
 import { Tabs } from "@/ui/controls";
 import { Icon } from "@/ui/Icon";
+import { tapeColor, type TapeTone } from "@/ui/Polaroid";
 import css from "./Chrome.module.css";
 import { ThemeToggle } from "./ThemeToggle";
 import { Brand } from "./Wordmark";
@@ -24,12 +25,15 @@ function categoryHere(route: Route, showing: Record<string, string>): Category {
   return ADD_HERE[toHash(route)] ?? (route.section === "play" ? "games" : "books");
 }
 
+/** The open section wears the tape of its titles. */
+const TAB_OF: Record<Section, TapeTone> = { year: "yellow", read: "teal", watch: "violet", play: "amber" };
+
 function MainNav() {
   const current = useUi((s) => (s.side ? null : s.route.section));
   return (
     <nav className={css.nav} aria-label={t().nav.main}>
       {SECTION_NAMES.map((name) => (
-        <button key={name} type="button" aria-current={name === current ? "page" : undefined} onClick={() => goSection(name)}>
+        <button key={name} type="button" aria-current={name === current ? "page" : undefined} style={tapeColor(TAB_OF[name])} onClick={() => goSection(name)}>
           <Icon name={name} size={22} />
           {t().sections[name]}
         </button>

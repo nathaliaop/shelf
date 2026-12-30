@@ -33,8 +33,8 @@ export function CourseRow({ item, index, canPin }: { item: MediaItem; index: num
   const now = useToday();
   const lesson = nextLesson(item);
   return (
-    <TitleRow item={item} index={index} canPin={canPin} tape="amber" meta={item.status === "active" ? joined(item.provider, lesson?.title && t().watch.nextLesson(lesson.title)) : describe(item)}>
-      {item.status === "active" && <ProgressLine progress={progressOf(item)} mins={totalMins(item)} title={item.title} tone="blue" />}
+    <TitleRow item={item} index={index} canPin={canPin} meta={item.status === "active" ? joined(item.provider, lesson?.title && t().watch.nextLesson(lesson.title)) : describe(item)}>
+      {item.status === "active" && <ProgressLine progress={progressOf(item)} mins={totalMins(item)} title={item.title} />}
       <Actions>
         {item.status === "active" && lesson && (
           <Button tone="sage" icon="check" onClick={() => editItem(item.id, logUnits(1, now))}>

@@ -45,7 +45,7 @@ export function OriginsCard({ finished }: { finished: ArchiveEntry[] }) {
   if (!rows.length) return null;
   const kinds = rows.flatMap((r) => r.kinds);
   return (
-    <Card title={t().stats.origins} tape="violet">
+    <Card title={t().stats.origins}>
       <ul className={css.rows}>
         {rows.map((row) => (
           <Split key={row.shelf} row={row} home={home} />

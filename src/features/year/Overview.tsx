@@ -103,7 +103,6 @@ export function Overview() {
                   item={item}
                   index={i * 3}
                   className={cx(css[["watch", "read", "play"][i] ?? ""])}
-                  tape={(["teal", "amber", "violet"] as const)[i]}
                   onOpen={() => openItem(item.id)}
                   caption={
                     <>

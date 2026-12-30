@@ -19,7 +19,7 @@ import { addPlan, editItem, putItems } from "@/store/shelfStore";
 import { notify } from "@/store/toastStore";
 import { closeDialog, openItem, showItem } from "@/store/uiStore";
 import { Icon } from "@/ui/Icon";
-import { Polaroid, type TapeTone } from "@/ui/Polaroid";
+import { Polaroid } from "@/ui/Polaroid";
 import { BareInput } from "@/ui/controls";
 import { Select } from "@/ui/Select";
 import { Sheet } from "@/ui/Sheet";
@@ -61,9 +61,6 @@ function useSearch(query: string, first: Category, only: Category | null): Found
 
 const DEFAULT_KIND = { books: "book_fiction", manga: "manga", tv: "tv", movies: "movie", anime: "anime_tv", courses: "course", games: "game" } as const;
 
-/** The tape says what each one is, in one colour for each kind. */
-const TAPES: Record<Category, TapeTone> = { books: "teal", manga: "teal", tv: "violet", anime: "violet", movies: "pink", courses: "amber", games: "amber" };
-
 /** Titles as loose photos, ready to be stuck on a page. */
 function Photos({ items, onPick, note }: { items: MediaItem[]; onPick: (item: MediaItem) => void; note?: (item: MediaItem) => string | false }) {
   return items.length === 0 ? null : (
@@ -73,7 +70,6 @@ function Photos({ items, onPick, note }: { items: MediaItem[]; onPick: (item: Me
           <Polaroid
             item={item.coverUrl ? { ...item, coverUrl: smallCover(item.coverUrl) } : item}
             index={i}
-            tape={TAPES[categoryOf(item)]}
             label={
               <>
                 <Icon name={mediumOf(item)} size={18} /> {t().add.types[categoryOf(item)]}

@@ -49,7 +49,7 @@ export function PlayingRow({ item, index, canPin }: { item: MediaItem; index: nu
   const run = currentRun(item);
   const split = hoursByPlatform(item);
   return (
-    <TitleRow item={item} index={index} tape="amber" meta={joined(place(item), run?.startedAt && t().describe.since(shortDate(run.startedAt)))} canPin={canPin}>
+    <TitleRow item={item} index={index} meta={joined(place(item), run?.startedAt && t().describe.since(shortDate(run.startedAt)))} canPin={canPin}>
       {totalMins(item) > 0 && <Stamp>{hours(totalMins(item))}</Stamp>}
       {split && <p>{split}</p>}
       {aimsFor100(item) && <ProgressLine progress={completion(item)} title={item.title} />}
@@ -88,7 +88,7 @@ function Goals({ games }: { games: MediaItem[] }) {
       <SectionTitle>{t().play.inProgress}</SectionTitle>
       <Rows>
         {open.map((item, i) => (
-          <TitleRow key={item.id} item={item} index={i} tape="amber" meta={joined(place(item), `${percent(item)}%`)}>
+          <TitleRow key={item.id} item={item} index={i} meta={joined(place(item), `${percent(item)}%`)}>
             <ProgressLine progress={completion(item)} title={item.title} />
             <Actions>
               <Button tone="plain" onClick={() => setGoal100(item.id, false)}>
@@ -109,7 +109,7 @@ function BacklogRows({ list }: { list: MediaItem[] }) {
       {list.map((item, i) => {
         const last = item.status === "dropped" ? currentRun(item)?.lastAt : null;
         return (
-          <TitleRow key={item.id} item={item} index={i} tape="amber" meta={joined(item.creator, place(item), last && t().play.lastPlayed(longDate(last)))} canPin={canPin(list, item)}>
+          <TitleRow key={item.id} item={item} index={i} meta={joined(item.creator, place(item), last && t().play.lastPlayed(longDate(last)))} canPin={canPin(list, item)}>
             {totalMins(item) > 0 && <Stamp>{hours(totalMins(item))}</Stamp>}
             <RunsOn item={item} />
             <Actions>
@@ -149,7 +149,7 @@ const FinishedRows = ({ list }: { list: MediaItem[] }) => (
     {list.map((item, i) => {
       const run = currentRun(item);
       return (
-        <TitleRow key={item.id} item={item} index={i} tape="amber" meta={joined(place(item), run && runDates(run))}>
+        <TitleRow key={item.id} item={item} index={i} meta={joined(place(item), run && runDates(run))}>
           <Stamp>{joined(isComplete100(item) && "100%", totalMins(item) > 0 && hours(totalMins(item))) || t().play.finishedStamp}</Stamp>
           {finishedByConsole(item) && (
             <Actions>

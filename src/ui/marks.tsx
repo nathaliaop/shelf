@@ -3,9 +3,9 @@ import type { Medium } from "@/domain/types";
 import { cx } from "./cx";
 import css from "./marks.module.css";
 
-/** Reading, watching and playing each have one colour, the same in every chart. Picked to stay apart for colourblind readers. */
-export type Tone = "coral" | "blue" | "plum" | "green" | "honey" | "berry";
-export const TONE_OF: Record<Medium, Tone> = { read: "blue", watch: "coral", play: "plum" };
+/** Reading, watching and playing each have one colour, the one of its tapes. Picked to stay apart for colourblind readers. */
+export type Tone = "coral" | "teal" | "blue" | "plum" | "green" | "honey" | "berry";
+export const TONE_OF: Record<Medium, Tone> = { read: "teal", watch: "plum", play: "honey" };
 export const crayon = (tone: Tone): string | undefined => css[tone];
 
 /** A progress bar scribbled in crayon. */
