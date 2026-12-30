@@ -33,7 +33,7 @@ function MainNav() {
   return (
     <nav className={css.nav} aria-label={t().nav.main}>
       {SECTION_NAMES.map((name) => (
-        <button key={name} type="button" aria-current={name === current ? "page" : undefined} style={tapeColor(TAB_OF[name])} onClick={() => goSection(name)}>
+        <button key={name} type="button" aria-current={name === current ? "page" : undefined} data-section={name} style={tapeColor(TAB_OF[name])} onClick={() => goSection(name)}>
           <Icon name={name} size={22} />
           {t().sections[name]}
         </button>

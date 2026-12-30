@@ -50,9 +50,16 @@
   font: 400 20px/1 var(--hand);
 }
 .nav button[aria-current] {
-  background: color-mix(in srgb, var(--tape) 75%, #fff);
+  background: color-mix(in srgb, var(--tape) var(--strength, 75%), #fff);
   border-color: var(--card-ink);
   color: var(--card-ink);
+}
+/* Violet is dark under the words, and pale amber looks like the yellow of the year. */
+.nav [data-section="watch"] {
+  --strength: 58%;
+}
+.nav [data-section="play"] {
+  --strength: 100%;
 }
 @media (max-width: 719px) {
   .nav {
