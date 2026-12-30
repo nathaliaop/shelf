@@ -95,6 +95,10 @@ it("tells a Steam game being played from one left long ago, until it is played a
   expect(steamItem(at(null, 600), now).status).toBe("dropped");
   const done = { id: "A", name: "A", description: "", iconUrl: null, rarity: 5, unlocked: true, unlockedAt: "2020-01-20" };
   expect(applySteam(at("2020-02-02T12:00:00Z", 600), [done], now)(old)).toMatchObject({ status: "finished", completedAt: "2020-01-20" });
+  // Short, but with nothing left to do in it.
+  const short = at("2020-02-02T12:00:00Z", 40);
+  expect(applySteam(short, [done], now)(steamItem(short, now))).toMatchObject({ status: "finished", runs: [{ finishedAt: "2020-02-02" }] });
+  expect(applySteam(short, [{ ...done, unlocked: false, unlockedAt: null }], now)(steamItem(short, now)).status).toBe("dropped");
   expect(applySteam(at("2026-06-05T12:00:00Z", 660), [], now)(old)).toMatchObject({ status: "active", runs: [{ finishedAt: null, timeMins: 660 }] });
 });
 

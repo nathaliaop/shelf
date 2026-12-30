@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { toIso } from "@/domain/dates";
 import { makeItem, makeRun } from "@/domain/factory";
-import { reopen, settleCompletion } from "@/domain/mutations";
+import { finishedBack, reopen, settleCompletion } from "@/domain/mutations";
 import { isGame } from "@/domain/kinds";
-import { finishedByConsole, minsOn } from "@/domain/progress";
+import { currentRun, finishedByConsole, isComplete100, minsOn } from "@/domain/progress";
 import { achievementSchema } from "@/domain/schema";
 import type { IsoDate, Library, MediaItem } from "@/domain/types";
 import { locale } from "@/i18n";
@@ -62,7 +62,7 @@ export const applySteam =
       { platform: "Steam" as const, mins: before + extra - game.deckMins },
     ].filter((p) => p.mins > 0);
     const runs = item.runs.length || !extra ? item.runs : [makeRun({ startedAt: date })];
-    return settleCompletion(lastUnlock(achievements) ?? date)({
+    const synced = settleCompletion(lastUnlock(achievements) ?? date)({
       ...item,
       ...(main
         ? { source: "steam" as const, externalId: game.appId, platform: steamPlatform(game), deckMins: game.deckMins }
@@ -72,6 +72,9 @@ export const applySteam =
       achievements: achievements.length ? achievements : item.achievements,
       achievementTotals: achievements.length ? null : item.achievementTotals,
     });
+    // Some games last 40 minutes. With every achievement there, one was finished and not just tried.
+    const last = currentRun(synced)?.lastAt;
+    return synced.status === "dropped" && isComplete100(synced) && last ? finishedBack(last)(synced) : synced;
   };
 
 /** Where most of the hours were. */
