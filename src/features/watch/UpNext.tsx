@@ -9,11 +9,12 @@ import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { errorText } from "@/i18n/errors";
 import { describe, joined } from "@/features/shared/describe";
-import { useFilter, useItems, useLibrary, useToday } from "@/features/shared/hooks";
+import { useFilter, useItems, useToday } from "@/features/shared/hooks";
 import { ProgressLine } from "@/features/shared/ProgressLine";
 import { Actions, Rows, SectionTitle, TitleRow, Toolbar } from "@/features/shared/TitleRow";
 import { STANDALONE } from "@/services/capabilities";
-import { applyDetails, fetchDetails } from "@/services/search";
+import { askNews, hasNews } from "@/services/news";
+import { useSync } from "@/services/sync/engine";
 import { editItem } from "@/store/shelfStore";
 import { notify } from "@/store/toastStore";
 import { goSection, openDialog } from "@/store/uiStore";
@@ -23,8 +24,6 @@ import { EmptyPage } from "@/ui/marks";
 import { MovieRow } from "./MovieRow";
 import { SeriesRow } from "./SeriesRow";
 
-/** A finished show can come back with a new season. On AniList each season is a title of its own. */
-const canGrow = (i: MediaItem): boolean => isSeries(i) && (i.status === "active" || (i.status === "finished" && i.source === "tmdb"));
 export const activeSeries = (i: MediaItem): boolean => isSeries(i) && i.status === "active";
 
 export function CourseRow({ item, index, canPin }: { item: MediaItem; index: number; canPin: boolean }) {
@@ -50,22 +49,15 @@ export function CourseRow({ item, index, canPin }: { item: MediaItem; index: num
   );
 }
 
-/** Movies on the watchlist can get a date, or have it moved. */
-const canMove = (i: MediaItem): boolean => isMovie(i) && i.status === "queued";
-
-function RefreshButton({ shows }: { shows: MediaItem[] }) {
+/** Looks for new episodes and new dates. With a login it happens by itself every day, so there is nothing to press. */
+export function RefreshShows() {
   const [busy, setBusy] = useState(false);
-  const { homeCountry } = useLibrary().settings;
-  const linked = shows.filter((s) => s.externalId);
-  if (STANDALONE || !linked.length) return null;
+  const alone = useSync((s) => s.state === "off");
+  const shows = useItems(hasNews);
+  if (STANDALONE || !alone || !shows.length) return null;
   const refresh = async (): Promise<void> => {
     setBusy(true);
-    const results = await Promise.allSettled(
-      linked.map(async (show) => {
-        const details = await fetchDetails(show, homeCountry);
-        if (details) editItem(show.id, applyDetails(details));
-      }),
-    );
+    const results = await Promise.allSettled(shows.map(askNews));
     setBusy(false);
     const failed = results.find((r) => r.status === "rejected");
     notify(failed ? t().watch.refreshFailed(errorText(failed.reason)) : t().watch.refreshed);
@@ -75,13 +67,6 @@ function RefreshButton({ shows }: { shows: MediaItem[] }) {
       {busy ? t().watch.checking : t().watch.refresh}
     </Button>
   );
-}
-
-/** Looks for new episodes and new dates. */
-export function RefreshShows() {
-  const growing = useItems(canGrow);
-  const waiting = useItems(canMove);
-  return <RefreshButton shows={[...growing, ...waiting]} />;
 }
 
 /** Pinned, favourites, then what can be watched tonight, then the soonest to air. */
@@ -101,8 +86,7 @@ const courseLabel = (status: (typeof COURSE_FILTERS)[number]): string =>
 export function UpNext() {
   const now = useToday();
   const shows = useItems(activeSeries);
-  const waiting = useItems(canMove);
-  const coming = waiting.filter((i) => isComing(i, now)).sort((a, b) => a.releaseDate!.localeCompare(b.releaseDate!));
+  const coming = useItems(isMovie).filter((i) => isComing(i, now)).sort((a, b) => a.releaseDate!.localeCompare(b.releaseDate!));
   const courses = useItems(isCourse);
   const [view, setView] = useFilter("watch-next", ["shows", "courses"]);
   const [status, setStatus] = useFilter("courses", COURSE_FILTERS);

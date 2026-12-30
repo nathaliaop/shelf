@@ -23,11 +23,11 @@
 /* A note stuck on the page, in the colour of the answer. */
 .notes {
   display: grid;
-  gap: 12px;
+  gap: 16px;
   padding: 18px 18px 20px;
   background: var(--sticky);
   color: var(--card-ink);
-  font: 400 20px/1.2 var(--hand);
+  font-size: 19px;
   box-shadow: 0 2px 7px rgb(0 0 0 / 0.18);
   rotate: -0.6deg;
 }
@@ -37,14 +37,18 @@
 .notes[data-verdict="no"] {
   background: var(--coral-light);
 }
-.notes li:not(:only-child) {
-  position: relative;
-  padding-left: 22px;
+.notes li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
 }
-.notes li:not(:only-child)::before {
-  content: "•";
-  position: absolute;
-  left: 4px;
+.notes strong {
+  font: 400 22px/1.1 var(--hand);
+}
+.notes p {
+  font-size: 17px;
+  line-height: 1.2;
 }
 .says {
   display: grid;

@@ -14,6 +14,8 @@ interface KindInfo {
 export const KINDS: Record<MediaKind, KindInfo> = {
   book_fiction: { medium: "read", category: "books", unit: { name: "pages", step: null, mins: 2 } },
   book_nonfiction: { medium: "read", category: "books", unit: { name: "pages", step: null, mins: 2 } },
+  /** Read to learn something for life: money, habits, work. */
+  book_growth: { medium: "read", category: "books", unit: { name: "pages", step: null, mins: 2 } },
   book_technical: { medium: "read", category: "books", unit: { name: "pages", step: null, mins: 3 } },
   manga: { medium: "read", category: "manga", unit: { name: "chapters", step: 1, mins: 7 } },
   tv: { medium: "watch", category: "tv" },
@@ -25,6 +27,8 @@ export const KINDS: Record<MediaKind, KindInfo> = {
 };
 
 export const CATEGORIES: readonly Category[] = ["books", "manga", "tv", "movies", "anime", "courses", "games"];
+
+export const BOOK_KINDS = ["book_fiction", "book_nonfiction", "book_growth", "book_technical"] as const satisfies readonly MediaKind[];
 
 type Kinded = Pick<MediaItem, "kind">;
 export const isSeries = (i: Kinded): boolean => i.kind === "tv" || i.kind === "anime_tv";

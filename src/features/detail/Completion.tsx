@@ -140,7 +140,7 @@ export function Completion({ item }: { item: MediaItem }) {
       <PlayTime item={item} />
       <RunsOn item={item} />
       {(aimsFor100(item) || isComplete100(item)) && <ProgressLine progress={completion(item)} title={item.title} />}
-      <Missables item={item} />
+      {(item.status !== "finished" || item.missables) && <Missables item={item} />}
     </div>
   );
 }

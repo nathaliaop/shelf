@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { markMatches } from "@/domain/text";
-import { minutesOf, toggleDone, toggleStar } from "@/domain/highlights";
+import { isIn } from "@/domain/progress";
+import { joined } from "@/features/shared/describe";
+import { isFromNotes, minutesOf, toggleDone, toggleStar } from "@/domain/highlights";
 import type { Highlight, MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { clock } from "@/i18n/format";
@@ -17,6 +19,12 @@ export function placeOf(h: Highlight): string | null {
   return time !== null ? clock(time) : h.page && t().quotes.page(h.page);
 }
 
+/** A page of the Kindle is not the same page on paper. With both, each quote says which one it counts by. */
+function copyOf(item: MediaItem, h: Highlight): string | null {
+  if (!h.page || minutesOf(h.page) !== null || !isIn(item, "Ebook") || !isIn(item, "Physical")) return null;
+  return t().formats[h.synced || isFromNotes(h) ? "Ebook" : "Physical"];
+}
+
 interface Props {
   item: MediaItem;
   highlight: Highlight;
@@ -31,7 +39,7 @@ interface Props {
 /** A passage copied onto a slip of paper, with your note stuck under it. */
 export function QuoteCard({ item, highlight: h, words = [], open, onOpen, children }: Props) {
   const isLookup = h.kind === "lookup";
-  const place = placeOf(h);
+  const place = placeOf(h) && joined(placeOf(h), copyOf(item, h));
   const text = (
     <blockquote>
       <Marked text={h.text} words={words} />

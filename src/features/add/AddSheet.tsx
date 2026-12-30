@@ -1,22 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { makeItem } from "@/domain/factory";
-import { CATEGORIES, categoryOf } from "@/domain/kinds";
-import { startRun } from "@/domain/mutations";
+import { anotherEdition, makeItem } from "@/domain/factory";
+import { CATEGORIES, categoryOf, isSeries, mediumOf } from "@/domain/kinds";
+import { doneBefore, startRun } from "@/domain/mutations";
 import { makePlanItem } from "@/domain/plan";
 import { plain } from "@/domain/text";
-import type { Category, MediaItem, Quarter } from "@/domain/types";
+import type { Category, IsoDate, MediaItem, Quarter } from "@/domain/types";
 import { t } from "@/i18n";
 import { errorText } from "@/i18n/errors";
 import { joined } from "@/features/shared/describe";
 import { useLibrary, useToday } from "@/features/shared/hooks";
 import { STANDALONE } from "@/services/capabilities";
 import { applyDetails, fetchDetails, hitToItem, isSameTitle } from "@/services/search";
+import { picturesReady, shortlist, smallCover } from "@/services/search/shortlist";
 import { searchEverywhere, type Found } from "@/services/search/everywhere";
 import { addPlan, editItem, putItems } from "@/store/shelfStore";
 import { notify } from "@/store/toastStore";
 import { closeDialog, openItem } from "@/store/uiStore";
+import { Icon } from "@/ui/Icon";
 import { Polaroid, type TapeTone } from "@/ui/Polaroid";
 import { BareInput } from "@/ui/controls";
 import { Sheet } from "@/ui/Sheet";
@@ -35,7 +37,13 @@ function useSearch(query: string, first: Category): Found | null {
     }
     const controller = new AbortController();
     setFound(null);
-    const timer = setTimeout(() => void searchEverywhere(query, first, controller.signal, setFound), STANDALONE ? 0 : 450);
+    let latest = 0;
+    const show = async (next: Found): Promise<void> => {
+      const turn = ++latest;
+      await picturesReady(shortlist(next.hits, query).best.flatMap((hit) => (hit.coverUrl ? smallCover(hit.coverUrl) : [])));
+      if (turn === latest && !controller.signal.aborted) setFound(next);
+    };
+    const timer = setTimeout(() => void searchEverywhere(query, first, controller.signal, (next) => void show(next)), STANDALONE ? 0 : 450);
     return () => {
       clearTimeout(timer);
       controller.abort();
@@ -54,14 +62,17 @@ function Photos({ items, onPick, note }: { items: MediaItem[]; onPick: (item: Me
       {items.map((item, i) => (
         <li key={`${item.kind}-${item.externalId ?? `${item.title}-${item.id}`}`}>
           <Polaroid
-            item={item}
+            item={item.coverUrl ? { ...item, coverUrl: smallCover(item.coverUrl) } : item}
             index={i}
             tape={TAPES[i % TAPES.length]!}
             onOpen={() => onPick(item)}
             caption={
               <>
                 <strong>{item.title}</strong>
-                {joined(t().add.types[categoryOf(item)], note?.(item) || joined(item.year, item.creator))}
+                <span className={css.kind}>
+                  <Icon name={mediumOf(item)} size={18} /> {t().add.types[categoryOf(item)]}
+                </span>
+                {note?.(item) || joined(item.year, item.creator)}
               </>
             }
           />
@@ -71,11 +82,14 @@ function Photos({ items, onPick, note }: { items: MediaItem[]; onPick: (item: Me
   );
 }
 
-export function AddSheet({ initial, plan }: { initial: Category; plan?: { year: number; quarter: Quarter } | undefined }) {
+export function AddSheet({ initial, plan, like }: { initial: Category; plan?: { year: number; quarter: Quarter } | undefined; like?: string | undefined }) {
   const now = useToday();
   const library = useLibrary();
   const [query, setQuery] = useState("");
-  const [draft, setDraft] = useState<MediaItem | null>(null);
+  const [draft, setDraft] = useState<MediaItem | null>(() => {
+    const known = library.items.find((i) => i.id === like);
+    return known ? anotherEdition(known) : null;
+  });
   const [byHandAsked, askByHand] = useState(false);
   const text = query.trim();
   const search = useSearch(text, initial);
@@ -93,19 +107,29 @@ export function AddSheet({ initial, plan }: { initial: Category; plan?: { year: 
     closeDialog();
   };
   const mine = plan || text.length > 1 ? library.items.filter((i) => !(plan && i.status === "finished") && plain(`${i.title} ${i.subtitle}`).includes(plain(text))).slice(0, 6) : [];
-  const shown = (search?.hits ?? []).map(hitToItem).filter((hit) => !mine.some((i) => isSameTitle(i, hit)));
+  const [all, showAll] = useState("");
+  const { best, rest } = shortlist(search?.hits ?? [], text);
+  const isNew = (hit: MediaItem): boolean => !mine.some((i) => isSameTitle(i, hit));
+  const more = rest.map(hitToItem).filter(isNew);
+  const shown = [...best.map(hitToItem).filter(isNew), ...(all === text ? more : [])];
 
   /** Asked for, or the only way left. */
-  const byHandOpen = byHandAsked || Boolean(search?.done && !shown.length && !mine.length);
+  const byHandOpen = byHandAsked || Boolean(search?.done && !shown.length && !more.length && !mine.length);
 
-  const save = (item: MediaItem, choice: AddChoice): void => {
-    const added = choice === "now" ? startRun(now)(item) : item;
+  const save = (item: MediaItem, choice: AddChoice, date?: IsoDate | null): void => {
+    const over = date === undefined ? null : doneBefore(date, now);
+    const added = over ? over(item) : choice === "now" ? startRun(now)(item) : item;
     putItems([added], t().add.added(item.title));
     if (plan) addPlan(makePlanItem(item.id, plan.year, plan.quarter));
     if (choice === "seen") openItem(item.id);
     else closeDialog();
     fetchDetails(added, library.settings.homeCountry)
-      .then((details) => details && editItem(added.id, applyDetails(details)))
+      .then((details) => {
+        if (!details) return;
+        // The episodes of a show seen already come now, so this is when they are ticked.
+        const brings = applyDetails(details);
+        editItem(added.id, over && isSeries(item) ? (i) => over(brings(i)) : brings);
+      })
       .catch((e: unknown) => notify(t().add.detailsFailed(errorText(e))));
   };
 
@@ -113,7 +137,7 @@ export function AddSheet({ initial, plan }: { initial: Category; plan?: { year: 
     <Sheet title={plan ? t().add.planTitle(plan.quarter, plan.year) : t().add.title} onClose={closeDialog}>
       <div ref={top} className={css.page}>
         {draft ? (
-          <ConfirmForm initial={draft} onBack={() => setDraft(null)} onSave={save} />
+          <ConfirmForm initial={draft} onBack={() => (like ? openItem(like) : setDraft(null))} onSave={save} />
         ) : (
           <>
             <form className={css.search} onSubmit={(e) => e.preventDefault()}>
@@ -155,6 +179,11 @@ export function AddSheet({ initial, plan }: { initial: Category; plan?: { year: 
                 }}
                 note={(hit) => library.items.some((i) => isSameTitle(i, hit)) && t().add.mine}
               />
+              {search?.done && more.length > 0 && all !== text && (
+                <button type="button" className={css.ask} onClick={() => showAll(text)}>
+                  {t().add.seeMore(more.length)}
+                </button>
+              )}
               {search?.hits.some((hit) => hit.source === "rawg") && (
                 <a className={css.source} href="https://rawg.io" target="_blank" rel="noreferrer">
                   {t().about.gameData}
@@ -166,7 +195,7 @@ export function AddSheet({ initial, plan }: { initial: Category; plan?: { year: 
                   {problem}
                 </p>
               ))}
-              {search?.done && !search.problems.length && shown.length === 0 && mine.length === 0 && text && <p>{t().add.noMatch(text)}</p>}
+              {search?.done && !search.problems.length && shown.length + more.length + mine.length === 0 && text && <p>{t().add.noMatch(text)}</p>}
             </div>
             {STANDALONE && <p className={css.source}>{t().add.builtIn}</p>}
           </>

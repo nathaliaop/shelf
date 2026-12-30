@@ -27,7 +27,9 @@ const coverUrl = (id: number): string => `https://covers.openlibrary.org/b/id/${
 function guessKind(subjects: string[]): SearchHit["kind"] {
   const text = subjects.slice(0, 40).join(" ").toLowerCase();
   if (/computer|programming|software|database|engineering/.test(text)) return "book_technical";
-  return /fiction|novel|fantasy|stories/.test(text.replace(/non-?fiction/g, "")) || !text ? "book_fiction" : "book_nonfiction";
+  const madeUp = /fiction|novel|fantasy|stories/.test(text.replace(/non-?fiction/g, ""));
+  if (!madeUp && /self-help|self-actuali|personal finance|\bsuccess|time management|\bhabit|leadership|investments|motivation|conduct of life|auto-?ajuda|finanças pessoais/.test(text)) return "book_growth";
+  return madeUp || !text ? "book_fiction" : "book_nonfiction";
 }
 
 /** Named and covered as in your language, when it came out in it: "O Nome do Vento", with the other name kept underneath. */

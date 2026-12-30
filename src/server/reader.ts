@@ -38,7 +38,7 @@ type WireBook = z.infer<typeof wireBookSchema>;
 const VOCABULARY = "underscore";
 const LOOK_UP = "invert";
 const STATES: Record<string, Status> = { complete: "finished", abandoned: "dropped", tbr: "queued" };
-const KINDS: Record<string, ReaderReport["kind"]> = { technical: "book_technical", "non-fiction": "book_nonfiction", informational: "book_nonfiction" };
+const KINDS: Record<string, ReaderReport["kind"]> = { technical: "book_technical", "non-fiction": "book_nonfiction", informational: "book_growth" };
 
 /** The moment a passage was marked is its name: it stays when the note or the ends of the passage change. */
 function nameHighlights(list: WireBook["highlights"]): Highlight[] {

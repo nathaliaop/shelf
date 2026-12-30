@@ -65,7 +65,7 @@ export function TextField({ label, hint, ...rest }: InputHTMLAttributes<HTMLInpu
 }
 
 /** The device's own date picker, opened from anywhere in the box and not only from its small icon. */
-export const DateField = (props: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string }) => (
+export const DateField = (props: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string; hint?: string }) => (
   <TextField
     {...props}
     type="date"

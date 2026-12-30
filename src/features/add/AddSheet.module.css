@@ -55,3 +55,10 @@
   font-size: 18px;
   text-decoration: underline;
 }
+/* A game and a show can share a name: this is what tells them apart. */
+.kind {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}

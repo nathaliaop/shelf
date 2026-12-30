@@ -6,7 +6,7 @@ import { addressOf, fromHash, HOME, makeRoute, sideFromHash, SWITCH_LINK, toHash
 
 export type Dialog =
   | { type: "item"; id: string }
-  | { type: "add"; category: Category; plan?: { year: number; quarter: Quarter } }
+  | { type: "add"; category: Category; plan?: { year: number; quarter: Quarter }; /** Another edition of this title. */ like?: string }
   | { type: "nx"; code?: string }
   | { type: "steam" }
   | { type: "history" }

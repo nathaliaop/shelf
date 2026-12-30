@@ -1,6 +1,6 @@
 import { finishedIn, type ArchiveEntry } from "./archive";
 import { yearOf } from "./dates";
-import { isBook, isCourse, isGame, isMovie, isSeries, mediumOf } from "./kinds";
+import { BOOK_KINDS, isBook, isCourse, isGame, isMovie, isSeries, mediumOf } from "./kinds";
 import { achievementCount, isComplete100, isOn, formatsOf, playedOn, isPinned } from "./progress";
 import { emptyMonths, itemMonths, sumMins, type MonthMins } from "./time";
 import type { BookFormat, IsoDate, Library, MediaItem, MediaKind, Medium, Platform } from "./types";
@@ -75,7 +75,6 @@ export function yearStats(library: Library, year: number, now: IsoDate): YearSta
   const formats = tally(finishedBooks.flatMap((e) => formatsOf(e.item)));
   const people = tally(viewings.flatMap((e) => e.run.watchedWith));
   const platforms = [...new Set(games.flatMap((g) => playedOn(g).map((p) => p.platform)))];
-  const bookKinds: BookKind[] = ["book_fiction", "book_nonfiction", "book_technical"];
   const groups: TimeGroup[] = ["games", "books", "tv", "manga", "movies"];
 
   return {
@@ -85,7 +84,7 @@ export function yearStats(library: Library, year: number, now: IsoDate): YearSta
     books: {
       finished: finishedBooks.length,
       pages: finishedBooks.reduce((s, e) => s + (e.item.totalUnits ?? e.run.progress), 0),
-      byKind: bookKinds.map((kind) => ({
+      byKind: BOOK_KINDS.map((kind) => ({
         kind,
         finished: finishedBooks.filter((e) => e.item.kind === kind).length,
         mins: minsOf(library.items.filter((i) => i.kind === kind)),

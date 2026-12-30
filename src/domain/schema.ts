@@ -5,6 +5,7 @@ import { z } from "zod";
 export const MEDIA_KINDS = [
   "book_fiction",
   "book_nonfiction",
+  "book_growth",
   "book_technical",
   "manga",
   "tv",

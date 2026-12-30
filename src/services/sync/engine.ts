@@ -7,6 +7,7 @@ import { readerStamps, takeReports } from "@/domain/reader";
 import { findAudioLengths } from "@/services/audiobooks";
 import { findDeckReports } from "@/services/deck";
 import { findCountries } from "@/services/countries";
+import { findNews } from "@/services/news";
 import { findCovers } from "@/services/covers";
 import { absorb, putItems, startBlank, useShelf } from "@/store/shelfStore";
 import type { Remote } from "./remote";
@@ -28,6 +29,7 @@ function lookUp(items: MediaItem[]): void {
   void findCountries(items);
   void findAudioLengths(items);
   void findDeckReports(items);
+  void findNews(items);
 }
 
 /** Keeps the store and a remote in step: pull and merge first, then push every change. */

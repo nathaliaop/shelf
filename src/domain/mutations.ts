@@ -1,6 +1,6 @@
 import { makeRun, newId } from "./factory";
 import { isBook, isCourse, isMovie, isSeries } from "./kinds";
-import { completion, currentRun, estimateMins, copiesOf, minsOn, openRun, placeUnit, progressOf } from "./progress";
+import { completion, currentRun, estimateMins, hasAired, copiesOf, minsOn, openRun, placeUnit, progressOf } from "./progress";
 import type { Copy, IsoDate, MediaItem, Platform, Run } from "./types";
 
 /** Pure edits: every function takes an item and returns a new one. The store stamps `updatedAt`. */
@@ -146,6 +146,15 @@ export const toggleEpisode =
     const watched = [...run.watched, { episodeId, at: date }];
     const updated = replaceRun(item, { ...run, watched, progress: watched.length, timeMins: run.timeMins + episode.mins });
     return watched.length >= item.episodes.length ? finishRun(date)(updated) : updated;
+  };
+
+/** Over before it got here, on a day you may not remember. A show has every episode aired by `now` ticked, and goes on if more are to come. */
+export const doneBefore =
+  (date: IsoDate | null, now: IsoDate): ItemEdit =>
+  (item) => {
+    const seen = item.episodes.filter((e) => hasAired(e, now));
+    const run = makeRun({ finishedAt: date, progress: isSeries(item) ? seen.length : (item.totalUnits ?? 0), watched: seen.map((e) => ({ episodeId: e.id, at: date })), timeMins: seen.reduce((sum, e) => sum + e.mins, 0) });
+    return seen.length < item.episodes.length ? { ...item, status: "active", runs: [{ ...run, startedAt: date, finishedAt: null }] } : { ...item, status: "finished", runs: [run] };
   };
 
 /** Logs one viewing of a movie, start to end on the same day. */

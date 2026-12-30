@@ -1,6 +1,7 @@
+import { today, yearOf } from "@/domain/dates";
 import { isBook, isMovie, KINDS } from "@/domain/kinds";
 import { currentRun, copiesOf, lastFinished, placeUnit, playTimes } from "@/domain/progress";
-import type { Copy, MediaItem, Run } from "@/domain/types";
+import type { Copy, IsoDate, MediaItem, Run } from "@/domain/types";
 import { t } from "@/i18n";
 import { clock, hours, longDate, platformName, shortDate } from "@/i18n/format";
 
@@ -31,11 +32,14 @@ const sizeOf = (item: MediaItem): string => {
 };
 
 /** "Susanna Clarke · Ebook · since Oct 4" */
+/** The year only when it is another one. */
+const dayOf = (date: IsoDate): string => (yearOf(date) === yearOf(today()) ? shortDate(date) : longDate(date));
+
 export function describe(item: MediaItem): string {
   const run = currentRun(item);
   const date = lastFinished(item);
   const state =
-    item.status === "finished" && date ? t().describe.finishedOn(shortDate(date)) : item.status === "active" && run?.startedAt ? t().describe.since(shortDate(run.startedAt)) : item.status === "dropped" ? t().describe.putDown : "";
+    item.status === "finished" && date ? t().describe.finishedOn(dayOf(date)) : item.status === "active" && run?.startedAt ? t().describe.since(dayOf(run.startedAt)) : item.status === "dropped" ? t().describe.putDown : "";
   return joined(item.creator, item.platform && platformName(item.platform), formatNames(item), item.provider, (item.status !== "active" || !isBook(item)) && sizeOf(item), state);
 }
 /** "Theater · Cinemark" or "Home" */

@@ -6,7 +6,7 @@ import { byWarmth, type YearStats } from "@/domain/stats";
 import { sumMins } from "@/domain/time";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
-import { hours, progressLabel } from "@/i18n/format";
+import { airingText, hours, progressLabel } from "@/i18n/format";
 import { useLibrary, useToday } from "@/features/shared/hooks";
 import { Toolbar } from "@/features/shared/TitleRow";
 import { goSection, openArchive, openDialog, openItem } from "@/store/uiStore";
@@ -39,7 +39,7 @@ function caption(item: MediaItem, now: string): string {
   if (isSeries(item)) {
     const next = nextEpisode(item);
     if (!next) return t().overview.caughtUp;
-    return readyEpisodes(item, now).length ? t().overview.tonight(next.number) : t().overview.waiting;
+    return readyEpisodes(item, now).length ? t().overview.tonight(next.number) : airingText(item, now) || t().overview.waiting;
   }
   if (isGame(item)) {
     const c = completion(item);

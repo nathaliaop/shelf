@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { monthOf, yearOf } from "@/domain/dates";
+import { BOOK_KINDS } from "@/domain/kinds";
 import type { TimeGroup } from "@/domain/stats";
 import { sumMins } from "@/domain/time";
 import type { MediaKind, Medium } from "@/domain/types";
@@ -21,7 +22,7 @@ import { YearPicker } from "./Year";
 
 const GROUP_KINDS: Record<TimeGroup, MediaKind[]> = {
   games: ["game"],
-  books: ["book_fiction", "book_nonfiction", "book_technical"],
+  books: [...BOOK_KINDS],
   tv: ["tv", "anime_tv"],
   manga: ["manga"],
   movies: ["movie", "anime_movie"],

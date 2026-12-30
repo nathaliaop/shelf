@@ -218,7 +218,7 @@ describe("books from the e-reader", () => {
     expect(read({ highlights: {} }).highlights).toEqual([]);
     expect(read({})).toMatchObject({ state: "active", percent: null, highlights: [] });
     expect(read({ percent_finished: 1, status: "reading" }).state).toBe("finished");
-    expect(read({ started_at: "soon", pages: -3, year: "MMXX", category: "informational" })).toMatchObject({ startedAt: null, pages: null, year: null, kind: "book_nonfiction" });
+    expect(read({ started_at: "soon", pages: -3, year: "MMXX", category: "informational" })).toMatchObject({ startedAt: null, pages: null, year: null, kind: "book_growth" });
   });
 });
 

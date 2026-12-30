@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { hasOwnDetails } from "@/domain/kinds";
+import { categoryOf, hasOwnDetails, isBook, isManga } from "@/domain/kinds";
 import { switchCopy } from "@/domain/mutations";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { YourFields } from "@/features/shared/YourFields";
 import { editItem, removeItem } from "@/store/shelfStore";
-import { closeDialog } from "@/store/uiStore";
+import { closeDialog, openDialog } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
 import { ConfirmButton } from "@/ui/ConfirmButton";
 import css from "./ItemSheet.module.css";
@@ -40,6 +40,11 @@ export function TitleFoot({ item, editing, onEdit }: { item: MediaItem; editing:
         {hasOwnDetails(item) && !editing && (
           <Button tone="plain" icon="edit" onClick={() => onEdit(true)}>
             {t().common.edit}
+          </Button>
+        )}
+        {(isBook(item) || isManga(item)) && !editing && (
+          <Button tone="plain" icon="plus" onClick={() => openDialog({ type: "add", category: categoryOf(item), like: item.id })}>
+            {t().detail.anotherEdition}
           </Button>
         )}
         <ConfirmButton

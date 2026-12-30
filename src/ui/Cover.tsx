@@ -31,16 +31,16 @@ const TONES: readonly (readonly [string, string])[] = [
   ["#4c5a86", "#f7d774"],
 ];
 
-/** The real cover when there is one that loads, otherwise the title's own drawing. */
+/** The real cover when there is one that loads, otherwise the title's own drawing. While it loads the paper is blank, so one picture never turns into another. */
 export function Cover({ item }: { item: Pick<MediaItem, "coverUrl" | "art"> }) {
   const [broken, setBroken] = useState<string | null>(null);
   const [ground, shape] = TONES[item.art.tone] ?? TONES[0]!;
   const showImage = item.coverUrl && item.coverUrl !== broken;
   return (
-    <span className={css.cover} style={{ background: ground, color: shape }}>
-      <svg viewBox="0 0 60 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <span className={css.cover} style={showImage ? undefined : { background: ground, color: shape }}>
+      {!showImage && <svg viewBox="0 0 60 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <path d={SHAPES[item.art.motif]} fill="currentColor" fillRule="evenodd" />
-      </svg>
+      </svg>}
       {showImage && <img src={item.coverUrl ?? ""} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(item.coverUrl)} />}
     </span>
   );

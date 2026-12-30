@@ -15,7 +15,7 @@ const PLACE = /^\*(?:(\d\d\/\d\d\/\d{4}))?(?: · )?(?:p\. (.+?)|(\d+:\d\d))?\*$/
 const NOTE = /^\*\*Note:\*\*\s*/;
 
 const STATES: Record<string, Status> = { complete: "finished", reading: "active", abandoned: "dropped", tbr: "queued" };
-const KINDS: Record<string, MediaKind> = { technical: "book_technical", "non-fiction": "book_nonfiction", informational: "book_nonfiction", fiction: "book_fiction" };
+const KINDS: Record<string, MediaKind> = { technical: "book_technical", "non-fiction": "book_nonfiction", informational: "book_growth", fiction: "book_fiction" };
 
 function readHead(text: string): Map<string, string> {
   const fields = new Map<string, string>();

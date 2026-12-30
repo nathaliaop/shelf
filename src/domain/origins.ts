@@ -1,4 +1,5 @@
 import type { ArchiveEntry } from "./archive";
+import { BOOK_KINDS } from "./kinds";
 import type { MediaKind } from "./types";
 
 /** Ours, American, Japanese, or from anywhere else. */
@@ -19,7 +20,7 @@ export interface OriginRow {
 }
 /** Manga is left out: it would be one full bar of Japan. */
 const SHELVES = {
-  books: ["book_fiction", "book_nonfiction", "book_technical"],
+  books: [...BOOK_KINDS],
   movies: ["movie", "anime_movie"],
   shows: ["tv", "anime_tv"],
   games: ["game"],

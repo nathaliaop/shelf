@@ -1,11 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
-import { isBook, isManga } from "@/domain/kinds";
-import { formatsOf, isPinned } from "@/domain/progress";
-import type { Format, MediaItem } from "@/domain/types";
+import { isPinned } from "@/domain/progress";
+import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { Cover } from "./Cover";
 import { cx } from "./cx";
-import { Icon, type IconName } from "./Icon";
 import css from "./Polaroid.module.css";
 
 const TILTS = [-3, 2, -1.5, 3];
@@ -15,9 +13,6 @@ const TAPES: Record<TapeTone, string> = { teal: "#7fb7be", amber: "#f2b84b", vio
 export function Tape({ tone = "teal", tilt = -4 }: { tone?: TapeTone; tilt?: number }) {
   return <span className={css.tape} aria-hidden="true" style={{ "--tape": TAPES[tone], rotate: `${tilt}deg` } as CSSProperties} />;
 }
-
-/** A small sticker says how you read it. */
-const FORMAT_ICON: Record<Format, IconName> = { Physical: "read", Ebook: "ereader", Digital: "ereader", Audiobook: "headphones" };
 
 interface Props {
   item: MediaItem;
@@ -32,21 +27,11 @@ interface Props {
   className?: string;
 }
 export function Polaroid({ item, onOpen, index = 0, tape = "teal", caption, badge, isNew, className }: Props) {
-  const formats = isBook(item) || isManga(item) ? formatsOf(item) : [];
   return (
     <button type="button" className={cx(css.polaroid, className)} style={{ rotate: `${TILTS[index % TILTS.length]}deg` }} onClick={onOpen} aria-label={caption ? undefined : [t().common.open(item.title), isNew && t().common.isNew, badge].filter(Boolean).join(", ")}>
       {isPinned(item) ? <span className={css.pin} aria-hidden="true" /> : <Tape tone={tape} tilt={index % 2 ? 4 : -4} />}
       <span className={css.photo}>
         <Cover item={item} />
-        {formats.length > 0 && (
-          <span className={css.formats}>
-            {formats.map((format) => (
-              <span key={format}>
-                <Icon name={FORMAT_ICON[format]} size={17} />
-              </span>
-            ))}
-          </span>
-        )}
         {isNew && <span className={css.new}>{t().common.isNew}</span>}
       </span>
       {caption && <span className={css.caption}>{caption}</span>}

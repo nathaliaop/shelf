@@ -74,6 +74,15 @@
   align-items: center;
   gap: 8px 14px;
 }
+/* On a desk, a filter with nothing beside it goes up to the line of the page's name. */
+@media (min-width: 1000px) {
+  :global(main) > .lone {
+    /* Only as wide as what is in it: the way back is under the rest of the line. */
+    width: fit-content;
+    justify-self: end;
+    margin-top: -62px;
+  }
+}
 .toolbarFilters {
   flex: 1 1 auto;
   max-width: 100%;

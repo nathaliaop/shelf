@@ -104,3 +104,7 @@ export const emptyLibrary = (): Library => ({
   settings: defaultSettings(),
   tombstones: {},
 });
+
+/** The same book in another edition: what the catalogue says of it, and nothing of your reading. */
+export const anotherEdition = ({ source, externalId, kind, title, subtitle, creator, year, country, coverUrl, totalUnits, totalVolumes, minsPerUnit, art }: MediaItem): MediaItem =>
+  makeItem({ source, externalId, kind, title, subtitle, creator, year, country, coverUrl, totalUnits, totalVolumes, minsPerUnit, art });

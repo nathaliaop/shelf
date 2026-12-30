@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { isBook, isCourse, isGame, isManga, isMovie, isTypedIn, KINDS } from "@/domain/kinds";
+import { BOOK_KINDS, isBook, isCourse, isGame, isManga, isMovie, isTypedIn, KINDS } from "@/domain/kinds";
 import { GAME_FORMATS, MEDIA_KINDS, PLATFORMS } from "@/domain/schema";
 import { isIn, placeUnit } from "@/domain/progress";
 import type { Format, MediaItem, MediaKind, Platform } from "@/domain/types";
@@ -14,7 +14,7 @@ import { CoverField } from "./CoverField";
 import { LessonsField } from "./LessonsField";
 
 const kindsOf = (item: MediaItem, typedIn: boolean): MediaKind[] => {
-  if (isBook(item)) return ["book_fiction", "book_nonfiction", "book_technical"];
+  if (isBook(item)) return [...BOOK_KINDS];
   return typedIn && (item.kind === "anime_tv" || item.kind === "anime_movie") ? ["anime_tv", "anime_movie"] : [];
 };
 const orNotSet = <T extends string>(value: T | null, options: Option<T>[]): Option<T | "">[] => (value === null ? [{ value: "", label: t().detail.notSet }, ...options] : options);

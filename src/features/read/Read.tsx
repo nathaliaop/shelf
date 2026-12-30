@@ -24,7 +24,7 @@ import { Select } from "@/ui/Select";
 import { EmptyPage } from "@/ui/marks";
 
 type Genre = keyof typeof KIND_OF;
-const KIND_OF = { fiction: "book_fiction", nonfiction: "book_nonfiction", technical: "book_technical", manga: "manga" } as const satisfies Record<string, MediaKind>;
+const KIND_OF = { fiction: "book_fiction", nonfiction: "book_nonfiction", growth: "book_growth", technical: "book_technical", manga: "manga" } as const satisfies Record<string, MediaKind>;
 const GENRES = Object.keys(KIND_OF) as Genre[];
 const ofGenre = (item: MediaItem, genre: Genre | "all"): boolean => genre === "all" || item.kind === KIND_OF[genre];
 const ofFormat = (item: MediaItem, format: Format | "all"): boolean => format === "all" || isIn(item, format);

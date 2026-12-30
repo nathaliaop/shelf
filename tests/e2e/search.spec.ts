@@ -12,13 +12,27 @@ test("one search finds a title in every form it has", async ({ page }) => {
   await sheet.getByRole("searchbox").fill("the witcher");
   const found = sheet.getByRole("listitem");
   await expect(found).toHaveCount(3);
-  await expect(found.nth(0)).toContainText("TV · 2019");
-  await expect(found.nth(1)).toContainText("Book · 1993");
-  await expect(found.nth(2)).toContainText("Game · 2015");
+  await expect(found.nth(0)).toContainText(/TV ?2019/);
+  await expect(found.nth(1)).toContainText(/Book ?1993/);
+  await expect(found.nth(2)).toContainText(/Game ?2015/);
   await found.nth(2).getByRole("button").click();
   await sheet.getByRole("button", { name: "Save for later" }).click();
   await goTo(page, "play", "backlog");
   await expect(row(page, "The Witcher 3")).toBeVisible();
+});
+
+test("what only shares a word, or has no cover, waits behind a button", async ({ page }) => {
+  const books = [{ ...hit("book_fiction", "Tudo é rio", 2014), coverUrl: "https://covers.test/a.jpg" }, hit("book_fiction", "Tudo é rio", 1988), hit("book_fiction", "Vale do Rio Doce", 2007)];
+  books[1]!.externalId = "other";
+  await page.route("**/api/search?**", (r) => r.fulfill({ json: { hits: r.request().url().includes("category=books") ? books : [] } }));
+  await openSample(page);
+  await page.getByRole("button", { name: "+ Add" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("searchbox").fill("tudo é rio");
+  await expect(sheet.getByRole("listitem")).toHaveCount(1);
+  await expect(sheet.getByRole("listitem")).toContainText("2014");
+  await sheet.getByRole("button", { name: "See 2 more" }).click();
+  await expect(sheet.getByRole("listitem")).toHaveCount(3);
 });
 
 test("from the shows page, a game with the name of a show is told apart", async ({ page }) => {
@@ -29,8 +43,8 @@ test("from the shows page, a game with the name of a show is told apart", async 
   await page.getByRole("button", { name: "+ Add" }).click();
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("searchbox").fill("metaphor");
-  const game = sheet.getByRole("listitem").filter({ hasText: "Game · 2030" });
-  await expect(sheet.getByRole("listitem").filter({ hasText: /TV · 2011|Game · 2030/ }).first()).toContainText("Game");
+  const game = sheet.getByRole("listitem").filter({ hasText: /Game ?2030/ });
+  await expect(sheet.getByRole("listitem").filter({ hasText: /TV ?2011|Game ?2030/ }).first()).toContainText("Game");
   await game.getByRole("button").click();
   await expect(sheet.getByText("Game · 2030")).toBeVisible();
   await sheet.getByRole("button", { name: "I am playing it" }).click();
@@ -51,6 +65,26 @@ test("what is typed in by hand can be anything", async ({ page }) => {
   await page.getByRole("button", { name: "I am playing it" }).click();
   await goTo(page, "play", "playing");
   await expect(row(page, "My own thing")).toBeVisible();
+});
+
+test("something read long ago comes in as finished, with or without the day", async ({ page }) => {
+  await page.route("**/api/search?**", (r) => r.fulfill({ json: { hits: [] } }));
+  await openSample(page);
+  const add = async (title: string, day: string) => {
+    await page.getByRole("button", { name: "+ Add" }).click();
+    await page.getByRole("searchbox").fill(title);
+    await page.getByRole("button", { name: "Book", exact: true }).click();
+    await page.getByRole("button", { name: "Read it already" }).click();
+    if (day) await page.getByLabel("When did you finish?").fill(day);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("dialog").getByRole("heading", { name: title })).toBeVisible();
+    await page.keyboard.press("Escape");
+  };
+  await add("Old Favourite", "2015-03-02");
+  await add("Long Forgotten", "");
+  await goTo(page, "read", "done");
+  await expect(row(page, "Old Favourite")).toContainText("2015");
+  await expect(row(page, "Long Forgotten")).toBeVisible();
 });
 
 test("what is on the shelf already is opened, not added twice", async ({ page }) => {

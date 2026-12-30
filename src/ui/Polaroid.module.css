@@ -96,19 +96,3 @@
   font: 400 17px/1 var(--hand);
   rotate: -5deg;
 }
-.formats {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  display: grid;
-  gap: 3px;
-}
-.formats > span {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 9px 7px 10px 6px;
-  background: var(--card);
-  color: var(--card-ink);
-}

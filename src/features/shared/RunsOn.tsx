@@ -4,9 +4,28 @@ import { useState } from "react";
 import { deckVerdict } from "@/domain/progress";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
-import { Icon } from "@/ui/Icon";
+import { Icon, type IconName } from "@/ui/Icon";
 import { Sheet } from "@/ui/Sheet";
 import css from "./RunsOn.module.css";
+
+/** What each note is about, at a glance. */
+const PICTURES: Record<NonNullable<MediaItem["deck"]>["notes"][number], IconName> = {
+  smallText: "text",
+  controls: "play",
+  gamepadOff: "play",
+  keyboard: "keyboard",
+  launcher: "window",
+  resolution: "watch",
+  slow: "gauge",
+  glyphs: "play",
+  exit: "exit",
+  warning: "info",
+  online: "wifi",
+  firstOnline: "wifi",
+  antiCheat: "shield",
+  tooHeavy: "gauge",
+  system: "close",
+};
 
 /** Where a Steam game runs besides a PC. The Deck's pill opens to what to change, and who says so. */
 export function RunsOn({ item }: { item: MediaItem }) {
@@ -28,9 +47,22 @@ export function RunsOn({ item }: { item: MediaItem }) {
       {open && (
         <Sheet title={t().play.deck[verdict!]} onClose={() => setOpen(false)}>
           <ul className={css.notes} data-verdict={verdict}>
-            {(notes.length ? notes.map((note) => t().play.deckNotes[note]) : [t().play.deckWhy[verdict!]]).map((text) => (
-              <li key={text}>{text}</li>
-            ))}
+            {notes.length ? (
+              notes.map((note) => (
+                <li key={note}>
+                  <Icon name={PICTURES[note]} size={30} />
+                  <div>
+                    <strong>{t().play.deckNotes[note].what}</strong>
+                    <p>{t().play.deckNotes[note].how}</p>
+                  </div>
+                </li>
+              ))
+            ) : (
+              <li>
+                <Icon name={verdict === "no" ? "close" : "check"} size={30} />
+                <div>{t().play.deckWhy[verdict!]}</div>
+              </li>
+            )}
           </ul>
           {(valve || players) && (
             <dl className={css.says}>

@@ -111,6 +111,7 @@ export function ItemSheet({ id }: { id: string }) {
             <h2>{item.title}</h2>
             {item.subtitle && <p>{item.subtitle}</p>}
             <p className={css.credit}>{joined(item.creator, item.country && countryName(item.country), item.year, isComing(item, now) && comesOut(item.releaseDate!, now))}</p>
+            <div className={css.marks}>
             <button type="button" className={css.favorite} aria-pressed={item.favorite} onClick={() => editItem(item.id, toggleFavorite)}>
               <span aria-hidden="true">{item.favorite ? "★" : "☆"}</span> {t().common.favorite}
             </button>
@@ -120,6 +121,7 @@ export function ItemSheet({ id }: { id: string }) {
               </button>
             )}
             <PlanLine item={item} />
+            </div>
           </div>
           {notes && (
             <StickyNote className={css.thoughts}>{notes}</StickyNote>

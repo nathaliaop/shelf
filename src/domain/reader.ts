@@ -2,6 +2,7 @@ import { z } from "zod";
 import { addDays } from "./dates";
 import { makeItem } from "./factory";
 import { isFromNotes, notAmong } from "./highlights";
+import { BOOK_KINDS } from "./kinds";
 import { finishRun, startRun } from "./mutations";
 import { currentRun, isIn, openRun } from "./progress";
 import { highlightSchema, isoDate, STATUSES } from "./schema";
@@ -18,7 +19,7 @@ export const readerReportSchema = z.object({
   title: z.string().min(1),
   creator: z.string(),
   year: z.number().int().nullable(),
-  kind: z.enum(["book_fiction", "book_nonfiction", "book_technical"]),
+  kind: z.enum(BOOK_KINDS),
   pages: z.number().int().positive().nullable(),
   state: z.enum(STATUSES),
   /** Null from an older plugin, which does not send it. */

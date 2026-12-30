@@ -60,7 +60,7 @@ export const Actions = ({ children }: { children: ReactNode }) => <div className
 
 /** The line above a list: filters on one side, things to do on the other. */
 export const Toolbar = ({ filters, children }: { filters?: ReactNode; children?: ReactNode }) => (
-  <div className={css.toolbar}>
+  <div className={cx(css.toolbar, !filters && css.lone)}>
     <div className={css.toolbarFilters}>{filters}</div>
     {children && <div className={css.toolbarActions}>{children}</div>}
   </div>
