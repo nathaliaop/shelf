@@ -147,13 +147,13 @@ describe("one search over every catalogue", () => {
     const namesakes = [2001, 2002, 2003].map((year) => hit({ kind: "tv", title: "Metaphor", year }));
     expect(rank([namesakes, games], "metaphor", "tv").map((h) => h.kind)).toEqual(["tv", "game", "tv", "tv"]);
   });
-  it("shows a game once when TMDB has it as a show, but keeps a show some small game is named after", () => {
+  it("puts a game before the show TMDB made of it, but not before a show some small game is named after", () => {
     const show = hit({ kind: "tv", title: "Metaphor: ReFantazio", year: 2024 });
     const game = hit({ source: "rawg", kind: "game", title: "Metaphor: ReFantazio", year: 2024, wellKnown: true });
-    expect(withoutTwins([show, game])).toEqual([game]);
-    expect(withoutTwins([show, { ...game, wellKnown: false }])).toHaveLength(2);
-    expect(withoutTwins([show, { ...game, year: 2010 }])).toHaveLength(2);
-    expect(withoutTwins([{ ...show, kind: "movie" }, game])).toHaveLength(2);
+    const other = hit({ kind: "tv", title: "Metaphor", year: 2020 });
+    expect(withoutTwins([show, other, game])).toEqual([other, game, show]);
+    expect(withoutTwins([show, { ...game, wellKnown: false }])[0]).toBe(show);
+    expect(withoutTwins([show, { ...game, year: 2010 }])[0]).toBe(show);
   });
   it("shows an anime once, from AniList", () => {
     const tmdb = hit({ kind: "tv", title: "Frieren", subtitle: "葬送のフリーレン", year: 2023 });

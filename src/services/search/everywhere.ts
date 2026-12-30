@@ -38,11 +38,16 @@ export function rank(lists: SearchHit[][], query: string, first: Category): Sear
 
 const isTwin = (a: SearchHit, b: SearchHit): boolean => a.year === b.year && names(a).some((n) => names(b).includes(n));
 
-/** TMDB lists anime too, and some games as if they were shows. The catalogues made for those know them better, so theirs stay. */
+/**
+ * TMDB lists anime too. AniList knows them better, so its one stays.
+ * People also add games to TMDB as if they were shows. Both stay, for it could be a real show, but the game comes first.
+ */
 export function withoutTwins(hits: SearchHit[]): SearchHit[] {
   const anime = hits.filter((h) => h.source === "anilist" && categoryOf(h) === "anime");
   const games = hits.filter((h) => h.source === "rawg" && h.wellKnown);
-  return hits.filter((h) => h.source !== "tmdb" || !(anime.some((a) => isTwin(a, h)) || (h.kind === "tv" && games.some((g) => isTwin(g, h)))));
+  const kept = hits.filter((h) => h.source !== "tmdb" || !anime.some((a) => isTwin(a, h)));
+  const gameOf = (h: SearchHit): SearchHit | undefined => (h.source === "tmdb" && h.kind === "tv" ? games.find((g) => isTwin(g, h)) : undefined);
+  return kept.flatMap((h) => (gameOf(h) ? [] : games.includes(h) ? [h, ...kept.filter((show) => gameOf(show) === h)] : [h]));
 }
 
 /** Asks every catalogue at once. What comes late goes at the end, so nothing moves under your finger. */
