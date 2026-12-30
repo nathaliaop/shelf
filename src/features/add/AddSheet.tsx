@@ -29,6 +29,9 @@ import { ConfirmForm, type AddChoice } from "./ConfirmForm";
 /** No catalogue knows courses: those are written in by hand. */
 const SEARCHED = CATEGORIES.filter((c) => c !== "courses");
 
+/** Pictures waited for before anything shows. The others load as you scroll. */
+const IN_SIGHT = 9;
+
 const NOTHING: Found = { hits: [], problems: [], done: true, waiting: [] };
 
 /** Null while nothing was found yet. */
@@ -44,7 +47,7 @@ function useSearch(query: string, first: Category, only: Category | null): Found
     let latest = 0;
     const show = async (next: Found): Promise<void> => {
       const turn = ++latest;
-      await picturesReady(shortlist(next.hits, query).best.flatMap((hit) => (hit.coverUrl ? smallCover(hit.coverUrl) : [])));
+      await picturesReady(shortlist(next.hits, query).best.slice(0, IN_SIGHT).flatMap((hit) => (hit.coverUrl ? smallCover(hit.coverUrl) : [])));
       if (turn === latest && !controller.signal.aborted) setFound(next);
     };
     const timer = setTimeout(() => void searchEverywhere(query, first, controller.signal, (next) => void show(next), only), STANDALONE ? 0 : 450);

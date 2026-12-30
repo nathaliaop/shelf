@@ -122,13 +122,15 @@ export const highlightSchema = z.object({
   done: z.boolean().default(false),
 });
 
+/** Valve's words, best first. */
+export const DECK_VALVE = ["verified", "playable", "unsupported"] as const;
 /** ProtonDB's words, best first. */
 export const DECK_PLAYERS = ["native", "platinum", "gold", "silver", "bronze", "borked"] as const;
 /** What Valve's test says to expect, the ones you can do something about first. */
 export const DECK_NOTES = ["smallText", "controls", "gamepadOff", "keyboard", "launcher", "resolution", "slow", "glyphs", "exit", "warning", "online", "firstOnline", "antiCheat", "tooHeavy", "system"] as const;
 export const deckReportSchema = z.object({
   /** Valve's own test. Null when it has not tested the game. */
-  valve: z.enum(["verified", "playable", "unsupported"]).nullable(),
+  valve: z.enum(DECK_VALVE).nullable(),
   /** What players report on ProtonDB. */
   players: z.enum(DECK_PLAYERS).nullable(),
   notes: z.array(z.enum(DECK_NOTES)).default([]),

@@ -2,9 +2,6 @@ import { normalizeTitle } from "@/domain/text";
 import { distance } from "./everywhere";
 import type { SearchHit } from "./types";
 
-/** As many as fit without scrolling through strangers. */
-const MOST = 9;
-
 /**
  * Catalogues answer with anything that shares a word, and keep entries nobody finished, with no cover.
  * First come the titles that have what you typed, or are by who you typed, and have a cover. The rest waits behind a button.
@@ -16,8 +13,8 @@ export function shortlist(hits: SearchHit[], query: string): { best: SearchHit[]
   // The very title, even without a cover, when no other has one.
   const bare = covered.length ? meant.filter((h) => !h.coverUrl && distance(h, query) === 0 && !covered.some((c) => distance(c, query) === 0)) : meant;
   const chosen = meant.length ? new Set([...covered, ...bare]) : new Set(hits);
-  // In the order they came. The very title is never left out, even when its catalogue answered last.
-  const best = hits.filter((h) => chosen.has(h)).filter((h, at) => at < MOST || (h.coverUrl && distance(h, query) === 0));
+  // In the order they came, however many: you scroll through them.
+  const best = hits.filter((h) => chosen.has(h));
   return { best, rest: hits.filter((h) => !best.includes(h)) };
 }
 

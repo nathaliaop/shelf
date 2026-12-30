@@ -1,3 +1,4 @@
+import { DECK_PLAYERS, DECK_VALVE } from "@/domain/schema";
 import { t } from "@/i18n";
 import { useShelf } from "@/store/shelfStore";
 import { Paper } from "@/ui/marks";
@@ -53,6 +54,22 @@ export function About() {
           ))}
         </dl>
         <p>{words.typedIn}</p>
+      </Paper>
+      <Paper className={css.card}>
+        <h2>{words.deckTitle}</h2>
+        {[
+          { says: words.deckValve, ratings: DECK_VALVE.map((v) => t().detail.valve[v]) },
+          { says: words.deckPlayers, ratings: DECK_PLAYERS.map((v) => t().detail.players[v]) },
+        ].map(({ says, ratings }) => (
+          <div key={says}>
+            <p>{says}</p>
+            <ul className={css.ratings}>
+              {ratings.map((rating) => (
+                <li key={rating}>{rating}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </Paper>
       <div className={css.credit}>
         {/* eslint-disable-next-line @next/next/no-img-element */}

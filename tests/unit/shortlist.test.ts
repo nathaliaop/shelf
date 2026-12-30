@@ -20,15 +20,15 @@ it("finds by author, and shows a bare title when it is the only one", () => {
 it("never leaves the very title out, and moves nothing for it", () => {
   const others = Array.from({ length: 12 }, (_, n) => book(`A cabeça do santo ${n}`, "X"));
   const best = names(shortlist([...others, book("A Cabeça do Santo", "Socorro Acioli")], "a cabeça do santo").best);
-  expect(best).toHaveLength(10);
+  expect(best).toHaveLength(13);
   expect(best.at(-1)).toBe("A Cabeça do Santo/Socorro Acioli");
 });
 
 it("shows what there is when nothing has the words, as with a typo, and never more than nine", () => {
   expect(shortlist([book("The Witcher", "A", false)], "the wicher").best).toHaveLength(1);
   const many = Array.from({ length: 20 }, (_, i) => book(`Dune ${i}`, "A"));
-  expect(shortlist(many, "dune").best).toHaveLength(9);
-  expect(shortlist(many, "dune").rest).toHaveLength(11);
+  expect(shortlist(many, "dune").best).toHaveLength(20);
+  expect(shortlist(many, "dune").rest).toHaveLength(0);
 });
 
 it("asks each place for a small picture", () => {
