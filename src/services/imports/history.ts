@@ -69,7 +69,7 @@ const COLUMNS = {
   creator: ["author", "autor", "autores", "authors"],
   isbn: ["isbn13", "isbn_13", "isbn", "isbn10", "isbn_10"],
   pages: ["number_of_pages", "paginas", "numero_de_paginas", "pages", "num_paginas"],
-  state: ["exclusive_shelf", "list_status", "status", "situacao", "read_status", "status_de_leitura", "estante", "state", "bookshelves"],
+  state: ["exclusive_shelf", "list_status", "status", "situacao", "read_status", "status_de_leitura", "estante", "state", "shelves", "bookshelves"],
   finished: ["date_read", "last_date_read", "data_de_leitura", "data_leitura", "data_de_conclusao", "data_da_leitura", "data_fim", "data_de_termino", "lido_em", "finished_at", "read_at", "termino", "fim"],
   started: ["date_started", "started_at", "data_de_inicio", "data_inicio", "inicio"],
   notes: ["my_review", "review", "resenha", "minha_resenha"],
@@ -228,7 +228,9 @@ function readBooks(shelf: Shelf, rows: Row[]): void {
     const past = shelf.at("book", title, row);
     past.finishedAt = toDay(get(row, "finished"));
     past.startedAt = toDay(get(row, "started"));
-    past.state = stateFrom(get(row, "state")) ?? (past.finishedAt ? "finished" : "queued");
+    // The Skoob extension writes a favourite in place of where it was. Nobody has one unread.
+    past.favorite ||= /favou?rit/.test(plain(row.bookshelves ?? ""));
+    past.state = stateFrom(get(row, "state")) ?? (past.finishedAt || past.favorite ? "finished" : "queued");
     past.notes = get(row, "notes").replace(/<br\s*\/?>/gi, "\n").trim();
   }
 }

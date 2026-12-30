@@ -145,6 +145,16 @@ describe("books", () => {
       state: "queued",
     });
   });
+  it("reads the file of the Skoob extension, which leaves a favourite without a state", () => {
+    const head = "Title, Author, ISBN, My Rating, Average Rating, Publisher, Binding, Year Published, Original Publication Year, Date Read, Date Added,Shelves, Bookshelves, My Review";
+    const rows = ["A,Ana,8532508731,0,4,Rocco,,2017,,,,currently-reading,,", "B,Bia,853250874X,5,4,Rocco,,2017,,,,,skoob-favoritos,", "C,Caio,8532508732,0,4,Rocco,,2017,,,,read,,", "D,Davi,8532508733,0,4,Rocco,,2017,,,,to-read,,"];
+    expect(parseHistory([{ name: "skoob.csv", text: [head, ...rows].join("\r\n") }]).map((p) => [p.title, p.state, p.favorite])).toEqual([
+      ["A", "active", false],
+      ["B", "finished", true],
+      ["C", "finished", false],
+      ["D", "queued", false],
+    ]);
+  });
   it.each([
     ["Quero ler", "queued"],
     ["Lendo", "active"],
