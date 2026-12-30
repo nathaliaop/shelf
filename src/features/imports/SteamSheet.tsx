@@ -20,7 +20,7 @@ import css from "./Imports.module.css";
 
 const AT_ONCE = 4;
 
-const GROUPS = ["active", "dropped", "complete", "finished"] as const;
+const GROUPS = ["active", "queued", "dropped", "complete", "finished"] as const;
 type Group = (typeof GROUPS)[number];
 
 /** Runs a few at a time, so a big library does not trip Steam's limits. */

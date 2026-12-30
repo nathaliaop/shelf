@@ -67,7 +67,7 @@ export const applySteam =
       ...(main
         ? { source: "steam" as const, externalId: game.appId, platform: steamPlatform(game), deckMins: game.deckMins }
         : { alsoOn: [...item.alsoOn.filter((o) => o.platform !== "Steam" && o.platform !== "Steam Deck"), ...steam] }),
-      status: item.status === "queued" && game.playtimeMins > 0 ? "active" : item.status,
+      status: item.status === "queued" && extra > 0 ? "active" : item.status,
       runs: runs.map((r, i) => (i === runs.length - 1 ? { ...r, timeMins: r.timeMins + extra } : r)),
       achievements: achievements.length ? achievements : item.achievements,
       achievementTotals: achievements.length ? null : item.achievementTotals,
@@ -104,20 +104,24 @@ export function steamItem(game: SteamGame, now: IsoDate): MediaItem {
 }
 
 /** What a game that comes from Steam is taken for, until you say otherwise. */
-export const STEAM_STATES = ["active", "finished", "hunting", "dropped"] as const;
+export const STEAM_STATES = ["active", "queued", "finished", "hunting", "dropped"] as const;
 export type SteamState = (typeof STEAM_STATES)[number];
 export function steamStateOf(item: MediaItem): SteamState {
-  if (item.status !== "finished") return item.status === "active" ? "active" : "dropped";
+  if (item.status !== "finished") return item.status;
   return aimsFor100(item) && !isComplete100(item) ? "hunting" : "finished";
 }
 
 const lastDay = (game: SteamGame): IsoDate | null => (game.lastPlayed ? toIso(new Date(game.lastPlayed * 1000)) : null);
 
+/** Opened and closed again: that is not giving up on a game. */
+const OPENED_MINS = 15;
+
 /** A new game as it goes on the shelf: as guessed from its hours, its last day and its achievements, or as you said. */
 export function bringSteam(game: SteamGame, achievements: SteamAchievements, now: IsoDate, said?: SteamState): MediaItem {
   const item = applySteam(game, achievements, now)(steamItem(game, now));
   // Nothing left to do in it: done, even if that was yesterday.
-  const guessed = item.status === "active" && isComplete100(item) ? finishRun(lastDay(game) ?? now)(item) : item;
+  const settled = item.status === "active" && isComplete100(item) ? finishRun(lastDay(game) ?? now)(item) : item;
+  const guessed: MediaItem = settled.status === "dropped" && game.playtimeMins < OPENED_MINS ? { ...settled, status: "queued" } : settled;
   if (said === "hunting") {
     const finished = bringSteam(game, achievements, now, "finished");
     // You said it is finished, so the hours of the chase do not open it again.
@@ -125,7 +129,7 @@ export function bringSteam(game: SteamGame, achievements: SteamAchievements, now
   }
   if (!said || said === guessed.status) return guessed;
   if (said === "active") return stillPlaying(guessed);
-  if (said === "dropped") return { ...reopen(guessed), status: "dropped", goal100: null };
+  if (said === "dropped" || said === "queued") return { ...reopen(guessed), status: said, goal100: null };
   const day = lastDay(game);
   if (day) return finishedBack(day)(guessed);
   const done = doneBefore(null, now)(guessed);

@@ -111,6 +111,13 @@ it("guesses how each Steam game goes on the shelf, and takes your word over it",
   expect(bringSteam(game("2020-02-02", 40), [], now, "finished")).toMatchObject({ status: "finished", runs: [{ finishedAt: "2020-02-02", timeMins: 40 }] });
   expect(bringSteam(game("2020-02-02", 600), [], now, "active")).toMatchObject({ status: "active", runs: [{ finishedAt: null }] });
   expect(bringSteam(game("2020-02-02", 600), [], now, "dropped")).toMatchObject({ status: "dropped", runs: [{ finishedAt: null, timeMins: 600 }] });
+  // Opened for a minute is not given up on. It waits, with its minute, until it is really played.
+  const opened = bringSteam(game("2020-02-02", 1), [], now);
+  expect(opened).toMatchObject({ status: "queued", runs: [{ finishedAt: null, timeMins: 1 }] });
+  expect(applySteam(game("2020-02-02", 1), [], now)(opened).status).toBe("queued");
+  expect(applySteam(game("2026-06-05", 60), [], now)(opened)).toMatchObject({ status: "active", runs: [{ timeMins: 60 }] });
+  expect(bringSteam(game("2020-02-02", 600), [], now, "queued")).toMatchObject({ status: "queued", runs: [{ finishedAt: null, timeMins: 600 }] });
+  expect(bringSteam(game("2020-02-02", 1), [], now, "dropped").status).toBe("dropped");
   // Finished and still after the rest: later hours do not open it again.
   const hunt = bringSteam(game("2020-02-02", 600), [], now, "hunting");
   expect(hunt).toMatchObject({ status: "finished", goal100: true, completedAt: null });

@@ -388,7 +388,7 @@ test("Steam: a wrong guess is corrected in the list, before it comes", async ({ 
   await expect(groups).toHaveText(["Dropped · 1", "100% · 1", "Finished · 1"]);
   // A game already at 100% has nothing left to go for.
   await how("Whole Thing").click();
-  await expect(page.getByRole("option")).toHaveText([/Playing/, /100%/, /Dropped/]);
+  await expect(page.getByRole("option")).toHaveText([/Playing/, /Later/, /100%/, /Dropped/]);
   await page.keyboard.press("Escape");
   await how("Long One").click();
   await page.getByRole("option", { name: "Chasing 100%" }).click();
