@@ -86,6 +86,19 @@ describe("a book from the e-reader", () => {
     expect(ahead).toMatchObject({ format: "Ebook", runs: [{ percent: 55, timeMins: 190 }] });
     expect(currentRun(read(ahead, report({ percent: 40, timeMins: 131 })))?.percent).toBe(40);
   });
+  it("counts what was read on paper and never written down, at the pace of the book", () => {
+    const kindle = read(null, report());
+    const both = switchCopy({ format: "Ebook", edition: "" })(switchCopy({ format: "Physical", edition: "" })(kindle));
+    // From page 66 to 198 in 10 minutes: 132 pages take 200.
+    const jump = report({ percent: 75, timeMins: 110 });
+    expect(currentRun(read(both, jump))).toMatchObject({ percent: 75, timeMins: 300 });
+    // The next pages, read in the e-reader, are its own time again.
+    expect(currentRun(read(both, jump, report({ percent: 80, timeMins: 130 })))?.timeMins).toBe(320);
+    // Only a few pages, a fast evening, or a book there is no paper copy of.
+    expect(currentRun(read(both, report({ percent: 29, timeMins: 101 })))?.timeMins).toBe(101);
+    expect(currentRun(read(both, report({ percent: 75, timeMins: 180 })))?.timeMins).toBe(180);
+    expect(currentRun(read(kindle, jump))?.timeMins).toBe(110);
+  });
   it("respects what you decide here until it is read again", () => {
     const first = read(null, report());
     const down = { ...first, status: "dropped" as const };

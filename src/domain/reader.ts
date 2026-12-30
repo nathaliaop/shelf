@@ -4,7 +4,7 @@ import { makeItem } from "./factory";
 import { isFromNotes, notAmong } from "./highlights";
 import { BOOK_KINDS } from "./kinds";
 import { finishRun, startRun, switchCopy } from "./mutations";
-import { currentRun, isIn, openRun } from "./progress";
+import { currentRun, estimateMins, isIn, openRun } from "./progress";
 import { highlightSchema, isoDate, STATUSES } from "./schema";
 import { normalizeTitle } from "./text";
 import type { Highlight, IsoDate, Library, MediaItem } from "./types";
@@ -89,6 +89,19 @@ function mergeHighlights({ highlights: mine, removedQuotes }: MediaItem, theirs:
 /** Opened and closed again. Not worth a page in the diary. */
 const barelyOpened = (r: ReaderReport): boolean => r.state === "active" && (r.percent ?? 0) < 1 && r.timeMins < 5 && !r.highlights.length;
 
+/** Three times faster than you read, and by more than a few pages: part of it was not in the e-reader. */
+const TOO_FAST = 3;
+const WORTH_MINS = 20;
+
+/** Read on paper and never written down: the e-reader jumped to where the paper was left. Only for a book you have on paper too, or skipping ahead would count as reading. */
+function paperMins(item: MediaItem, report: ReaderReport, progress: number): number {
+  const run = openRun(item);
+  if (!run || !item.reader || !item.totalUnits || !isIn(item, "Physical")) return 0;
+  const inReader = Math.max(0, report.timeMins - item.reader.timeMins);
+  const needed = estimateMins(item, Math.max(0, progress - run.progress));
+  return needed > inReader * TOO_FAST && needed - inReader >= WORTH_MINS ? needed - inReader : 0;
+}
+
 function follow(item: MediaItem, report: ReaderReport, now: IsoDate): MediaItem {
   const before = item.reader;
   const moved = before?.state !== report.state || before.percent !== report.percent;
@@ -110,7 +123,7 @@ function follow(item: MediaItem, report: ReaderReport, now: IsoDate): MediaItem 
   const percent = report.percent === null || behind ? run.percent : Math.min(99, report.percent);
   const progress = item.totalUnits && percent !== null ? Math.round((item.totalUnits * percent) / 100) : run.progress;
   const reading = withTime(
-    { ...opened, status: "active", runs: opened.runs.map((r) => (r === run ? { ...r, startedAt: r.startedAt ?? report.startedAt, percent, progress, lastAt: report.lastReadAt } : r)) },
+    { ...opened, status: "active", runs: opened.runs.map((r) => (r === run ? { ...r, startedAt: r.startedAt ?? report.startedAt, percent, progress, lastAt: report.lastReadAt, timeMins: r.timeMins + paperMins(item, report, progress) } : r)) },
     report,
   );
   if (report.state === "finished") {
