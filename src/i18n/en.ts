@@ -19,7 +19,7 @@ export const en = {
   kinds: {
     book_fiction: "Fiction",
     book_nonfiction: "Non-Fiction",
-    book_growth: "Practical life",
+    book_growth: "Learning",
     book_technical: "Technical",
     manga: "Manga",
     tv: "TV",
@@ -218,7 +218,7 @@ export const en = {
   read: {
     genre: "Genre",
     allGenres: "All genres",
-    genres: { fiction: "Fiction", nonfiction: "Non-Fiction", growth: "Practical life", technical: "Technical", manga: "Manga" },
+    genres: { fiction: "Fiction", nonfiction: "Non-Fiction", growth: "Learning", technical: "Technical", manga: "Manga" },
     goingOnIn: "Reading it as",
     updateAt: "I am at…",
     longerCopy: "Longer than shelf knew. How long is yours?",

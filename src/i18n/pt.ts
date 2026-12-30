@@ -19,7 +19,7 @@ export const pt: Messages = {
   kinds: {
     book_fiction: "Ficção",
     book_nonfiction: "Não ficção",
-    book_growth: "Vida prática",
+    book_growth: "Aprendizado",
     book_technical: "Técnico",
     manga: "Mangá",
     tv: "Série",
@@ -218,7 +218,7 @@ export const pt: Messages = {
   read: {
     genre: "Gênero",
     allGenres: "Todos os gêneros",
-    genres: { fiction: "Ficção", nonfiction: "Não ficção", growth: "Vida prática", technical: "Técnicos", manga: "Mangás" },
+    genres: { fiction: "Ficção", nonfiction: "Não ficção", growth: "Aprendizado", technical: "Técnicos", manga: "Mangás" },
     goingOnIn: "Lendo em",
     updateAt: "Estou em…",
     longerCopy: "Passou do total. Quanto tem a sua edição?",
