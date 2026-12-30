@@ -379,8 +379,13 @@ test("Steam: a wrong guess is corrected in the list, before it comes", async ({ 
   await expect(how("Tiny Gem")).toHaveText("Put down");
   await expect(how("Whole Thing")).toHaveText("100%");
   await expect(how("Long One")).toHaveText("Finished");
+  const groups = page.getByRole("dialog").getByRole("heading", { level: 3 });
+  await expect(groups).toHaveText(["Put down · 1", "100% · 1", "Finished · 1"]);
   await how("Tiny Gem").click();
   await page.getByRole("option", { name: "Finished" }).click();
+  // Corrected, and still in its place.
+  await expect(how("Tiny Gem")).toHaveText("Finished");
+  await expect(groups).toHaveText(["Put down · 1", "100% · 1", "Finished · 1"]);
   await page.getByRole("button", { name: /^Sync \d/ }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await goTo(page, "play", "finished");

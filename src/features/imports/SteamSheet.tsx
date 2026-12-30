@@ -20,6 +20,9 @@ import css from "./Imports.module.css";
 
 const AT_ONCE = 4;
 
+const GROUPS = ["active", "dropped", "complete", "finished"] as const;
+type Group = (typeof GROUPS)[number];
+
 /** Runs a few at a time, so a big library does not trip Steam's limits. */
 async function inBatches<T, R>(list: T[], work: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = [];
@@ -36,6 +39,8 @@ export function SteamSheet() {
   /** The guesses you corrected. */
   const [said, setSaid] = useState<Record<string, SteamState>>({});
   const [unlocked, setUnlocked] = useState<Record<string, SteamAchievements>>({});
+  /** How many new games were looked at. The list waits for all of them, so none changes its place under your finger. */
+  const [seen, setSeen] = useState(0);
   const asked = useRef(new Map<string, Promise<SteamAchievements>>());
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -63,19 +68,30 @@ export function SteamSheet() {
     answer.catch(() => asked.current.delete(appId));
     return answer;
   };
-  // Only the achievements tell which ones are at 100%, so they come while you look at the list.
+  // Only the achievements tell which ones are at 100%.
   useEffect(() => {
     let current = true;
+    setSeen(0);
     void inBatches(untracked, async ({ appId }) => {
       if (!current) return;
-      const found = await achievementsOf(appId).catch(() => null);
-      if (current && found?.length) setUnlocked((all) => ({ ...all, [appId]: found }));
+      const found = await achievementsOf(appId).catch(() => []);
+      if (!current) return;
+      setUnlocked((all) => ({ ...all, [appId]: found }));
+      setSeen((n) => n + 1);
     });
     return () => {
       current = false;
     };
     // Once for each library that arrives.
   }, [games]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ready = seen >= untracked.length;
+  const come = (game: SteamGame, word?: SteamState): MediaItem => bringSteam(game, unlocked[game.appId] ?? [], now, word);
+  /** By what was guessed, so a game you correct stays where it is. The longest list comes last. */
+  const groupOf = (game: SteamGame): Group => {
+    const item = come(game);
+    return isComplete100(item) ? "complete" : (STEAM_STATES.find((state) => state === item.status) ?? "dropped");
+  };
+  const groups = ready ? GROUPS.map((group) => ({ group, list: untracked.filter((g) => groupOf(g) === group) })).filter(({ list }) => list.length > 0) : [];
   const sync = async (): Promise<void> => {
     setBusy(true);
     const work: { game: SteamGame; item?: MediaItem }[] = [...tracked, ...chosen.map((game) => ({ game }))];
@@ -102,8 +118,8 @@ export function SteamSheet() {
         </>
       )}
       {error && <p role="alert">{error}</p>}
-      {steamId && !games && !error && <p>{t().imports.steamLooking}</p>}
-      {games && (
+      {steamId && !error && (!games || !ready) && <p>{t().imports.steamLooking(seen, untracked.length)}</p>}
+      {games && ready && (
         <>
           {tracked.length > 0 && <p>{t().imports.steamTracked(tracked.length)}</p>}
           {untracked.length > 0 && <p>{t().imports.steamNew(untracked.length)}</p>}
@@ -111,36 +127,43 @@ export function SteamSheet() {
           <Button disabled={busy || !(tracked.length + chosen.length)} onClick={() => void sync()}>
             {busy ? t().imports.syncing : t().imports.steamSync(tracked.length + chosen.length)}
           </Button>
-          <ul className={css.list}>
-            {untracked.map((g) => {
-              const item = bringSteam(g, unlocked[g.appId] ?? [], now, said[g.appId]);
-              const nameOf = (state: SteamState): string => (state === "finished" && isComplete100(item) ? "100%" : t().imports.steamStates[state]);
-              return (
-                <li key={g.appId}>
-                  <CheckBox
-                    checked={!left.has(g.appId)}
-                    onChange={() => {
-                      const next = new Set(left);
-                      if (!next.delete(g.appId)) next.add(g.appId);
-                      setLeft(next);
-                    }}
-                  >
-                    {g.name}
-                    <small>{joined(hours(g.playtimeMins), g.deckMins > 0 && `Steam Deck ${hours(g.deckMins)}`)}</small>
-                  </CheckBox>
-                  {!left.has(g.appId) && (
-                    <Select
-                      bare
-                      label={t().imports.steamStateOf(g.name)}
-                      value={STEAM_STATES.find((state) => state === item.status) ?? "dropped"}
-                      onChange={(state) => setSaid({ ...said, [g.appId]: state })}
-                      options={STEAM_STATES.map((value) => ({ value, label: nameOf(value) }))}
-                    />
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          {groups.map(({ group, list }) => (
+            <section key={group}>
+              <h3>
+                {joined(group === "complete" ? "100%" : t().imports.steamGroups[group], list.length)}
+              </h3>
+              <ul className={css.list}>
+                {list.map((g) => {
+                  const item = come(g, said[g.appId]);
+                  const nameOf = (state: SteamState): string => (state === "finished" && isComplete100(item) ? "100%" : t().imports.steamStates[state]);
+                  return (
+                    <li key={g.appId}>
+                      <CheckBox
+                        checked={!left.has(g.appId)}
+                        onChange={() => {
+                          const next = new Set(left);
+                          if (!next.delete(g.appId)) next.add(g.appId);
+                          setLeft(next);
+                        }}
+                      >
+                        {g.name}
+                        <small>{joined(hours(g.playtimeMins), g.deckMins > 0 && `Steam Deck ${hours(g.deckMins)}`)}</small>
+                      </CheckBox>
+                      {!left.has(g.appId) && (
+                        <Select
+                          bare
+                          label={t().imports.steamStateOf(g.name)}
+                          value={STEAM_STATES.find((state) => state === item.status) ?? "dropped"}
+                          onChange={(state) => setSaid({ ...said, [g.appId]: state })}
+                          options={STEAM_STATES.map((value) => ({ value, label: nameOf(value) }))}
+                        />
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
         </>
       )}
     </Sheet>
