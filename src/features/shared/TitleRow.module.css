@@ -106,5 +106,18 @@
 @media (min-width: 860px) {
   .rows {
     grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+  .row {
+    align-items: flex-start;
+  }
+}
+@media (min-width: 1180px) {
+  .rows {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  /* Four titles sit better two by two than three and one. */
+  .rows:has(> :nth-child(4):last-child) {
+    grid-template-columns: 1fr 1fr;
   }
 }

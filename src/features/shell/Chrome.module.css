@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: 1080px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: calc(12px + env(safe-area-inset-top)) 10px 6px 20px;
 }
@@ -25,7 +25,7 @@
   display: grid;
   gap: 14px;
   align-content: start;
-  max-width: 1080px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 6px 16px calc(110px + env(safe-area-inset-bottom));
 }

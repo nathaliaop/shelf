@@ -7,6 +7,11 @@
   padding: 24px 18px;
   text-align: center;
 }
+.cover {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
 .page h1 {
   font-size: 34px;
   margin-bottom: 8px;
@@ -26,4 +31,37 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+/* On a desk, the cover on the left and the way in on the right. */
+@media (min-width: 860px) {
+  .page {
+    grid-template: "cover choices" auto "cover card" auto "cover small" auto / minmax(0, 480px) 400px;
+    justify-content: center;
+    gap: 18px 72px;
+  }
+  .choices {
+    grid-area: choices;
+  }
+  .cover {
+    grid-area: cover;
+    align-content: center;
+    gap: 26px;
+    font-size: 26px;
+    line-height: 1.2;
+  }
+  .cover > svg {
+    width: 190px;
+    height: auto;
+  }
+  .page h1 {
+    zoom: 2;
+  }
+  .card {
+    grid-area: card;
+    width: 100%;
+    padding: 36px 30px 32px;
+  }
+  .small {
+    grid-area: small;
+  }
 }

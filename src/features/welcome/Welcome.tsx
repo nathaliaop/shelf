@@ -21,11 +21,13 @@ export function Welcome() {
         <Filters label={t().welcome.language} value={locale()} onChange={(language) => editSettings({ language })} options={LANGUAGES} />
         <ThemeToggle />
       </div>
-      <ShelfMark size={72} />
-      <h1>
-        <Wordmark />
-      </h1>
-      <p>{t().tagline}</p>
+      <div className={css.cover}>
+        <ShelfMark size={72} />
+        <h1>
+          <Wordmark />
+        </h1>
+        <p>{t().tagline}</p>
+      </div>
       <Paper className={css.card}>
         <Tape />
         {hasCloud ? (

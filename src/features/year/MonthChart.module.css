@@ -66,3 +66,12 @@
 .split {
   text-align: center;
 }
+@media (min-width: 860px) {
+  .card {
+    padding: 22px 26px 16px;
+  }
+  .column {
+    max-width: 52px;
+    height: 130px;
+  }
+}

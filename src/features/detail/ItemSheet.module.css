@@ -206,3 +206,15 @@
   flex: 1;
   min-width: 0;
 }
+/* The left page of the open book: a big photo with the words under it. */
+@media (min-width: 860px) {
+  .head {
+    --photo-w: 190px;
+    --photo-h: 236px;
+    flex-direction: column;
+  }
+  .head > div {
+    flex: none;
+    width: 100%;
+  }
+}

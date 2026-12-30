@@ -61,9 +61,31 @@
   bottom: 0;
 }
 @media (min-width: 860px) {
-  .spread {
-    grid-template-columns: 460px 1fr;
-    gap: 48px;
-    align-items: center;
+  /* On a desk the photos and the note lie in one line, over the chart. */
+  .collage {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 28px;
+    max-width: none;
+    padding: 14px 4px 30px;
+  }
+  .watch,
+  .read,
+  .play {
+    --photo-h: 170px;
+    order: 0;
+    margin-top: 0;
+  }
+  .read {
+    margin-top: 12px;
+  }
+  .sticky {
+    min-height: 228px;
+    align-content: start;
+    padding: 18px 20px 84px;
+  }
+  .seal {
+    left: auto;
+    right: -10px;
+    bottom: 4px;
   }
 }

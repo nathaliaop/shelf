@@ -51,3 +51,24 @@ test("a game in the backlog says what to change on a Steam Deck, and that it run
   await expect(why).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Civilization VI" })).toBeVisible();
 });
+
+test("a title opens like a book on a desk, and the year fills the page", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openSample(page);
+  const box = async (l: import("@playwright/test").Locator) => (await l.boundingBox())!;
+  // The seal never covers the words of the note.
+  await page.setViewportSize({ width: 880, height: 800 });
+  const trips = await box(page.getByRole("button", { name: /theater trip/ }));
+  const seal = await box(page.getByRole("button", { name: /games at/ }));
+  expect(trips.y + trips.height).toBeLessThanOrEqual(seal.y + 8);
+  const chart = await box(page.getByRole("region", { name: "hours each month" }));
+  expect(chart.width).toBeGreaterThan(800);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole("button", { name: "Read", exact: true }).first().click();
+  await page.getByRole("button", { name: "Piranesi" }).first().click();
+  const sheet = page.getByRole("dialog");
+  const name = await box(sheet.getByRole("heading", { name: "Piranesi" }));
+  const tabs = await box(sheet.getByText("Highlights", { exact: true }));
+  expect(name.x + name.width).toBeLessThan(tabs.x);
+  expect(tabs.y).toBeLessThan(name.y);
+});

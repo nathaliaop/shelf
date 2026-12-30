@@ -50,3 +50,8 @@
 .photos button {
   width: 100%;
 }
+@media (min-width: 1180px) {
+  .photos {
+    --photo-h: 160px;
+  }
+}

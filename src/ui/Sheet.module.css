@@ -58,3 +58,33 @@
     border-radius: 6px 10px 5px 12px;
   }
 }
+@media (min-width: 860px) {
+  .spread {
+    width: min(100% - 48px, 940px);
+  }
+  .spread .page {
+    position: relative;
+    display: grid;
+    grid-template-columns: 290px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    height: min(84dvh, 700px);
+  }
+  .spread .header {
+    padding: 24px 22px;
+    border-right: 2px dashed var(--tab);
+    overflow-y: auto;
+  }
+  .spread .close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+  }
+  .spread .body {
+    align-content: start;
+    padding: 24px 26px 28px;
+  }
+  /* The first line shares its height with the closing button. */
+  .spread .body > :first-child {
+    padding-right: 44px;
+  }
+}

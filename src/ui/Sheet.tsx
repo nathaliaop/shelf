@@ -3,10 +3,11 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { t } from "@/i18n";
 import { IconButton } from "./Button";
+import { cx } from "./cx";
 import css from "./Sheet.module.css";
 
-/** A loose page laid over the diary: slides up on a phone, sits in the middle on a desk. */
-export function Sheet({ title, onClose, children, header }: { title: string; onClose: () => void; children: ReactNode; header?: ReactNode }) {
+/** A loose page laid over the diary: slides up on a phone, sits in the middle on a desk. A `spread` opens there like a book: the header on the left page, the rest on the right. */
+export function Sheet({ title, onClose, children, header, spread }: { title: string; onClose: () => void; children: ReactNode; header?: ReactNode; spread?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -21,7 +22,7 @@ export function Sheet({ title, onClose, children, header }: { title: string; onC
   return (
     <dialog
       ref={ref}
-      className={css.sheet}
+      className={cx(css.sheet, spread && css.spread)}
       aria-label={title}
       onCancel={(e) => {
         // A sheet over this one also tells it about its Escape.

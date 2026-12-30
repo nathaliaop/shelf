@@ -95,6 +95,7 @@ export function ItemSheet({ id }: { id: string }) {
   ];
   return (
     <Sheet
+      spread
       title={item.title}
       onClose={closeDialog}
       header={
