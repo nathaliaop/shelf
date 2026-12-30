@@ -86,10 +86,10 @@ for (const locale of ["en", "pt"] as const) {
       await goTo(page, "play", "playing");
       await sheet("steam", () => page.getByRole("button", { name: words.common.syncSteam }).click());
       const first = () => page.getByRole("article").first().getByRole("heading").getByRole("button").click();
-      const { runs, details, viewings } = words.detail;
-      await sheet("game", first, [runs.play, details]);
+      const { runs, viewings } = words.detail;
+      await sheet("game", first, [runs.play]);
       await goTo(page, "read", "reading");
-      await sheet("book", first, [runs.read, words.quotes.tab, details]);
+      await sheet("book", first, [runs.read, words.quotes.tab]);
       await goTo(page, "watch", "next");
       await sheet("show", first, [runs.watch]);
       await choose(page, words.tabs.next, words.categories.courses);

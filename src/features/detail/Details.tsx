@@ -5,7 +5,6 @@ import { hasOwnDetails } from "@/domain/kinds";
 import { switchCopy } from "@/domain/mutations";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
-import { countryName } from "@/i18n/format";
 import { YourFields } from "@/features/shared/YourFields";
 import { editItem, removeItem } from "@/store/shelfStore";
 import { closeDialog } from "@/store/uiStore";
@@ -32,17 +31,17 @@ function EditForm({ item, onDone }: { item: MediaItem; onDone: () => void }) {
   );
 }
 
-/** What the title is, and the way to take it off the shelf. */
-export function Details({ item, onDone }: { item: MediaItem; onDone: () => void }) {
+/** The little there is to do about the title itself, quietly under its first page: correct your copy, take it off the shelf, and see where its data came from. */
+export function TitleFoot({ item, editing, onEdit }: { item: MediaItem; editing: boolean; onEdit: (editing: boolean) => void }) {
   return (
-    <div className={css.stack}>
-      {item.country && (
-        <p>
-          {t().detail.country}: {countryName(item.country)}
-        </p>
-      )}
-      {hasOwnDetails(item) && <EditForm item={item} onDone={onDone} />}
-      <div className={css.leave}>
+    <footer className={css.foot}>
+      {editing && <EditForm item={item} onDone={() => onEdit(false)} />}
+      <div className={css.quiet}>
+        {hasOwnDetails(item) && !editing && (
+          <Button tone="plain" icon="edit" onClick={() => onEdit(true)}>
+            {t().common.edit}
+          </Button>
+        )}
         <ConfirmButton
           label={t().detail.delete}
           question={t().detail.deleteAsk(item.title)}
@@ -51,7 +50,12 @@ export function Details({ item, onDone }: { item: MediaItem; onDone: () => void 
             removeItem(item.id);
           }}
         />
+        {item.source === "rawg" && (
+          <a href={`https://rawg.io/games/${item.externalId}`} target="_blank" rel="noreferrer">
+            {t().about.gameData}
+          </a>
+        )}
       </div>
-    </div>
+    </footer>
   );
 }

@@ -38,5 +38,5 @@ export const mediumOf = (i: Kinded): Medium => KINDS[i.kind].medium;
 
 /** Typed in with nothing but a name, so nobody but you knows the rest. */
 export const isTypedIn = (item: Pick<MediaItem, "externalId" | "creator" | "year">): boolean => !item.externalId && !item.creator && !item.year;
-/** What only you know: which copy you own, or anything at all about a title you typed in. */
-export const hasOwnDetails = (item: MediaItem): boolean => isTypedIn(item) || isBook(item) || isManga(item) || isGame(item) || isCourse(item);
+/** Steam and the Switch 1 say where a game was played. The rest is what only you know: which copy you own, or anything at all about a title you typed in. */
+export const hasOwnDetails = (item: MediaItem): boolean => isTypedIn(item) || isBook(item) || isManga(item) || isCourse(item) || (isGame(item) && item.source !== "steam" && item.source !== "nx");

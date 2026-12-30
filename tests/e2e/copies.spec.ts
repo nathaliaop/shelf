@@ -12,7 +12,7 @@ test("a book on paper and as audio is one book, read in either", async ({ page }
   await choose(page, "Reading it as", "Audiobook");
   await expect(sheet.getByRole("progressbar")).toHaveAttribute("aria-valuenow", /^(60|61)$/);
   await expect(sheet.getByText("Audiobook + Physical")).toBeVisible();
-  await sheet.getByRole("button", { name: "Details" }).click();
+  await sheet.getByRole("button", { name: "Edit", exact: true }).click();
   await sheet.getByRole("button", { name: "Remove Physical" }).click();
   await sheet.getByRole("button", { name: "Another copy" }).click();
   await choose(page, "Format", "Ebook");
@@ -25,7 +25,7 @@ test("a special edition is named, and shows in the book and in its readings", as
   await goTo(page, "read", "reading");
   await row(page, "Piranesi").getByRole("heading").getByRole("button").click();
   const sheet = page.getByRole("dialog");
-  await sheet.getByRole("button", { name: "Details" }).click();
+  await sheet.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(page.getByRole("option")).toHaveCount(0);
   await sheet.getByRole("button", { name: "Another copy" }).click();
   await choose(page, "Format", "Physical");

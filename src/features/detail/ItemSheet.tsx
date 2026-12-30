@@ -6,7 +6,7 @@ import { finishRun, reopen, startRun, toggleFavorite } from "@/domain/mutations"
 import { aimsFor100, isComing, isComplete100 } from "@/domain/progress";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
-import { comesOut, platformName } from "@/i18n/format";
+import { comesOut, countryName, platformName } from "@/i18n/format";
 import { BookQuotes } from "@/features/quotes/BookQuotes";
 import { formatNames, joined } from "@/features/shared/describe";
 import { editReading } from "@/features/shared/editReading";
@@ -16,10 +16,11 @@ import { closeDialog } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
 import { Icon } from "@/ui/Icon";
 import { Tabs } from "@/ui/controls";
+import { StickyNote } from "@/ui/marks";
 import { Polaroid } from "@/ui/Polaroid";
 import { Sheet } from "@/ui/Sheet";
 import { Achievements, Completion, hasAchievements } from "./Completion";
-import { Details } from "./Details";
+import { TitleFoot } from "./Details";
 import { Episodes } from "./Episodes";
 import css from "./ItemSheet.module.css";
 import { Lessons } from "./Lessons";
@@ -27,7 +28,7 @@ import { PlanLine } from "./PlanLine";
 import { ReadingProgress } from "./ReadingProgress";
 import { Runs } from "./Runs";
 
-type Pane = "main" | "achievements" | "runs" | "quotes" | "lookups" | "edit";
+type Pane = "main" | "achievements" | "runs" | "quotes" | "lookups";
 const mainLabel = (item: MediaItem): string => {
   if (isSeries(item)) return t().detail.episodes;
   return item.kind === "course" ? t().detail.lessons : t().detail.progress;
@@ -78,9 +79,14 @@ export function ItemSheet({ id }: { id: string }) {
   const item = useLibrary().items.find((i) => i.id === id);
   const [pane, setPane] = useState<Pane>("main");
   const [logging, setLogging] = useState(false);
+  /** Takes the place of the first page, so there is one thing to save at a time. */
+  const [editing, setEditing] = useState(false);
   const now = useToday();
   if (!item) return null;
+  /** What you think now: the latest time you wrote something. */
+  const notes = item.runs.findLast((run) => run.notes)?.notes;
   const log = (): void => {
+    setEditing(false);
     setPane("runs");
     setLogging(true);
   };
@@ -91,7 +97,6 @@ export function ItemSheet({ id }: { id: string }) {
     { value: "runs", label: runsLabel(item) },
     ...(mediumOf(item) === "read" ? [{ value: "quotes" as const, label: t().quotes.tab }] : []),
     ...(item.highlights.some((h) => h.kind === "lookup") ? [{ value: "lookups" as const, label: t().quotes.lookups }] : []),
-    { value: "edit", label: t().detail.details },
   ];
   return (
     <Sheet
@@ -105,7 +110,7 @@ export function ItemSheet({ id }: { id: string }) {
             <p className={css.kicker}>{joined(t().kinds[item.kind], item.platform && platformName(item.platform), formatNames(item), item.provider)}</p>
             <h2>{item.title}</h2>
             {item.subtitle && <p>{item.subtitle}</p>}
-            <p className={css.credit}>{joined(item.creator, item.year, isComing(item, now) && comesOut(item.releaseDate!, now))}</p>
+            <p className={css.credit}>{joined(item.creator, item.country && countryName(item.country), item.year, isComing(item, now) && comesOut(item.releaseDate!, now))}</p>
             <button type="button" className={css.favorite} aria-pressed={item.favorite} onClick={() => editItem(item.id, toggleFavorite)}>
               <span aria-hidden="true">{item.favorite ? "★" : "☆"}</span> {t().common.favorite}
             </button>
@@ -116,24 +121,25 @@ export function ItemSheet({ id }: { id: string }) {
             )}
             <PlanLine item={item} />
           </div>
+          {notes && (
+            <StickyNote className={css.thoughts}>{notes}</StickyNote>
+          )}
         </div>
       }
     >
       <div className={css.status}>
         <StatusButtons item={item} onLog={log} />
       </div>
-      <Tabs label={t().detail.about} options={panes} value={shown} onChange={setPane} />
-      {shown === "main" && <MainPane item={item} />}
+      <Tabs label={t().detail.about} options={panes} value={shown} onChange={(next) => {
+        setPane(next);
+        setEditing(false);
+      }} />
+      {shown === "main" && !editing && <MainPane item={item} />}
       {shown === "achievements" && <Achievements item={item} />}
-      {shown === "runs" && <Runs item={item} logging={logging} onLogged={() => setLogging(false)} />}
+      {shown === "runs" && !editing && <Runs item={item} logging={logging} onLogged={() => setLogging(false)} />}
       {shown === "quotes" && <BookQuotes key="quotes" item={item} kind="quote" />}
       {shown === "lookups" && <BookQuotes key="lookups" item={item} kind="lookup" />}
-      {shown === "edit" && <Details item={item} onDone={() => setPane("main")} />}
-      {item.source === "rawg" && (
-        <a className={css.credit} href={`https://rawg.io/games/${item.externalId}`} target="_blank" rel="noreferrer">
-          {t().about.gameData}
-        </a>
-      )}
+      {shown === panes[0]!.value && <TitleFoot item={item} editing={editing} onEdit={setEditing} />}
     </Sheet>
   );
 }

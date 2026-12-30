@@ -194,7 +194,7 @@ test("a Kindle book asks for a percentage and an audiobook for a time", async ({
   const kindle = row(page, "Klara and the Sun");
   await kindle.getByRole("heading").getByRole("button").click();
   const sheet = page.getByRole("dialog");
-  await sheet.getByRole("button", { name: "Details" }).click();
+  await sheet.getByRole("button", { name: "Edit", exact: true }).click();
   await choose(page, "Format", "Ebook");
   await sheet.getByRole("button", { name: "Save" }).click();
   await sheet.getByRole("button", { name: "Read it again" }).click();

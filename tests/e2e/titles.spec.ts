@@ -79,6 +79,28 @@ test("a game: hours, own goals and the 100% they add up to", async ({ page }) =>
   await expect(row(page, title)).toContainText("100%");
 });
 
+test("a game finished on a console asks for its hours, and stays in one place", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "play", "backlog");
+  await row(page, "Astro Bot").getByRole("button", { name: "Start playing" }).click();
+  await goTo(page, "play", "playing");
+  await row(page, "Astro Bot").getByRole("heading").getByRole("button").click();
+  const sheet = page.getByRole("dialog");
+  // Zero hours say nothing.
+  await expect(sheet.getByText("0h", { exact: true })).toHaveCount(0);
+  await sheet.getByRole("button", { name: "I finished it" }).click();
+  await sheet.getByLabel("Hours in total").fill("14");
+  await sheet.getByRole("button", { name: "Save", exact: true }).click();
+  await goTo(page, "play", "finished");
+  await expect(row(page, "Astro Bot")).toContainText("14h");
+  await row(page, "Astro Bot").getByRole("heading").getByRole("button").click();
+  await sheet.getByRole("button", { name: "100%", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(row(page, "Astro Bot")).toHaveCount(0);
+  await goTo(page, "play", "complete");
+  await expect(row(page, "Astro Bot")).toBeVisible();
+});
+
 test("100% has only the games you add, playing or finished", async ({ page }) => {
   await openSample(page);
   await goTo(page, "play", "complete");
@@ -107,13 +129,12 @@ test("say which copy you own, and remove it only after saying yes", async ({ pag
   await goTo(page, "read", "reading");
   await row(page, "Piranesi").getByRole("heading").getByRole("button").click();
   const sheet = page.getByRole("dialog");
-  await sheet.getByRole("button", { name: "Details" }).click();
+  await sheet.getByRole("button", { name: "Edit", exact: true }).click();
   // The title, the author and the year come from the search, so they are not questions.
   for (const known of ["Title", "By", "Year"]) await expect(sheet.getByLabel(known, { exact: true })).toHaveCount(0);
   await choose(page, "Format", "Ebook");
   await sheet.getByRole("button", { name: "Save", exact: true }).click();
   await expect(sheet.getByText(/Ebook/)).toBeVisible();
-  await sheet.getByRole("button", { name: "Details" }).click();
   await sheet.getByRole("button", { name: "Remove from shelf" }).click();
   await sheet.getByRole("button", { name: "Cancel" }).click();
   await expect(row(page, "Piranesi")).toHaveCount(1);
@@ -244,7 +265,7 @@ test("manga is paper or digital, and can be filtered by it", async ({ page }) =>
   // The number is in the list only.
   await expect(page.getByRole("combobox", { name: "Format" })).toHaveText("Digital");
   await page.getByRole("article").first().getByRole("heading").getByRole("button").click();
-  await page.getByRole("dialog").getByRole("button", { name: "Details" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Edit", exact: true }).click();
   await expect(page.getByRole("dialog").getByRole("combobox", { name: "Format" })).toHaveText("Digital");
 });
 
@@ -291,7 +312,7 @@ test("a book asks only for the page, and for its length only when the page goes 
   await sheet.getByLabel("Total pages").fill("672");
   await sheet.getByRole("button", { name: "Save" }).click();
   await expect(sheet).toContainText("640/672 p");
-  await sheet.getByRole("button", { name: "Details" }).click();
+  await sheet.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(sheet.getByLabel("Total pages")).toHaveCount(0);
 });
 

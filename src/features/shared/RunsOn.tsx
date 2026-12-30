@@ -6,7 +6,6 @@ import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { Icon } from "@/ui/Icon";
 import { Sheet } from "@/ui/Sheet";
-import { joined } from "./describe";
 import css from "./RunsOn.module.css";
 
 /** Where a Steam game runs besides a PC. The Deck's pill opens to what to change, and who says so. */
@@ -28,18 +27,29 @@ export function RunsOn({ item }: { item: MediaItem }) {
       </div>
       {open && (
         <Sheet title={t().play.deck[verdict!]} onClose={() => setOpen(false)}>
-          {notes.length > 0 ? (
-            <ul className={css.notes}>
-              {notes.map((note) => (
-                <li key={note}>{t().play.deckNotes[note]}</li>
-              ))}
-            </ul>
-          ) : (
-            <p>{t().play.deckWhy[verdict!]}</p>
+          <ul className={css.notes} data-verdict={verdict}>
+            {(notes.length ? notes.map((note) => t().play.deckNotes[note]) : [t().play.deckWhy[verdict!]]).map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+          {(valve || players) && (
+            <dl className={css.says}>
+              {valve && (
+                <div>
+                  <dt>Valve</dt>
+                  <dd>{t().detail.valve[valve]}</dd>
+                </div>
+              )}
+              {players && (
+                <div>
+                  <dt>{t().detail.playersSay}</dt>
+                  <dd>{t().detail.players[players]}</dd>
+                </div>
+              )}
+            </dl>
           )}
-          <p className={css.source}>{joined(valve && t().detail.valveSays(t().detail.valve[valve]), players && t().detail.playersSay(t().detail.players[players]))}</p>
           {app && (
-            <a href={`https://www.protondb.com/app/${app}`} target="_blank" rel="noreferrer">
+            <a className={css.tips} href={`https://www.protondb.com/app/${app}`} target="_blank" rel="noreferrer">
               {t().play.deckTips}
             </a>
           )}

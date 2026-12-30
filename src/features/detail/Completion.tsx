@@ -90,11 +90,14 @@ function HundredList({ item }: { item: MediaItem }) {
 
 function PlayTime({ item }: { item: MediaItem }) {
   const split = hoursByPlatform(item);
+  const mins = totalMins(item);
+  const canLog = item.status === "active" || item.status === "finished";
+  if (!mins && !canLog) return null;
   return (
     <div className={css.row}>
-      <Stamp>{hours(totalMins(item))}</Stamp>
+      {mins > 0 && <Stamp>{hours(mins)}</Stamp>}
       {split && <span>{split}</span>}
-      {(item.status === "active" || item.status === "finished") && <HoursButton item={item} />}
+      {canLog && <HoursButton item={item} />}
     </div>
   );
 }

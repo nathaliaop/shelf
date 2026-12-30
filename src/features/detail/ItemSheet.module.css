@@ -185,10 +185,29 @@
 .done[open] summary::after {
   rotate: 180deg;
 }
-.leave {
+.foot {
+  display: grid;
+  gap: 14px;
   margin-top: 10px;
-  padding-top: 18px;
+  padding-top: 12px;
   border-top: 2px dashed var(--tab);
+}
+.quiet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+.quiet > button,
+.quiet > a {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  color: var(--ink-soft);
+  font: 400 17px/40px var(--text);
+}
+.quiet > a {
+  margin-left: auto;
 }
 .module {
   display: flex;
@@ -207,6 +226,11 @@
   min-width: 0;
 }
 /* The left page of the open book: a big photo with the words under it. */
+/* Only a wide page has room for it beside the title. */
+.head > .thoughts {
+  display: none;
+  white-space: pre-line;
+}
 @media (min-width: 860px) {
   .head {
     --photo-w: 190px;
@@ -216,5 +240,8 @@
   .head > div {
     flex: none;
     width: 100%;
+  }
+  .head > .thoughts {
+    display: block;
   }
 }

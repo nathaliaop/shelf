@@ -188,11 +188,12 @@ const NoGames = ({ title, children }: { title: string; children: ReactNode }) =>
 
 const TABS = { playing: Playing, complete: Goals, backlog: Backlog, finished: Finished } as const;
 
+/** A finished game is in one place: under Finished, or on the 100% page while you are still after the rest. */
 export const BELONGS: Record<keyof typeof TABS, (g: MediaItem) => boolean> = {
   playing: (g) => g.status === "active",
   complete: (g) => aimsFor100(g) && !isComplete100(g) && (g.status === "active" || g.status === "finished"),
   backlog: (g) => g.status === "queued" || g.status === "dropped",
-  finished: (g) => g.status === "finished" || isComplete100(g),
+  finished: (g) => isComplete100(g) || (g.status === "finished" && !aimsFor100(g)),
 };
 
 export const SyncSteam = () =>
