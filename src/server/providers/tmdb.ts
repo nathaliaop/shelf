@@ -31,8 +31,11 @@ const titleSchema = z.object({
   first_air_date: z.string().nullish(),
   poster_path: z.string().nullish(),
   genre_ids: z.array(z.number()).optional(),
+  vote_count: z.number().nullish(),
   genres: z.array(z.object({ id: z.number() })).optional(),
 });
+/** Rated by this many people. */
+const WELL_KNOWN = 100;
 const searchSchema = z.object({ results: z.array(titleSchema) });
 
 function toHit(r: z.infer<typeof titleSchema>, kind: "tv" | "movie" | "anime_tv" | "anime_movie"): SearchHit[] {
@@ -49,6 +52,7 @@ function toHit(r: z.infer<typeof titleSchema>, kind: "tv" | "movie" | "anime_tv"
       creator: "",
       year: yearFrom(r.release_date ?? r.first_air_date),
       coverUrl: poster(r.poster_path),
+      wellKnown: (r.vote_count ?? 0) >= WELL_KNOWN,
     },
   ];
 }

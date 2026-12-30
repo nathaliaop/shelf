@@ -15,12 +15,15 @@ const schema = z.object({
       cover_i: z.number().optional(),
       number_of_pages_median: z.number().optional(),
       subject: z.array(z.string()).optional(),
+      readinglog_count: z.number().optional(),
       /** The one edition that fits the words and the language best. */
       editions: z.object({ docs: z.array(z.object({ title: z.string().optional(), cover_i: z.number().optional() })) }).optional(),
     }),
   ),
 });
 
+/** On the lists of this many readers. */
+const WELL_KNOWN = 100;
 const coverUrl = (id: number): string => `https://covers.openlibrary.org/b/id/${id}-L.jpg`;
 
 /** A first guess at the shelf; the Add form lets you change it. */
@@ -35,7 +38,7 @@ function guessKind(subjects: string[]): SearchHit["kind"] {
 /** Named and covered as in your language, when it came out in it: "O Nome do Vento", with the other name kept underneath. */
 export async function searchOpenLibrary(query: string, lang: "en" | "pt"): Promise<SearchHit[]> {
   const url = new URL("https://openlibrary.org/search.json");
-  url.search = new URLSearchParams({ q: query, limit: "12", lang, fields: "key,title,author_name,first_publish_year,cover_i,number_of_pages_median,subject,editions,editions.title,editions.cover_i" }).toString();
+  url.search = new URLSearchParams({ q: query, limit: "12", lang, fields: "key,title,author_name,first_publish_year,cover_i,number_of_pages_median,subject,readinglog_count,editions,editions.title,editions.cover_i" }).toString();
   const { docs } = await getJson("Open Library", url, schema);
   return docs.map((d) => {
     const edition = d.editions?.docs[0];
@@ -50,6 +53,7 @@ export async function searchOpenLibrary(query: string, lang: "en" | "pt"): Promi
       creator: d.author_name?.slice(0, 2).join(" & ") ?? "",
       year: d.first_publish_year ?? null,
       coverUrl: cover ? coverUrl(cover) : null,
+      wellKnown: (d.readinglog_count ?? 0) >= WELL_KNOWN,
       totalUnits: d.number_of_pages_median ? Math.round(d.number_of_pages_median) : null,
     };
   });

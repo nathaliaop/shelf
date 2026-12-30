@@ -92,6 +92,7 @@ export function UpNext() {
   const later = useItems(forLater).sort(byWarmth);
   const coming = useItems(isMovie).filter((i) => isComing(i, now)).sort((a, b) => a.releaseDate!.localeCompare(b.releaseDate!));
   const courses = useItems(isCourse);
+  const none = !useItems(isSeries).length;
   const [view, setView] = useFilter("watch-next", ["shows", "courses"]);
   const [status, setStatus] = useFilter("courses", COURSE_FILTERS);
   const inStatus = (value: string): MediaItem[] => courses.filter((c) => value === "all" || c.status === value);
@@ -123,8 +124,8 @@ export function UpNext() {
         queue.length ? (
           <FewRows items={queue}>{(item, i) => <SeriesRow key={item.id} item={item} index={i} canPin={canPin(queue, item)} />}</FewRows>
         ) : (
-          <EmptyPage title={t().watch.nextEmptyTitle} action={<Button onClick={() => goSection("watch", "tv")}>{t().watch.seeShows}</Button>}>
-            {t().watch.nextEmpty}
+          <EmptyPage title={t().watch.nextEmptyTitle} action={none ? <Button onClick={() => openDialog({ type: "add", category: "tv" })}>{t().watch.addShow}</Button> : <Button onClick={() => goSection("watch", "tv")}>{t().watch.seeShows}</Button>}>
+            {none ? t().watch.nextNone : t().watch.nextEmpty}
           </EmptyPage>
         )
       ) : shown.length ? (

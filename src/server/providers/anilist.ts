@@ -26,6 +26,7 @@ const searchSchema = z.object({
           duration: z.number().nullish(),
           chapters: z.number().nullish(),
           volumes: z.number().nullish(),
+          popularity: z.number().nullish(),
           studios: z.object({ nodes: z.array(z.object({ name: z.string() })) }).nullish(),
           staff: z.object({ nodes: z.array(z.object({ name: z.object({ full: z.string().nullish() }) })) }).nullish(),
         }),
@@ -33,11 +34,13 @@ const searchSchema = z.object({
     }),
   }),
 });
+/** On the lists of this many people. */
+const WELL_KNOWN = 5000;
 const SEARCH = `query ($q: String, $type: MediaType, $formats: [MediaFormat]) {
   Page(perPage: 12) {
     media(search: $q, type: $type, format_not_in: $formats, isAdult: false) {
       id title { romaji english native } format startDate { year } coverImage { large }
-      duration chapters volumes studios(isMain: true) { nodes { name } } staff(perPage: 1) { nodes { name { full } } }
+      duration chapters volumes popularity studios(isMain: true) { nodes { name } } staff(perPage: 1) { nodes { name { full } } }
     }
   }
 }`;
@@ -59,6 +62,7 @@ export async function searchAnilist(query: string, type: "ANIME" | "MANGA"): Pro
         creator: (type === "MANGA" ? m.staff?.nodes[0]?.name.full : m.studios?.nodes[0]?.name) ?? "",
         year: m.startDate?.year ?? null,
         coverUrl: m.coverImage?.large ?? null,
+        wellKnown: (m.popularity ?? 0) >= WELL_KNOWN,
         totalUnits: type === "MANGA" ? (m.chapters ?? null) : null,
         totalVolumes: type === "MANGA" ? (m.volumes ?? null) : null,
         minsPerUnit: type === "ANIME" ? (m.duration ?? null) : null,

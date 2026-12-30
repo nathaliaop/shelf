@@ -5,6 +5,10 @@ const spaced = (text: string): string => ` ${plain(text).replace(/[^\p{L}\p{N}]+
 /** Whether a title has what was typed, from the start of one of its words: "met" is in "How I Met Your Mother", "eth" is not in "Something". */
 export const hasWords = (title: string, typed: string): boolean => spaced(title).includes(spaced(typed));
 
+const FEW = 4;
+/** As above, but a few letters only find the names that begin with them: "me" is somebody typing "Metaphor", not looking for "How I Met Your Mother". */
+export const isTyping = (names: string[], typed: string): boolean => names.some((name) => (typed.length < FEW ? spaced(name).startsWith(spaced(typed)) : hasWords(name, typed)));
+
 /** A title down to its letters and digits, to tell if two sources mean the same thing. */
 export const normalizeTitle = (title: string): string =>
   title

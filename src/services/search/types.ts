@@ -17,7 +17,7 @@ export const searchHitSchema = z.object({
   minsPerUnit: z.number().int().nonnegative().nullish(),
   provider: z.string().optional(),
   country: countryCode.nullish(),
-  /** A game many people have, and not something small with a borrowed name. */
+  /** A title many people have, and not something small with the same name. */
   wellKnown: z.boolean().optional(),
 });
 export type SearchHit = z.infer<typeof searchHitSchema>;

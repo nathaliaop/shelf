@@ -5,7 +5,7 @@ import { anotherEdition, makeItem } from "@/domain/factory";
 import { CATEGORIES, categoryOf, isSeries, mediumOf } from "@/domain/kinds";
 import { doneBefore, startRun } from "@/domain/mutations";
 import { makePlanItem } from "@/domain/plan";
-import { hasWords } from "@/domain/text";
+import { isTyping } from "@/domain/text";
 import type { Category, IsoDate, MediaItem, Quarter } from "@/domain/types";
 import { t } from "@/i18n";
 import { errorText } from "@/i18n/errors";
@@ -122,7 +122,7 @@ export function AddSheet({ initial, plan, like }: { initial: Category; plan?: { 
     addPlan(makePlanItem(item.id, plan.year, plan.quarter));
     closeDialog();
   };
-  const mine = plan || text.length > 1 ? library.items.filter((i) => fits(i) && !(plan && i.status === "finished") && hasWords(`${i.title} ${i.subtitle}`, text)).slice(0, 6) : [];
+  const mine = plan || text.length > 1 ? library.items.filter((i) => fits(i) && !(plan && i.status === "finished") && isTyping([i.title, i.subtitle], text)).slice(0, 6) : [];
   const [all, showAll] = useState("");
   const { best, rest } = shortlist((search?.hits ?? []).filter(fits), text, search?.done);
   const isNew = (hit: MediaItem): boolean => !mine.some((i) => isSameTitle(i, hit));

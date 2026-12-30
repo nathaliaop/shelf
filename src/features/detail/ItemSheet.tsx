@@ -10,7 +10,7 @@ import { comesOut, countryName, platformName } from "@/i18n/format";
 import { BookQuotes } from "@/features/quotes/BookQuotes";
 import { formatNames, joined } from "@/features/shared/describe";
 import { editReading } from "@/features/shared/editReading";
-import { useLibrary, useToday } from "@/features/shared/hooks";
+import { useLibrary, useToday, useWide } from "@/features/shared/hooks";
 import { editItem, setGoal100 } from "@/store/shelfStore";
 import { closeDialog } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
@@ -82,6 +82,7 @@ export function ItemSheet({ id }: { id: string }) {
   /** Takes the place of the first page, so there is one thing to save at a time. */
   const [editing, setEditing] = useState(false);
   const now = useToday();
+  const wide = useWide();
   if (!item) return null;
   /** What you think now: the latest time you wrote something. */
   const notes = item.runs.findLast((run) => run.notes)?.notes;
@@ -90,6 +91,12 @@ export function ItemSheet({ id }: { id: string }) {
     setPane("runs");
     setLogging(true);
   };
+  /** With the title on a desk's left page, or between it and the tabs on a phone. */
+  const status = (
+    <div className={css.status}>
+      <StatusButtons item={item} onLog={log} />
+    </div>
+  );
   const shown: Pane = isMovie(item) && pane === "main" ? "runs" : pane;
   const panes: { value: Pane; label: string }[] = [
     ...(isMovie(item) ? [] : [{ value: "main" as const, label: mainLabel(item) }]),
@@ -123,15 +130,14 @@ export function ItemSheet({ id }: { id: string }) {
             <PlanLine item={item} />
             </div>
           </div>
+          {wide && status}
           {notes && (
             <StickyNote className={css.thoughts}>{notes}</StickyNote>
           )}
         </div>
       }
     >
-      <div className={css.status}>
-        <StatusButtons item={item} onLog={log} />
-      </div>
+      {!wide && status}
       <Tabs label={t().detail.about} options={panes} value={shown} onChange={(next) => {
         setPane(next);
         setEditing(false);

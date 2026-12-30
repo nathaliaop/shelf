@@ -250,4 +250,11 @@
   .head > .thoughts {
     display: block;
   }
+  .head > .status {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .head > .status:empty {
+    display: none;
+  }
 }

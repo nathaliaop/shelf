@@ -30,11 +30,11 @@ export function distance(hit: SearchHit, query: string): number {
   return [...all, ...shortNames(hit)].includes(q) ? 0 : all.some((n) => n.startsWith(q)) ? 1 : all.some((n) => n.includes(q)) ? 2 : 3;
 }
 
-/** Closest titles first. Among those, the first of each place and then the second, beginning with the kind you were looking at: ten shows of one name never hide the game. */
+/** Closest titles first. Among those, the ones everybody knows, then the first of each place and then the second, beginning with the kind you were looking at: ten shows of one name never hide the game. */
 export function rank(lists: SearchHit[][], query: string, first: Category): SearchHit[] {
   return lists
     .flatMap((list) => list.map((hit, at) => ({ hit, at, far: distance(hit, query), other: categoryOf(hit) === first ? 0 : 1 })))
-    .sort((a, b) => a.far - b.far || a.at - b.at || a.other - b.other)
+    .sort((a, b) => a.far - b.far || Number(b.hit.wellKnown ?? false) - Number(a.hit.wellKnown ?? false) || a.at - b.at || a.other - b.other)
     .map((x) => x.hit);
 }
 

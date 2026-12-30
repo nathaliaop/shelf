@@ -121,7 +121,7 @@ export function Read() {
         </>
       )}
       {!sorted.length && (
-        <EmptyPage title={t().read.emptyTitle} action={<Button onClick={() => openDialog({ type: "add", category: manga ? "manga" : "books" })}>{t().common.addTitle}</Button>}>
+        <EmptyPage title={t().read.emptyTitle} action={<Button onClick={() => openDialog({ type: "add", category: manga ? "manga" : "books" })}>{manga ? t().read.addManga : t().read.addBook}</Button>}>
           {items.length ? t().common.noMatch : manga ? t().read.emptyManga : t().read.emptyBooks}
         </EmptyPage>
       )}

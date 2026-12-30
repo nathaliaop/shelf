@@ -146,6 +146,8 @@ describe("one search over every catalogue", () => {
     expect(rank([shows, games], "metaphor", "tv").map((h) => h.title)).toEqual(["Metaphor", "Metaphor: ReFantazio", "Metaphor Lane"]);
     const namesakes = [2001, 2002, 2003].map((year) => hit({ kind: "tv", title: "Metaphor", year }));
     expect(rank([namesakes, games], "metaphor", "tv").map((h) => h.kind)).toEqual(["tv", "game", "tv", "tv"]);
+    // The one everybody means comes before its namesakes, wherever you search from.
+    expect(rank([namesakes, [hit({ kind: "movie", title: "Metaphor" })], games.map((g) => ({ ...g, wellKnown: true }))], "metaphor", "tv").map((h) => h.kind)).toEqual(["game", "tv", "movie", "tv", "tv"]);
   });
   it("puts a game before the show TMDB made of it, but not before a show some small game is named after", () => {
     const show = hit({ kind: "tv", title: "Metaphor: ReFantazio", year: 2024 });

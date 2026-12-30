@@ -24,9 +24,14 @@ function EditForm({ item, onDone }: { item: MediaItem; onDone: () => void }) {
       }}
     >
       <YourFields item={{ ...item, ...patch }} onChange={(more) => setPatch({ ...patch, ...more })} />
-      <Button className={css.row} type="submit">
-        {t().common.save}
-      </Button>
+      <div className={css.row}>
+        <Button type="submit">{t().common.save}</Button>
+        {(isBook(item) || isManga(item)) && (
+          <Button tone="plain" icon="plus" onClick={() => openDialog({ type: "add", category: categoryOf(item), like: item.id })}>
+            {t().detail.anotherEdition}
+          </Button>
+        )}
+      </div>
     </form>
   );
 }
@@ -40,11 +45,6 @@ export function TitleFoot({ item, editing, onEdit }: { item: MediaItem; editing:
         {hasOwnDetails(item) && !editing && (
           <Button tone="plain" icon="edit" onClick={() => onEdit(true)}>
             {t().common.edit}
-          </Button>
-        )}
-        {(isBook(item) || isManga(item)) && !editing && (
-          <Button tone="plain" icon="plus" onClick={() => openDialog({ type: "add", category: categoryOf(item), like: item.id })}>
-            {t().detail.anotherEdition}
           </Button>
         )}
         <ConfirmButton
