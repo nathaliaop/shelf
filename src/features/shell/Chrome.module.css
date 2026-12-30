@@ -1,0 +1,121 @@
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: calc(12px + env(safe-area-inset-top)) 10px 6px 20px;
+}
+.home {
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.alert {
+  color: var(--stamp);
+}
+.main {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 6px 16px calc(110px + env(safe-area-inset-bottom));
+}
+.nav {
+  display: flex;
+  gap: 6px;
+}
+.nav button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid transparent;
+  border-radius: 20px 14px 22px 13px;
+  background: transparent;
+  color: var(--ink);
+  font: 400 20px/1 var(--hand);
+}
+.nav button[aria-current] {
+  background: var(--sticky);
+  border-color: var(--card-ink);
+  color: var(--card-ink);
+}
+@media (max-width: 719px) {
+  .nav {
+    position: fixed;
+    z-index: 5;
+    inset: auto 0 0;
+    padding: 7px 10px calc(8px + env(safe-area-inset-bottom));
+    border-top: 2px dashed var(--ink);
+    background: var(--bar);
+  }
+  .nav button {
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-height: 54px;
+    padding: 4px 0;
+    font-size: 18px;
+  }
+}
+@media (min-width: 720px) {
+  .header {
+    padding: calc(20px + env(safe-area-inset-top)) 16px 14px 22px;
+  }
+  .nav {
+    margin-left: 34px;
+  }
+  .main {
+    padding-inline: 24px;
+  }
+}
+@media (max-width: 479px) {
+  .header {
+    padding-inline: 14px 6px;
+    gap: 4px;
+  }
+  .tools {
+    gap: 0;
+  }
+  .tools > :first-child {
+    padding-inline: 11px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 359px) {
+  .home {
+    zoom: 0.78;
+  }
+  .tools > :first-child {
+    padding-inline: 8px;
+    font-size: 17px;
+  }
+}
+.title {
+  padding-top: 8px;
+  font-size: 32px;
+}
+.tools button[aria-current] {
+  background: var(--sticky);
+  color: var(--card-ink);
+}
+.back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: -8px;
+}
+.back h1 {
+  font-size: 32px;
+}

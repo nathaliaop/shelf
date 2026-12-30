@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+import { sampleLibrary } from "@/data/sample";
+import { finishedIn, knownYears, matches } from "@/domain/archive";
+import { origins } from "@/domain/origins";
+import { emptyLibrary, makeItem, makeRun } from "@/domain/factory";
+import { comingQuarters, makePlanItem, planEntries, quarterOrder, rollOver } from "@/domain/plan";
+import { librarySchema } from "@/domain/schema";
+import { yearStats } from "@/domain/stats";
+import { runMonths, sumMins } from "@/domain/time";
+import type { MediaItem } from "@/domain/types";
+
+const NOW = "2026-12-20";
+const sample = sampleLibrary(NOW);
+
+describe("time", () => {
+  it("spreads minutes over the days of a run, across years", () => {
+    const run = makeRun({ startedAt: "2025-12-22", finishedAt: "2026-01-10", timeMins: 200 });
+    const item = makeItem({ kind: "book_fiction", title: "x", runs: [run] });
+    expect(runMonths(item, run, 2025, NOW)[11]).toBeCloseTo(100);
+    expect(runMonths(item, run, 2026, NOW)[0]).toBeCloseTo(100);
+  });
+  it("puts episodes on the day they were watched", () => {
+    const run = makeRun({ startedAt: "2026-01-01", timeMins: 50, watched: [{ episodeId: "s1e1", at: "2026-05-05" }] });
+    const item = makeItem({ kind: "tv", title: "x", episodes: [{ id: "s1e1", season: 1, number: 1, title: "", mins: 50, airDate: null }], runs: [run] });
+    expect(runMonths(item, run, 2026, NOW)[4]).toBe(50);
+  });
+});
+
+describe("stats on the sample shelf", () => {
+  const stats = yearStats(sample, 2026, NOW);
+  it("is a valid library", () => {
+    expect(librarySchema.safeParse(sample).success).toBe(true);
+  });
+  it("matches the planned numbers", () => {
+    expect(stats.books.finished).toBe(6);
+    expect(stats.movies.watches).toBe(7);
+    expect(stats.movies.theater).toBe(4);
+    expect(stats.games.perfect).toHaveLength(3);
+    // Hades II is on the Deck and a computer, Stardew Valley on Steam and the Switch: two platforms each, counted once.
+    expect(stats.games.platforms.reduce((s, p) => s + p.games, 0)).toBe(stats.games.played + 2);
+    expect(stats.games.platforms.reduce((s, p) => s + p.mins, 0)).toBe(stats.games.mins);
+    expect(stats.games.finished).toBe(5);
+  });
+  it("adds up, and leaves courses out of the total", () => {
+    expect(stats.groups.reduce((s, g) => s + g.mins, 0)).toBeCloseTo(stats.totalMins);
+    expect(sumMins(stats.months.all)).toBeCloseTo(stats.totalMins);
+    expect(stats.courses.mins).toBeGreaterThan(0);
+  });
+  it("opens an archive with as many titles as the number said", () => {
+    const seen = finishedIn(sample, 2026).filter(matches({ category: "all", favorites: false, location: "theater" }));
+    expect(seen).toHaveLength(stats.movies.theater);
+  });
+});
+
+describe("where titles come from", () => {
+  const finished = finishedIn(sample, 2026);
+  it("splits each shelf between home, the US and elsewhere", () => {
+    const { rows, countries } = origins(finished, "BR");
+    expect(rows.map((r) => r.shelf)).toEqual(["books", "movies", "shows", "games"]);
+    expect(rows[1]?.origins.map((o) => o.origin)).toEqual(["home", "us", "japan"]);
+    for (const row of rows) {
+      const total = row.origins.reduce((s, o) => s + o.count, row.unknown);
+      expect(total).toBe(finished.filter((e) => row.kinds.includes(e.item.kind)).length);
+      for (const o of row.origins) expect(finished.filter(matches({ category: "all", favorites: false, kinds: row.kinds, countries: o.countries }))).toHaveLength(o.count);
+    }
+    expect(countries.find((c) => c.country === "BR")?.count).toBe(1);
+  });
+  it("has no separate US part for an American diary, and says what it cannot place", () => {
+    expect(origins(finished, "US").rows.flatMap((r) => r.origins.map((o) => o.origin))).not.toContain("us");
+    const lost = makeItem({ kind: "tv", title: "x", runs: [makeRun({ finishedAt: "2026-01-01" })] });
+    const known = { ...lost, id: "y", country: "FR" };
+    const library = { ...emptyLibrary(), items: [lost, known] };
+    expect(origins(finishedIn(library, 2026), "BR").rows[0]).toMatchObject({ unknown: 1, origins: [{ origin: "world", count: 1 }] });
+  });
+});
+
+describe("plan", () => {
+  const item = makeItem({ kind: "book_fiction", title: "x" });
+  it("starts from the current quarter", () => {
+    expect(quarterOrder(2026, "2026-05-05")).toEqual(["Q2", "Q1", "Q3", "Q4"]);
+    expect(comingQuarters("2026-12-30").map((q) => `${q.quarter} ${q.year}`)).toEqual(["Q4 2026", "Q1 2027", "Q2 2027", "Q3 2027", "Q4 2027"]);
+  });
+  it("ticks itself when the title is finished that year only", () => {
+    const done = { ...item, runs: [makeRun({ finishedAt: "2025-02-02" })] };
+    const library = { ...emptyLibrary(), items: [done], plan: [makePlanItem(item.id, 2025, "Q1"), makePlanItem(item.id, 2026, "Q1")] };
+    expect(planEntries(library, 2025)[0]?.done).toBe(true);
+    expect(planEntries(library, 2026)[0]?.done).toBe(false);
+  });
+  it("ticks a game when it is finished, with or without 100%", () => {
+    const game = (patch: Partial<MediaItem>) => planEntries({ ...emptyLibrary(), items: [makeItem({ id: "g", kind: "game", title: "Tunic", ...patch })], plan: [makePlanItem("g", 2026, "Q1")] }, 2026)[0]?.done;
+    expect(game({ status: "active", runs: [makeRun({ startedAt: "2026-01-01" })] })).toBe(false);
+    expect(game({ status: "finished", runs: [makeRun({ finishedAt: "2026-02-02" })] })).toBe(true);
+    expect(game({ completedAt: "2026-02-02" })).toBe(true);
+    expect(game({ completedAt: "2025-02-02" })).toBe(false);
+  });
+  it("rolls titles over once, remembering where they came from", () => {
+    const old = makePlanItem(item.id, 2026, "Q2");
+    const library = { ...emptyLibrary(), items: [item], plan: [old] };
+    const rolled = rollOver(library, 2026, { [old.id]: "Q1" });
+    expect(rolled.plan).toHaveLength(1);
+    expect(rolled.plan[0]).toMatchObject({ year: 2027, quarter: "Q1", rolledFrom: 2026 });
+    expect(rollOver(library, 2026, { [old.id]: "drop" }).plan).toHaveLength(0);
+  });
+  it("lists years newest first, always with this one and the next", () => {
+    expect(knownYears(emptyLibrary(), NOW)).toEqual([2027, 2026]);
+  });
+});

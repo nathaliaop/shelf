@@ -1,0 +1,114 @@
+.polaroid {
+  position: relative;
+  flex: none;
+  display: block;
+  padding: 7px 7px 20px;
+  border: 0;
+  background: var(--card);
+  color: var(--card-ink);
+  box-shadow: 0 2px 7px var(--shadow);
+  text-align: center;
+  transition: transform 0.15s;
+}
+.polaroid:hover {
+  transform: translateY(-3px);
+}
+.polaroid:has(.caption) {
+  padding-bottom: 9px;
+}
+.photo {
+  position: relative;
+  display: block;
+  width: var(--photo-w, 100px);
+  height: var(--photo-h, 116px);
+}
+.caption {
+  display: block;
+  margin-top: 7px;
+  max-width: var(--photo-w, 100px);
+  font-size: 17px;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.caption strong {
+  display: block;
+  font: 400 21px/1.05 var(--hand);
+}
+.tape {
+  position: absolute;
+  z-index: 1;
+  top: -11px;
+  left: calc(50% - 33px);
+  width: 66px;
+  height: 21px;
+  background: repeating-linear-gradient(45deg, var(--tape) 0 6px, rgb(255 255 255 / 0.5) 6px 9px);
+  opacity: 0.9;
+}
+/* A round red pin, holding the photo in place of the tape. */
+.pin {
+  position: absolute;
+  z-index: 1;
+  top: -12px;
+  left: calc(50% - 12px);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff9d90 0 14%, #d8402f 45%, #a32a1e);
+  box-shadow: 2px 5px 4px var(--shadow);
+}
+.star,
+.badge {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  border: 3px solid #fff;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px var(--shadow);
+  font-size: 18px;
+  line-height: 1;
+}
+.star {
+  right: -9px;
+  bottom: -7px;
+  background: var(--sticky);
+}
+/* Up beside the tape, off the words. */
+.caption ~ .star {
+  top: -9px;
+  bottom: auto;
+}
+.badge {
+  left: -9px;
+  bottom: -7px;
+  padding: 0 5px;
+  background: var(--sage);
+  font-size: 16px;
+}
+.new {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 2px 8px 3px;
+  border-radius: 9px 7px 10px 6px;
+  background: var(--sticky);
+  font: 400 17px/1 var(--hand);
+  rotate: -5deg;
+}
+.formats {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  gap: 3px;
+}
+.formats > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px 7px 10px 6px;
+  background: var(--card);
+  color: var(--card-ink);
+}

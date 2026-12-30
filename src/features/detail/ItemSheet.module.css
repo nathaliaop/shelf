@@ -1,0 +1,208 @@
+.head {
+  --photo-w: 84px;
+  --photo-h: 104px;
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 8px 0 0 4px;
+}
+.head > div {
+  flex: 1;
+  min-width: 0;
+}
+.head h2 {
+  padding-top: 0;
+}
+.kicker,
+.credit {
+  color: var(--ink-soft);
+  font-size: 17px;
+}
+.favorite {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 400 19px/1 var(--hand);
+}
+.favorite span {
+  font-size: 24px;
+}
+.favorite[aria-pressed="true"] span {
+  color: #f2b84b;
+  -webkit-text-stroke: 1px var(--ink);
+}
+.favorite:disabled {
+  color: inherit;
+  opacity: 1;
+}
+.favorite[aria-pressed="true"] path {
+  fill: #f2b84b;
+}
+/* Always one row: on a very narrow phone the buttons give way, not the line. */
+.status {
+  display: flex;
+  gap: 10px;
+}
+.status:empty {
+  display: none;
+}
+@media (max-width: 359px) {
+  .status button {
+    padding-inline: 10px;
+  }
+}
+.stack {
+  display: grid;
+  gap: 14px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.form {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 2px dashed var(--ink);
+  border-radius: 14px 11px 15px 10px;
+}
+.form h3 {
+  font-size: 22px;
+}
+.inline {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.inline > :first-child {
+  flex: 1;
+}
+.goal {
+  display: flex;
+  align-items: center;
+  border-bottom: 2px dashed var(--tab);
+}
+.goal > :first-child {
+  flex: 1;
+}
+.goal small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 17px;
+  line-height: 1.1;
+}
+.when {
+  flex: none;
+  font-size: 17px;
+  color: var(--ink-soft);
+}
+.log {
+  margin-top: 8px;
+  padding: 16px 14px 6px;
+}
+.log li + li {
+  border-top: 2px dashed var(--tab);
+}
+.log form {
+  margin: 10px 0;
+}
+.run {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50% 46% 52% 48%;
+  background: var(--sage);
+  font: 400 21px/1 var(--hand);
+  rotate: -5deg;
+}
+/* Still going. */
+.number[data-open] {
+  background: var(--sticky);
+}
+.entry {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  line-height: 1.15;
+}
+.entry strong {
+  font: 400 21px/1.1 var(--hand);
+}
+.entry span:not(:first-child),
+.entry em {
+  color: var(--ink-soft);
+}
+.entry em {
+  font-style: normal;
+}
+.run svg {
+  flex: none;
+  color: var(--ink-soft);
+}
+.icon {
+  width: 34px;
+  height: 34px;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.soft {
+  color: var(--ink-soft);
+  font-size: 17px;
+  line-height: 1.15;
+}
+.done summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font: 400 19px/1 var(--hand);
+  cursor: pointer;
+}
+.done summary::after {
+  content: "▾";
+  margin-left: 8px;
+}
+.done[open] summary::after {
+  rotate: 180deg;
+}
+.leave {
+  margin-top: 10px;
+  padding-top: 18px;
+  border-top: 2px dashed var(--tab);
+}
+.module {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 14px;
+}
+.newLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 10px;
+}
+.newLine > :first-child {
+  flex: 1;
+  min-width: 0;
+}

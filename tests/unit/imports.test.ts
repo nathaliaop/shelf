@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import { emptyLibrary, makeItem, makeRun } from "@/domain/factory";
+import { isOn, playedOn, playTimes, totalMins } from "@/domain/progress";
+import { yearStats } from "@/domain/stats";
+import { finishedBack, finishRun, stillPlaying } from "@/domain/mutations";
+import { applyNxMatch, matchNxTitles, parseNxLog } from "@/services/imports/nx";
+import { applySteam, matchSteam, steamItem } from "@/services/imports/steam";
+
+const file = JSON.stringify({
+  exportVersion: "1.0",
+  users: [
+    {
+      id: "u1",
+      name: "me",
+      titles: [
+        { id: "0100", name: "The Legend of Zelda™: Echoes of Wisdom", events: [], summary: { playtime: 7200, firstPlayed: 1_760_000_000, lastPlayed: 1_770_000_000, launches: 4 } },
+        { id: "0200", name: "Tetris 99", summary: { playtime: 600 } },
+        { broken: true },
+      ],
+    },
+  ],
+});
+const zelda = makeItem({ kind: "game", title: "Zelda: Echoes of Wisdom", platform: "Switch 1", status: "active", runs: [makeRun({ timeMins: 90 })] });
+const library = { ...emptyLibrary(), items: [zelda] };
+
+describe("NX Activity Log", () => {
+  it("matches titles despite trademarks and long names", () => {
+    const [match, other] = matchNxTitles(parseNxLog(file), library);
+    expect(match?.item?.id).toBe(zelda.id);
+    expect(match?.addedMins).toBe(30);
+    expect(other?.item).toBeNull();
+  });
+  it("tops up to the console's total, and does nothing the second time", () => {
+    const [match] = matchNxTitles(parseNxLog(file), library);
+    const updated = applyNxMatch(match!, "2026-06-06");
+    expect(totalMins(updated)).toBe(120);
+    expect(matchNxTitles(parseNxLog(file), { ...library, items: [updated] })[0]?.addedMins).toBe(0);
+  });
+  it("keeps old games out of Playing and out of this year's hours", () => {
+    const old = { id: "1", name: "Old", mins: 600, firstPlayed: "2018-03-01", lastPlayed: "2018-04-01" };
+    const bring = (lastPlayed: string) => applyNxMatch({ title: { ...old, lastPlayed }, item: null, addedMins: 600 }, "2026-06-06");
+    expect([bring("2018-04-01").status, bring("2026-05-01").status]).toEqual(["finished", "active"]);
+    expect([bring("2018-04-01").runs[0]?.finishedAt, bring("2018-04-01").goal100]).toEqual(["2018-04-01", false]);
+    const items = [bring("2018-04-01")];
+    expect(yearStats({ ...emptyLibrary(), items }, 2026, "2026-06-06").games.mins).toBe(0);
+    expect(yearStats({ ...emptyLibrary(), items }, 2018, "2026-06-06").games.mins).toBeCloseTo(600);
+  });
+  it("does not call an old game finished when it was barely played", () => {
+    const title = { id: "1", name: "Demo", mins: 30, firstPlayed: "2018-03-01", lastPlayed: "2018-03-02" };
+    const now = "2026-06-06";
+    const tried = applyNxMatch({ title, item: null, addedMins: 30 }, now);
+    expect(tried).toMatchObject({ status: "dropped", runs: [{ finishedAt: null, lastAt: "2018-03-02" }] });
+    const more = (mins: number, lastPlayed: string) => applyNxMatch({ title: { ...title, mins: 30 + mins, lastPlayed }, item: tried, addedMins: mins }, now).status;
+    expect([more(10, "2018-04-01"), more(300, "2018-04-01"), more(10, "2026-06-01")]).toEqual(["dropped", "finished", "active"]);
+    const long = { ...tried, runs: tried.runs.map((r) => ({ ...r, timeMins: 600 })) };
+    expect(applyNxMatch({ title: { ...title, mins: 610 }, item: long, addedMins: 10 }, now).status).toBe("dropped");
+    expect(finishedBack("2018-03-02")(tried)).toMatchObject({ status: "finished", goal100: false, runs: [{ finishedAt: "2018-03-02" }] });
+  });
+  it("picks a finished game up again only if the import finished it", () => {
+    const title = { id: "1", name: "Old", mins: 600, firstPlayed: "2018-03-01", lastPlayed: "2018-04-01" };
+    const old = applyNxMatch({ title, item: null, addedMins: 600 }, "2026-06-06");
+    const again = (item: typeof old) => applyNxMatch({ title: { ...title, mins: 660, lastPlayed: "2026-06-01" }, item, addedMins: 60 }, "2026-06-06");
+    expect(again(old)).toMatchObject({ status: "active", runs: [{ finishedAt: null, timeMins: 660 }] });
+    const mine = finishRun("2018-05-01")(stillPlaying(old));
+    expect(again(mine)).toMatchObject({ status: "finished", runs: [{ finishedAt: "2018-05-01" }] });
+  });
+  it("explains files it cannot use", () => {
+    expect(() => parseNxLog("nope")).toThrow(/not JSON/);
+    expect(() => parseNxLog("{}")).toThrow(/does not look like/);
+  });
+});
+
+describe("Steam", () => {
+  it("updates hours and achievements without lowering anything", () => {
+    const celeste = makeItem({ kind: "game", title: "Celeste", platform: "Steam Deck", status: "active", runs: [makeRun({ timeMins: 500 })] });
+    const game = { appId: "504230", name: "Celeste", playtimeMins: 400, deckMins: 0, lastPlayed: null };
+    const { tracked } = matchSteam({ ...emptyLibrary(), items: [celeste] }, [game]);
+    expect(tracked).toHaveLength(1);
+    const a = { id: "A", name: "A", description: "", iconUrl: null, rarity: 5, unlocked: true, unlockedAt: null };
+    const synced = applySteam(game, [a], "2026-06-06")(celeste);
+    expect(totalMins(synced)).toBe(500);
+    // Steam says where it was played, whatever was written here before.
+    expect(synced.platform).toBe("Steam");
+    expect(synced.completedAt).toBe("2026-06-06");
+  });
+});
+
+it("puts a Steam game on the Deck when most of it was played there", () => {
+  const on = (deckMins: number) => steamItem({ appId: "1", name: "x", playtimeMins: 100, deckMins, lastPlayed: null }).platform;
+  expect([on(0), on(50), on(51)]).toEqual(["Steam", "Steam", "Steam Deck"]);
+});
+
+it("shares the hours of a Steam game between the Deck and the computer, as one game", () => {
+  const played = { appId: "1", name: "x", playtimeMins: 100, deckMins: 75, lastPlayed: null };
+  const game = applySteam(played, [], "2026-06-06")(steamItem(played));
+  expect(playedOn(game)).toEqual([{ platform: "Steam Deck", share: 0.75 }, { platform: "Steam", share: 0.25 }]);
+  expect(isOn(game, "Steam") && isOn(game, "Steam Deck")).toBe(true);
+  const stats = yearStats({ ...emptyLibrary(), items: [{ ...game, runs: [makeRun({ startedAt: "2026-06-01", timeMins: 100 })] }] }, 2026, "2026-06-06").games;
+  expect(stats).toMatchObject({ played: 1, mins: 100, platforms: [{ platform: "Steam Deck", mins: 75 }, { platform: "Steam", mins: 25 }] });
+  expect(playedOn({ ...game, platform: "PS5" })).toEqual([{ platform: "PS5", share: 1 }]);
+});
+
+it("keeps one game when it was played on both Steam and the Switch, with the hours of each", () => {
+  const steam = { appId: "1", name: "Hades", playtimeMins: 100, deckMins: 40, lastPlayed: null };
+  const nx = { id: "9", name: "Hades", mins: 300, firstPlayed: "2020-01-01", lastPlayed: "2020-02-01" };
+  const once = (item: ReturnType<typeof steamItem>, title = nx) => applyNxMatch(matchNxTitles([title], { ...emptyLibrary(), items: [item] })[0]!, "2026-06-06");
+  const onSteamFirst = once(steamItem(steam));
+  expect(onSteamFirst).toMatchObject({ platform: "Steam", source: "steam", externalId: "1", runs: [{ timeMins: 400 }] });
+  expect(playTimes(once(onSteamFirst, { ...nx, mins: 330 }))).toEqual([{ platform: "Steam Deck", mins: 40 }, { platform: "Steam", mins: 60 }, { platform: "Switch 1", mins: 330 }]);
+  const onSwitchFirst = applyNxMatch({ title: nx, item: null, addedMins: 300 }, "2026-06-06");
+  const { tracked, untracked } = matchSteam({ ...emptyLibrary(), items: [onSwitchFirst] }, [steam]);
+  expect(untracked).toEqual([]);
+  const synced = applySteam({ ...steam, playtimeMins: 130 }, [], "2026-06-06")(applySteam(steam, [], "2026-06-06")(tracked[0]!.item));
+  expect(synced).toMatchObject({ platform: "Switch 1", source: "nx", runs: [{ timeMins: 430 }] });
+  expect(playTimes(synced)).toEqual([{ platform: "Switch 1", mins: 300 }, { platform: "Steam Deck", mins: 40 }, { platform: "Steam", mins: 90 }]);
+});

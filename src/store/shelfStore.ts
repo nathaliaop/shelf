@@ -1,0 +1,179 @@
+import { create } from "zustand";
+import { placeSample, sampleLibrary } from "@/data/sample";
+import { today } from "@/domain/dates";
+import { emptyLibrary } from "@/domain/factory";
+import { mergeLibraries } from "@/domain/merge";
+import type { ItemEdit } from "@/domain/mutations";
+import { readerItemId } from "@/domain/reader";
+import { makePlanItem, rollOver, type RollChoice } from "@/domain/plan";
+import type { Library, MediaItem, PlanItem, Settings } from "@/domain/types";
+import { locale, t, type Locale } from "@/i18n";
+import { translateSample } from "@/data/samplePt";
+import { onOtherTab, readSaved, writeSaved } from "./persistence";
+import { notify } from "./toastStore";
+
+interface ShelfState {
+  library: Library;
+  /** Showing the sample shelf. */
+  demo: boolean;
+  welcomed: boolean;
+  ready: boolean;
+}
+
+export const useShelf = create<ShelfState>()(() => ({ library: emptyLibrary(), demo: false, welcomed: false, ready: false }));
+
+const get = (): Library => useShelf.getState().library;
+const put = (library: Library): void => useShelf.setState({ library });
+
+/** Always later than the previous stamp, even for two edits in the same millisecond. */
+const stampAfter = (previous?: string): string => new Date(Math.max(Date.now(), previous ? Date.parse(previous) + 1 : 0)).toISOString();
+
+/* ---------- titles ---------- */
+
+export function editItem(id: string, edit: ItemEdit): void {
+  const library = get();
+  const item = library.items.find((i) => i.id === id);
+  if (!item) return;
+  const edited = edit(item);
+  if (edited === item) return;
+  put({ ...library, items: library.items.map((i) => (i.id === id ? { ...edited, updatedAt: stampAfter(item.updatedAt) } : i)) });
+}
+
+/** Adds new titles and replaces known ones, in a single step. */
+export function putItems(items: MediaItem[], message?: string): void {
+  const library = get();
+  const incoming = new Map(items.map((i) => [i.id, i]));
+  const kept = library.items.map((old) => {
+    const next = incoming.get(old.id);
+    incoming.delete(old.id);
+    return next ? { ...next, updatedAt: stampAfter(old.updatedAt) } : old;
+  });
+  put({ ...library, items: [...kept, ...incoming.values()] });
+  if (message) notify(message);
+}
+
+export function removeItem(id: string): void {
+  const library = get();
+  const item = library.items.find((i) => i.id === id);
+  if (!item) return;
+  const gone = [id, ...library.plan.filter((p) => p.itemId === id).map((p) => p.id), ...(item.reader ? [readerItemId(item.reader.id)] : [])];
+  const at = stampAfter(item.updatedAt);
+  put({
+    ...library,
+    items: library.items.filter((i) => i.id !== id),
+    plan: library.plan.filter((p) => p.itemId !== id),
+    tombstones: { ...library.tombstones, ...Object.fromEntries(gone.map((x) => [x, at])) },
+  });
+}
+
+/* ---------- plan ---------- */
+
+export function addPlan(plan: PlanItem): void {
+  const library = get();
+  if (library.plan.some((p) => p.itemId === plan.itemId && p.year === plan.year)) {
+    notify(t().plan.already(plan.year));
+    return;
+  }
+  put({ ...library, plan: [...library.plan, plan] });
+}
+
+/** Moves a title to another quarter, of this year or the next, or off the plan. Other years it was planned for stay. */
+export function movePlan(itemId: string, from: PlanItem | undefined, to: Pick<PlanItem, "year" | "quarter"> | null): void {
+  const library = get();
+  const gone = library.plan.filter((p) => p.id === from?.id || (p.itemId === itemId && p.year === to?.year));
+  const at = stampAfter();
+  put({
+    ...library,
+    plan: [...library.plan.filter((p) => !gone.includes(p)), ...(to ? [makePlanItem(itemId, to.year, to.quarter, from?.rolledFrom ?? null)] : [])],
+    tombstones: { ...library.tombstones, ...Object.fromEntries(gone.map((p) => [p.id, at])) },
+  });
+}
+
+export function setGoal100(id: string, goal100: boolean): void {
+  editItem(id, (i) => ({ ...i, goal100 }));
+}
+
+export const rollYear = (year: number, choices: Record<string, RollChoice>): void => put(rollOver(get(), year, choices));
+
+/* ---------- settings and whole-library changes ---------- */
+
+export function editSettings(patch: Partial<Omit<Settings, "updatedAt">>): void {
+  const { library, demo, welcomed } = useShelf.getState();
+  const { updatedAt } = library.settings;
+  // Choices made before there is a diary do not count as newer than the ones an account already has.
+  put({ ...library, settings: { ...library.settings, ...patch, updatedAt: demo || !welcomed ? updatedAt : stampAfter(updatedAt) } });
+}
+
+export const absorb = (remote: Library): void => put(mergeLibraries(get(), remote));
+
+/** Empties the diary here and everywhere it syncs. */
+export function eraseDiary(): void {
+  const library = get();
+  const at = stampAfter();
+  const dead = Object.fromEntries([...[...library.items, ...library.plan].map((x) => x.id), ...library.items.flatMap((i) => (i.reader ? [readerItemId(i.reader.id)] : []))].map((id) => [id, at]));
+  put({ ...library, items: [], plan: [], tombstones: { ...library.tombstones, ...dead } });
+}
+
+/** Opens a blank diary. Keeps the settings. */
+export function startBlank(): void {
+  useShelf.setState({ library: { ...emptyLibrary(), settings: get().settings }, demo: false, welcomed: true });
+}
+export function startDemo(): void {
+  useShelf.setState({ library: { ...translateSample(sampleLibrary(today()), locale()), settings: get().settings }, demo: true, welcomed: true });
+}
+/** The sample's own notes follow the language on screen. Your diary is never touched. */
+export function speakSample(language: Locale): void {
+  const { demo, library } = useShelf.getState();
+  if (demo) put(translateSample(library, language));
+}
+export function loadBackup(library: Library): void {
+  useShelf.setState((s) => {
+    // Asking for a backup outranks any earlier delete, so what was erased since then comes back.
+    const revive = <T extends { id: string; updatedAt: string }>(list: T[]): T[] =>
+      list.map((x) => (s.library.tombstones[x.id] ? { ...x, updatedAt: stampAfter(s.library.tombstones[x.id]) } : x));
+    const backup = { ...library, items: revive(library.items), plan: revive(library.plan) };
+    return { library: s.demo ? library : mergeLibraries(s.library, backup), demo: false, welcomed: true };
+  });
+}
+
+/** Loads what this device has and keeps it saved from then on. Returns the clean-up. */
+export function connectStorage(openDemo: boolean): () => void {
+  const saved = readSaved();
+  if (saved) useShelf.setState({ ...saved, library: saved.demo ? placeSample(saved.library, today()) : saved.library, ready: true });
+  else if (openDemo) {
+    startDemo();
+    useShelf.setState({ ready: true });
+  } else useShelf.setState({ ready: true });
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let warned = false;
+  const save = (): void => {
+    clearTimeout(timer);
+    timer = undefined;
+    const { library, demo, welcomed } = useShelf.getState();
+    if (!writeSaved({ library, demo, welcomed }) && !warned) {
+      warned = true;
+      notify(t().settings.cannotSave);
+    }
+  };
+  const flush = (): void => {
+    if (timer) save();
+  };
+  const stopSaving = useShelf.subscribe(() => {
+    clearTimeout(timer);
+    timer = setTimeout(save, 150);
+  });
+  const stopListening = onOtherTab((other) => {
+    const mine = useShelf.getState();
+    // Switching between sample and real shelves replaces everything; otherwise both tabs' edits are kept.
+    const library = other.demo === mine.demo ? mergeLibraries(mine.library, other.library) : other.library;
+    if (JSON.stringify(library) !== JSON.stringify(mine.library)) useShelf.setState({ library, demo: other.demo, welcomed: other.welcomed });
+  });
+  window.addEventListener("pagehide", flush);
+  return () => {
+    flush();
+    stopSaving();
+    stopListening();
+    window.removeEventListener("pagehide", flush);
+  };
+}

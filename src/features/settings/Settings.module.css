@@ -1,0 +1,53 @@
+.page {
+  display: grid;
+  gap: 18px;
+  width: min(100%, 620px);
+}
+.group {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding-bottom: 18px;
+  border-bottom: 2px dashed var(--tab);
+}
+.group:last-child {
+  border: 0;
+  padding: 0;
+}
+.group > * {
+  max-width: 100%;
+}
+.group h2 {
+  font-size: 23px;
+}
+.group > form,
+.group > div:has(input[inputmode]) {
+  width: 100%;
+}
+.stack {
+  display: grid;
+  gap: 10px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.confirm {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 2px solid var(--stamp);
+  border-radius: 14px 11px 15px 10px;
+}
+.key {
+  padding: 10px 12px;
+  border: 2px dashed var(--ink);
+  border-radius: 12px 9px 13px 8px;
+  background: var(--track);
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

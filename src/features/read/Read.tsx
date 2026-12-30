@@ -1,0 +1,130 @@
+"use client";
+
+import { KINDS, mediumOf } from "@/domain/kinds";
+import { logUnits, startRun } from "@/domain/mutations";
+import { canPin, currentRun, isIn, lastFinished, progressOf, totalMins } from "@/domain/progress";
+import { followsReader } from "@/domain/reader";
+import { FORMATS } from "@/domain/schema";
+import { byWarmth } from "@/domain/stats";
+import type { Format, MediaItem, MediaKind } from "@/domain/types";
+import { t } from "@/i18n";
+import { progressUnit } from "@/i18n/format";
+import { describe, formatNames, joined, volumes } from "@/features/shared/describe";
+import { useFilter, useItems, useToday } from "@/features/shared/hooks";
+import { ProgressLine } from "@/features/shared/ProgressLine";
+import { Actions, Rows, SectionTitle, TitleRow, Toolbar } from "@/features/shared/TitleRow";
+import { PlaceButton } from "@/features/shared/PlaceButton";
+import { LookUpNote } from "@/features/quotes/LookUps";
+import { editReading } from "@/features/shared/editReading";
+import { editItem } from "@/store/shelfStore";
+import { openDialog, useUi } from "@/store/uiStore";
+import type { TabOf } from "@/store/routes";
+import { Button } from "@/ui/Button";
+import { Select } from "@/ui/Select";
+import { EmptyPage } from "@/ui/marks";
+
+type Genre = keyof typeof KIND_OF;
+const KIND_OF = { fiction: "book_fiction", nonfiction: "book_nonfiction", technical: "book_technical", manga: "manga" } as const satisfies Record<string, MediaKind>;
+const GENRES = Object.keys(KIND_OF) as Genre[];
+const ofGenre = (item: MediaItem, genre: Genre | "all"): boolean => genre === "all" || item.kind === KIND_OF[genre];
+const ofFormat = (item: MediaItem, format: Format | "all"): boolean => format === "all" || isIn(item, format);
+
+export const isRead = (i: MediaItem): boolean => mediumOf(i) === "read";
+export const BELONGS: Record<TabOf<"read">, (i: MediaItem) => boolean> = {
+  reading: (i) => i.status === "active",
+  want: (i) => i.status === "queued" || i.status === "dropped",
+  done: (i) => i.status === "finished",
+};
+const byFinish = (a: MediaItem, b: MediaItem): number => (lastFinished(b) ?? "").localeCompare(lastFinished(a) ?? "");
+
+/** The genre and format chosen for the whole of Read, and what they leave of `items`. */
+export function useReadFilters(items: MediaItem[]) {
+  const [genre, setGenre] = useFilter<Genre | "all">("read-genre", ["all", ...GENRES]);
+  const [format, setFormat] = useFilter<Format | "all">("read-format", ["all", ...FORMATS]);
+  const list = items.filter((i) => ofGenre(i, genre) && ofFormat(i, format));
+  const toolbar = (
+    <Toolbar
+      filters={
+        <Select
+          bare
+          label={t().read.genre}
+          value={genre}
+          onChange={setGenre}
+          options={(["all", ...GENRES] as const).map((value) => ({
+            value,
+            label: value === "all" ? t().read.allGenres : t().read.genres[value],
+            count: items.filter((i) => ofGenre(i, value) && ofFormat(i, format)).length,
+          }))}
+        />
+      }
+    >
+      <Select
+        narrow
+        label={t().common.format}
+        value={format}
+        onChange={setFormat}
+        options={(["all", ...FORMATS] as const)
+          .map((value) => ({ value, label: value === "all" ? t().read.allFormats : t().formats[value], count: items.filter((i) => ofGenre(i, genre) && ofFormat(i, value)).length }))
+          .filter((o) => o.count > 0 || o.value === "all" || o.value === format)}
+      />
+    </Toolbar>
+  );
+  return { list, toolbar, manga: genre === "manga" };
+}
+
+export function ReadingRow({ item, index, canPin }: { item: MediaItem; index: number; canPin: boolean }) {
+  const now = useToday();
+  const unit = KINDS[item.kind].unit;
+  const progress = progressOf(item);
+  if (!unit) return null;
+  return (
+    <TitleRow item={item} index={index} canPin={canPin} meta={item.status === "active" ? joined(item.runs.length > 1 && t().read.rereading, item.creator, formatNames(item), volumes(item)) : describe(item)}>
+      {item.status === "active" && <ProgressLine progress={progress} mins={totalMins(item)} title={item.title} />}
+      {item.status === "active" && (
+        <Actions>
+          {unit.step ? <Button onClick={() => editReading(item, logUnits(1, now))}>+{progressUnit(1, unit.name)}</Button> : !followsReader(item) && <PlaceButton item={item} />}
+        </Actions>
+      )}
+      {(item.status === "queued" || item.status === "dropped") && (
+        <Actions>
+          <Button onClick={() => editItem(item.id, startRun(now))}>{currentRun(item) ? t().common.resume : t().read.start}</Button>
+        </Actions>
+      )}
+    </TitleRow>
+  );
+}
+
+const ReadingRows = ({ list }: { list: MediaItem[] }) => (
+  <Rows>
+    {list.map((item, i) => (
+      <ReadingRow key={item.id} item={item} index={i} canPin={canPin(list, item)} />
+    ))}
+  </Rows>
+);
+
+export function Read() {
+  const tab = useUi((s) => (s.route.section === "read" ? s.route.tab : "reading"));
+  const items = useItems(isRead).filter(BELONGS[tab]);
+  const { list, toolbar, manga } = useReadFilters(items);
+  const sorted = list.sort(tab === "done" ? byFinish : byWarmth);
+  const main = sorted.filter((i) => i.status !== "dropped");
+  const dropped = sorted.filter((i) => i.status === "dropped");
+  return (
+    <>
+      {toolbar}
+      {tab === "reading" && <LookUpNote />}
+      {main.length > 0 && <ReadingRows list={main} />}
+      {dropped.length > 0 && (
+        <>
+          <SectionTitle>{t().common.putDown}</SectionTitle>
+          <ReadingRows list={dropped} />
+        </>
+      )}
+      {!sorted.length && (
+        <EmptyPage title={t().read.emptyTitle} action={<Button onClick={() => openDialog({ type: "add", category: manga ? "manga" : "books" })}>{t().common.addTitle}</Button>}>
+          {items.length ? t().common.noMatch : manga ? t().read.emptyManga : t().read.emptyBooks}
+        </EmptyPage>
+      )}
+    </>
+  );
+}

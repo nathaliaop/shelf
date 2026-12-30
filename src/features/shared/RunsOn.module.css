@@ -1,0 +1,31 @@
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 12px 9px 13px 8px;
+  background: var(--tab);
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1.05;
+  text-align: left;
+}
+.pill svg {
+  flex: none;
+}
+.notes li {
+  padding: 10px 0;
+  border-bottom: 2px dashed var(--tab);
+  line-height: 1.25;
+}
+.source {
+  color: var(--ink-soft);
+  font-size: 17px;
+}

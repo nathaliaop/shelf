@@ -1,0 +1,52 @@
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+.head h2 {
+  font-size: 28px;
+}
+.head h2 button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.head h2 svg {
+  transition: translate 0.15s;
+}
+.head h2 button:hover svg {
+  translate: 5px 0;
+}
+/* One wide shelf fills a line. Short ones stand side by side. */
+.shelves {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px 18px;
+  align-items: start;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+.shelf > * {
+  grid-column: 1 / -1;
+}
+.photos {
+  --photo-w: 100%;
+  --photo-h: 118px;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: start;
+  padding: 16px 0 10px;
+}
+.photos button {
+  width: 100%;
+}

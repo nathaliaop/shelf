@@ -1,0 +1,39 @@
+/** Words with no accents or capitals, so "cafe" finds "Café". Other alphabets are left whole. */
+export const plain = (text: string): string => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** A title down to its letters and digits, to tell if two sources mean the same thing. */
+export const normalizeTitle = (title: string): string =>
+  title
+    // Before normalizing, which would spell the sign out as the letters "TM".
+    .replace(/[™®©]/g, "")
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/^the legend of /, "")
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+
+export interface Piece {
+  text: string;
+  hit: boolean;
+}
+
+/** Cuts a text around the words that were searched for, wherever its accents and capitals are. */
+export function markMatches(text: string, words: string[]): Piece[] {
+  const letters = Array.from(text.normalize("NFC"));
+  // Which letter each character of the plain text came from.
+  const from: number[] = [];
+  let flat = "";
+  letters.forEach((letter, i) => {
+    const p = plain(letter);
+    flat += p;
+    for (let n = 0; n < p.length; n++) from.push(i);
+  });
+  const hits = new Set<number>();
+  for (const word of words) for (let at = flat.indexOf(word); word && at >= 0; at = flat.indexOf(word, at + word.length)) for (let n = at; n < at + word.length; n++) hits.add(from[n]!);
+  const pieces: Piece[] = [];
+  letters.forEach((letter, i) => {
+    const last = pieces.at(-1);
+    if (last && last.hit === hits.has(i)) last.text += letter;
+    else pieces.push({ text: letter, hit: hits.has(i) });
+  });
+  return pieces;
+}

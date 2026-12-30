@@ -1,0 +1,53 @@
+.rows {
+  display: grid;
+  gap: 8px;
+}
+.rows h3 {
+  font-size: 20px;
+}
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 26px;
+  margin-top: 3px;
+}
+.bar > * {
+  flex-basis: 0;
+  min-width: 10px;
+}
+.bar > :first-child {
+  border-radius: 9px 0 0 7px;
+}
+.bar > :last-child {
+  border-radius: 0 8px 10px 0;
+}
+.bar > :only-child {
+  border-radius: 9px 8px 10px 7px;
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.key button {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 18px;
+}
+.key button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.key strong {
+  font: 400 19px/1 var(--hand);
+}
+.swatch {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  margin-right: 5px;
+  border-radius: 5px 4px 6px 3px;
+  vertical-align: -2px;
+}

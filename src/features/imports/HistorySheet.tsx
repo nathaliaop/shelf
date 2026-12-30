@@ -1,0 +1,78 @@
+"use client";
+
+import { useState } from "react";
+import { t } from "@/i18n";
+import { errorText } from "@/i18n/errors";
+import { useToday } from "@/features/shared/hooks";
+import { STANDALONE } from "@/services/capabilities";
+import { bringAll } from "@/services/imports/bringIn";
+import { parseHistory } from "@/services/imports/history";
+import { lookUpAll } from "@/services/imports/lookUp";
+import { parseNotes } from "@/services/imports/notes";
+import { readTexts } from "@/services/imports/zip";
+import { putItems, startBlank, useShelf } from "@/store/shelfStore";
+import { closeDialog } from "@/store/uiStore";
+import { Button } from "@/ui/Button";
+import { Sheet } from "@/ui/Sheet";
+import { DropBox } from "./DropBox";
+import css from "./Imports.module.css";
+
+/** Brings in years of shows, movies and books from the apps they were kept in. */
+export function HistorySheet() {
+  const now = useToday();
+  const [step, setStep] = useState<{ done: number; total: number } | null>(null);
+  const [said, setSaid] = useState("");
+  const [finished, setFinished] = useState(false);
+
+  const read = async (files: File[]): Promise<void> => {
+    if (!files.length) return;
+    setSaid("");
+    try {
+      const texts = await readTexts(files);
+      const notes = parseNotes(texts.filter((f) => /\.md$/i.test(f.name)));
+      const tables = texts.filter((f) => !/\.md$/i.test(f.name));
+      const all = [...notes, ...(tables.length || !notes.length ? parseHistory(tables) : [])];
+      const total = all.length;
+      setStep({ done: 0, total });
+      const found = await lookUpAll(all, useShelf.getState().library.settings.homeCountry, (done) => setStep({ done, total }));
+      if (!useShelf.getState().welcomed) startBlank();
+      const changed = bringAll(all, found, useShelf.getState().library.items, now);
+      if (!changed.length) return setSaid(t().imports.upToDate);
+      putItems(changed);
+      const bare = STANDALONE ? 0 : found.filter((f) => !f).length;
+      setFinished(true);
+      setSaid([t().imports.historyDone(changed.length), bare > 0 && t().imports.historyBare(bare)].filter(Boolean).join(". "));
+    } catch (e) {
+      setSaid(errorText(e, t().common.fileUnreadable));
+    } finally {
+      setStep(null);
+    }
+  };
+
+  const from = t().imports.historyFrom;
+  return (
+    <Sheet title={t().imports.historyTitle} onClose={closeDialog}>
+      {step ? (
+        <>
+          <p role="status">{t().imports.historyLooking(step.done, step.total)}</p>
+          <progress className={css.progress} value={step.done} max={step.total} aria-label={t().imports.historyTitle} />
+          <p>{t().imports.historyStay}</p>
+        </>
+      ) : (
+        !finished && (
+          <>
+            <p>{t().imports.historyIntro}</p>
+            <ul className={css.from}>
+              {[from.bingers, from.tvTime, from.skoob, from.obsidian].map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <DropBox label={t().imports.historyDrop} accept=".zip,.csv,.md,application/zip,text/csv,text/markdown" multiple onFiles={(files) => void read(files)} />
+          </>
+        )
+      )}
+      {said && <p role={finished ? "status" : "alert"}>{said}</p>}
+      {finished && <Button onClick={closeDialog}>{t().common.close}</Button>}
+    </Sheet>
+  );
+}

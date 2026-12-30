@@ -1,0 +1,30 @@
+.lessons {
+  display: grid;
+  gap: 8px;
+}
+.lessons ul {
+  display: grid;
+  gap: 8px;
+}
+.lessons li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 18px;
+}
+.lessons li > :first-child {
+  flex: 1;
+}
+/* A course without modules starts at the edge. */
+.lessons ul:not(:has(.module)) li,
+.lessons li.module {
+  padding-left: 0;
+}
+.module input {
+  font-family: var(--hand);
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

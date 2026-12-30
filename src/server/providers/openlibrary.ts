@@ -1,0 +1,94 @@
+import { z } from "zod";
+import { normalizeTitle } from "@/domain/text";
+import type { EditionCover } from "@/services/editionCovers";
+import type { Details, SearchHit } from "@/services/search/types";
+import { getJson } from "../http";
+import { authorCountry } from "./wikidata";
+
+const schema = z.object({
+  docs: z.array(
+    z.object({
+      key: z.string(),
+      title: z.string(),
+      author_name: z.array(z.string()).optional(),
+      first_publish_year: z.number().optional(),
+      cover_i: z.number().optional(),
+      number_of_pages_median: z.number().optional(),
+      subject: z.array(z.string()).optional(),
+      /** The one edition that fits the words and the language best. */
+      editions: z.object({ docs: z.array(z.object({ title: z.string().optional(), cover_i: z.number().optional() })) }).optional(),
+    }),
+  ),
+});
+
+const coverUrl = (id: number): string => `https://covers.openlibrary.org/b/id/${id}-L.jpg`;
+
+/** A first guess at the shelf; the Add form lets you change it. */
+function guessKind(subjects: string[]): SearchHit["kind"] {
+  const text = subjects.slice(0, 40).join(" ").toLowerCase();
+  if (/computer|programming|software|database|engineering/.test(text)) return "book_technical";
+  return /fiction|novel|fantasy|stories/.test(text.replace(/non-?fiction/g, "")) || !text ? "book_fiction" : "book_nonfiction";
+}
+
+/** Named and covered as in your language, when it came out in it: "O Nome do Vento", with the other name kept underneath. */
+export async function searchOpenLibrary(query: string, lang: "en" | "pt"): Promise<SearchHit[]> {
+  const url = new URL("https://openlibrary.org/search.json");
+  url.search = new URLSearchParams({ q: query, limit: "12", lang, fields: "key,title,author_name,first_publish_year,cover_i,number_of_pages_median,subject,editions,editions.title,editions.cover_i" }).toString();
+  const { docs } = await getJson("Open Library", url, schema);
+  return docs.map((d) => {
+    const edition = d.editions?.docs[0];
+    const translated = edition?.title && normalizeTitle(edition.title) !== normalizeTitle(d.title) ? edition.title : null;
+    const cover = edition?.cover_i ?? d.cover_i;
+    return {
+      source: "openlibrary",
+      externalId: d.key,
+      kind: guessKind(d.subject ?? []),
+      title: translated ?? d.title,
+      subtitle: translated ? d.title : "",
+      creator: d.author_name?.slice(0, 2).join(" & ") ?? "",
+      year: d.first_publish_year ?? null,
+      coverUrl: cover ? coverUrl(cover) : null,
+      totalUnits: d.number_of_pages_median ? Math.round(d.number_of_pages_median) : null,
+    };
+  });
+}
+
+const workSchema = z.object({ authors: z.array(z.object({ author: z.object({ key: z.string().regex(/^\/authors\/OL\d+A$/) }) })).default([]) });
+/** Search already brought the rest. The country is a nicety, so a book is never held up by it. */
+export async function openLibraryDetails(work: string): Promise<Details> {
+  const { authors } = await getJson("Open Library", `https://openlibrary.org${work}.json`, workSchema);
+  const first = authors[0]?.author.key;
+  return { country: first ? await authorCountry(first.replace("/authors/", "")).catch(() => null) : null, episodes: [] };
+}
+
+const editionsSchema = z.object({
+  entries: z.array(
+    z.object({
+      title: z.string().optional(),
+      covers: z.array(z.number().nullable()).optional(),
+      languages: z.array(z.object({ key: z.string() })).optional(),
+      edition_name: z.string().optional(),
+      publish_date: z.string().optional(),
+    }),
+  ),
+});
+const LANGUAGES = { en: "/languages/eng", pt: "/languages/por" };
+const SPECIAL = /illustrat|ilustrad|anniversary|anivers|deluxe|luxo|special|especial|collector|colecionador/i;
+const MOST = 40;
+
+/** One cover for each edition: yours in language first, then English, and special ones ahead of their neighbours. */
+export async function editionCovers(work: string, lang: "en" | "pt"): Promise<EditionCover[]> {
+  const { entries } = await getJson("Open Library", `https://openlibrary.org${work}/editions.json?limit=200`, editionsSchema);
+  const found = new Map<number, EditionCover & { rank: number }>();
+  for (const e of entries) {
+    const id = e.covers?.find((c) => c !== null && c > 0);
+    if (!id || found.has(id)) continue;
+    const spoken = e.languages?.map((l) => l.key) ?? [];
+    const rank = (spoken.includes(LANGUAGES[lang]) ? 0 : spoken.includes(LANGUAGES.en) ? 2 : 4) + (SPECIAL.test(e.edition_name ?? "") ? 0 : 1);
+    found.set(id, { url: coverUrl(id), title: e.title ?? "", edition: e.edition_name ?? "", year: Number(e.publish_date?.match(/\b(1[5-9]|20)\d\d\b/)?.[0]) || null, rank });
+  }
+  return [...found.values()]
+    .sort((a, b) => a.rank - b.rank || (b.year ?? 0) - (a.year ?? 0))
+    .slice(0, MOST)
+    .map(({ url, title, edition, year }) => ({ url, title, edition, year }));
+}

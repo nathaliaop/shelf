@@ -1,0 +1,22 @@
+.toast:not([hidden]) {
+  position: fixed;
+  inset: auto 0 calc(88px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin: 0 auto;
+  padding: 10px 16px;
+  border: 2px solid #2b3355;
+  border-radius: 16px 12px 18px 11px;
+  background: #ffe38a;
+  color: #2b3355;
+  font: 400 19px/1.1 var(--text);
+  box-shadow: 0 4px 14px var(--shadow);
+}
+@media (min-width: 720px) {
+  .toast:not([hidden]) {
+    bottom: 26px;
+  }
+}

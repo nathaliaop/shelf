@@ -1,0 +1,56 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 4px 16px;
+  border: 2px solid var(--card-ink);
+  border-radius: 20px 14px 22px 13px;
+  color: var(--card-ink);
+  font: 400 20px/1.05 var(--hand);
+  transition: transform 0.12s;
+}
+.button:not(:disabled):hover {
+  transform: rotate(-1.5deg);
+}
+.button:not(:disabled):active {
+  transform: scale(0.96);
+}
+.sticky {
+  background: var(--sticky);
+}
+.sage {
+  background: var(--sage);
+}
+.plain {
+  background: transparent;
+  border-color: currentColor;
+  color: inherit;
+}
+.danger {
+  background: transparent;
+  color: var(--stamp);
+  border-color: currentColor;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 14px 11px 15px 10px;
+  background: transparent;
+  color: inherit;
+}
+.icon:hover {
+  background: var(--tab);
+}
+.icon[aria-pressed="true"] {
+  background: var(--sticky);
+  color: var(--card-ink);
+}
+.icon[aria-pressed="true"] svg {
+  fill: currentColor;
+}

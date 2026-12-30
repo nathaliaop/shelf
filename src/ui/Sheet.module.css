@@ -1,0 +1,60 @@
+.sheet {
+  width: min(100%, 560px);
+  max-width: 100%;
+  max-height: 100dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  overflow: visible;
+}
+.sheet::backdrop {
+  background: rgb(20 24 46 / 0.55);
+}
+.page {
+  display: flex;
+  flex-direction: column;
+  max-height: min(92dvh, 860px);
+  border-top: 2px dashed var(--ink);
+  background: var(--paper);
+  animation: slide 0.22s ease-out;
+}
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px 10px 10px 18px;
+}
+.header > :first-child {
+  flex: 1;
+}
+.header h2 {
+  font-size: 28px;
+  padding-top: 7px;
+}
+.close {
+  order: 2;
+}
+.body {
+  display: grid;
+  gap: 16px;
+  padding: 4px 18px calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@keyframes slide {
+  from {
+    transform: translateY(28px);
+    opacity: 0;
+  }
+}
+@media (min-width: 700px) {
+  .sheet {
+    margin: auto;
+  }
+  .page {
+    border: 2px solid var(--ink);
+    border-radius: 6px 10px 5px 12px;
+  }
+}

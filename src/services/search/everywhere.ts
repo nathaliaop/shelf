@@ -1,0 +1,70 @@
+import { categoryOf, CATEGORIES } from "@/domain/kinds";
+import { normalizeTitle } from "@/domain/text";
+import type { Category } from "@/domain/types";
+import { t } from "@/i18n";
+import { errorText } from "@/i18n/errors";
+import { canSearch, searchTitles } from ".";
+import type { SearchHit } from "./types";
+
+/** How long the slower places are waited for before showing what is there. */
+const PATIENCE = 1800;
+
+export interface Found {
+  hits: SearchHit[];
+  /** What the places that did not answer said. */
+  problems: string[];
+  done: boolean;
+}
+
+const names = (hit: SearchHit): string[] => [hit.title, hit.subtitle].map(normalizeTitle).filter(Boolean);
+
+/** 0 is the very title, then ones that start with it, then ones that have it, then the rest. */
+function distance(hit: SearchHit, query: string): number {
+  const q = normalizeTitle(query);
+  const all = names(hit);
+  return all.includes(q) ? 0 : all.some((n) => n.startsWith(q)) ? 1 : all.some((n) => n.includes(q)) ? 2 : 3;
+}
+
+/** Closest titles first, then the kind you were looking at, then the order each place gave them in. */
+export function rank(lists: SearchHit[][], query: string, first: Category): SearchHit[] {
+  return lists
+    .flatMap((list) => list.map((hit, at) => ({ hit, at, far: distance(hit, query), other: categoryOf(hit) === first ? 0 : 1 })))
+    .sort((a, b) => a.far - b.far || a.other - b.other || a.at - b.at)
+    .map((x) => x.hit);
+}
+
+/** TMDB lists anime too. AniList knows them better, so its one stays. */
+export function withoutTwins(hits: SearchHit[]): SearchHit[] {
+  const anime = hits.filter((h) => h.source === "anilist" && categoryOf(h) === "anime");
+  return hits.filter((h) => h.source !== "tmdb" || !anime.some((a) => a.year === h.year && names(a).some((n) => names(h).includes(n))));
+}
+
+/** Asks every catalogue at once. What comes late goes at the end, so nothing moves under your finger. */
+export async function searchEverywhere(query: string, first: Category, signal: AbortSignal, onFound: (found: Found) => void): Promise<void> {
+  let shown: SearchHit[] = [];
+  let waiting: SearchHit[][] = [];
+  const problems = new Set<string>();
+  let patient = true;
+  const tell = (done: boolean): void => {
+    if (signal.aborted) return;
+    shown = withoutTwins([...shown, ...rank(waiting, query, first)]);
+    waiting = [];
+    onFound({ hits: shown, problems: [...problems], done });
+  };
+  const timer = setTimeout(() => {
+    patient = false;
+    if (waiting.some((list) => list.length)) tell(false);
+  }, PATIENCE);
+  await Promise.all(
+    CATEGORIES.filter(canSearch).map((category) =>
+      searchTitles(query, category, signal)
+        .then((hits) => void waiting.push(hits))
+        .catch((e: unknown) => void problems.add(errorText(e, t().errors.search)))
+        .then(() => {
+          if (!patient && waiting.some((list) => list.length)) tell(false);
+        }),
+    ),
+  );
+  clearTimeout(timer);
+  tell(true);
+}

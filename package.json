@@ -1,0 +1,50 @@
+{
+  "name": "shelf",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "test:all": "pnpm check && pnpm test:e2e",
+    "build:icons": "node scripts/build-icons.ts",
+    "migrate": "node scripts/migrate.ts",
+    "build:artifact": "node scripts/build-artifact.ts",
+    "check": "pnpm typecheck && pnpm test && pnpm build && pnpm build:artifact"
+  },
+  "dependencies": {
+    "@fontsource/caveat-brush": "^5.3.1",
+    "@fontsource/patrick-hand": "^5.3.1",
+    "better-auth": "^1.7.32",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@electric-sql/pglite": "^0.6.4",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "esbuild": "^0.28.2",
+    "happy-dom": "^21.0.4",
+    "jose": "^6.3.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

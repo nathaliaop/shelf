@@ -1,0 +1,23 @@
+.wrap {
+  min-width: 0;
+}
+.place,
+.length {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.length {
+  flex-basis: 100%;
+}
+.place > span:has(input),
+.length > span:has(input) {
+  flex: 0 1 76px;
+}
+.word {
+  font-size: 18px;
+}
+.length > .word {
+  flex-basis: 100%;
+}

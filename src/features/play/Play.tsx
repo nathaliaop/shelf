@@ -1,0 +1,228 @@
+"use client";
+
+import { Fragment, type ReactNode } from "react";
+import { PLATFORMS } from "@/domain/schema";
+import { isGame } from "@/domain/kinds";
+import { finishedBack, startRun, stillPlaying, toggleGoal } from "@/domain/mutations";
+import { aimsFor100, canPin, completion, currentRun, finishedByConsole, isComplete100, isOn, lastFinished, totalMins } from "@/domain/progress";
+import { byWarmth } from "@/domain/stats";
+import type { MediaItem, Platform } from "@/domain/types";
+import { t } from "@/i18n";
+import { hours, longDate, platformName, shortDate } from "@/i18n/format";
+import { formatNames, hoursByPlatform, joined, runDates } from "@/features/shared/describe";
+import { useFilter, useItems, useToday } from "@/features/shared/hooks";
+import { ProgressLine } from "@/features/shared/ProgressLine";
+import { RunsOn } from "@/features/shared/RunsOn";
+import { Actions, Rows, SectionTitle, TitleRow, Toolbar } from "@/features/shared/TitleRow";
+import { STANDALONE } from "@/services/capabilities";
+import { editItem, setGoal100 } from "@/store/shelfStore";
+import { openDialog, openItem, useUi } from "@/store/uiStore";
+import { Button } from "@/ui/Button";
+import { Select } from "@/ui/Select";
+import { CheckBox, EmptyPage, Stamp, StickyNote } from "@/ui/marks";
+import css from "./Play.module.css";
+
+const place = (item: MediaItem): string => joined(item.platform && platformName(item.platform), formatNames(item));
+export const percent = (item: MediaItem): number => completion(item)?.percent ?? 0;
+
+/** The last two goals done and the next two to do. */
+function GoalPeek({ item }: { item: MediaItem }) {
+  const now = useToday();
+  if (!item.checklist.length || item.achievementTotals || item.achievements.length) return null;
+  const peek = [...item.checklist.filter((c) => c.done).slice(-2), ...item.checklist.filter((c) => !c.done).slice(0, 2)];
+  return (
+    <div className={css.goals}>
+      {peek.map((goal) => (
+        <CheckBox key={goal.id} checked={goal.done} onChange={() => editItem(item.id, toggleGoal(goal.id, now))}>
+          {goal.label}
+        </CheckBox>
+      ))}
+      {item.checklist.length > peek.length && (
+        <button type="button" className={css.link} onClick={() => openItem(item.id)}>
+          {t().play.allGoals(item.checklist.length)}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function PlayingRow({ item, index, canPin }: { item: MediaItem; index: number; canPin: boolean }) {
+  const run = currentRun(item);
+  const split = hoursByPlatform(item);
+  return (
+    <TitleRow item={item} index={index} tape="amber" meta={joined(place(item), run?.startedAt && t().describe.since(shortDate(run.startedAt)))} canPin={canPin}>
+      {totalMins(item) > 0 && <Stamp>{hours(totalMins(item))}</Stamp>}
+      {split && <p>{split}</p>}
+      {aimsFor100(item) && <ProgressLine progress={completion(item)} title={item.title} />}
+      {item.missables && (
+        <StickyNote>
+          <strong>{t().play.missable}</strong> {item.missables}
+        </StickyNote>
+      )}
+      {aimsFor100(item) && <GoalPeek item={item} />}
+    </TitleRow>
+  );
+}
+
+function Playing({ games }: { games: MediaItem[] }) {
+  const list = [...games].sort(byWarmth);
+  return list.length ? (
+    <Rows>
+      {list.map((item, i) => (
+        <PlayingRow key={item.id} item={item} index={i} canPin={canPin(list, item)} />
+      ))}
+    </Rows>
+  ) : (
+    <NoGames title={t().play.playingEmptyTitle}>{t().play.playingEmpty}</NoGames>
+  );
+}
+
+/** The nearest to 100% first. */
+export const byGoal = (a: MediaItem, b: MediaItem): number => percent(b) - percent(a) || byWarmth(a, b);
+
+/** Only what is still on its way to 100%, the nearest first. Once there, a game is under Finished. */
+function Goals({ games }: { games: MediaItem[] }) {
+  const open = [...games].sort(byGoal);
+  if (!open.length) return <NoGames title={t().play.goalsEmptyTitle}>{t().play.goalsEmpty}</NoGames>;
+  return (
+    <>
+      <SectionTitle>{t().play.inProgress}</SectionTitle>
+      <Rows>
+        {open.map((item, i) => (
+          <TitleRow key={item.id} item={item} index={i} tape="amber" meta={joined(place(item), `${percent(item)}%`)}>
+            <ProgressLine progress={completion(item)} title={item.title} />
+            <Actions>
+              <Button tone="plain" onClick={() => setGoal100(item.id, false)}>
+                {t().play.removeGoal}
+              </Button>
+            </Actions>
+          </TitleRow>
+        ))}
+      </Rows>
+    </>
+  );
+}
+
+function BacklogRows({ list }: { list: MediaItem[] }) {
+  const now = useToday();
+  return (
+    <Rows>
+      {list.map((item, i) => {
+        const last = item.status === "dropped" ? currentRun(item)?.lastAt : null;
+        return (
+          <TitleRow key={item.id} item={item} index={i} tape="amber" meta={joined(item.creator, place(item), last && t().play.lastPlayed(longDate(last)))} canPin={canPin(list, item)}>
+            {totalMins(item) > 0 && <Stamp>{hours(totalMins(item))}</Stamp>}
+            <RunsOn item={item} />
+            <Actions>
+              <Button onClick={() => editItem(item.id, startRun(now))}>{item.runs.length ? t().common.resume : t().play.start}</Button>
+              {last && (
+                <Button tone="plain" onClick={() => editItem(item.id, finishedBack(last))}>
+                  {t().play.didFinish}
+                </Button>
+              )}
+            </Actions>
+          </TitleRow>
+        );
+      })}
+    </Rows>
+  );
+}
+
+function Backlog({ games }: { games: MediaItem[] }) {
+  const queued = games.filter((g) => g.status === "queued").sort(byWarmth);
+  const dropped = games.filter((g) => g.status === "dropped").sort(byWarmth);
+  if (!queued.length && !dropped.length) return <NoGames title={t().play.backlogEmptyTitle}>{t().play.backlogEmpty}</NoGames>;
+  return (
+    <>
+      {queued.length > 0 && <BacklogRows list={queued} />}
+      {dropped.length > 0 && (
+        <>
+          <SectionTitle>{t().common.putDown}</SectionTitle>
+          <BacklogRows list={dropped} />
+        </>
+      )}
+    </>
+  );
+}
+
+const FinishedRows = ({ list }: { list: MediaItem[] }) => (
+  <Rows>
+    {list.map((item, i) => {
+      const run = currentRun(item);
+      return (
+        <TitleRow key={item.id} item={item} index={i} tape="amber" meta={joined(place(item), run && runDates(run))}>
+          <Stamp>{joined(isComplete100(item) && "100%", totalMins(item) > 0 && hours(totalMins(item))) || t().play.finishedStamp}</Stamp>
+          {finishedByConsole(item) && (
+            <Actions>
+              <Button tone="plain" onClick={() => editItem(item.id, stillPlaying)}>
+                {t().play.stillPlaying}
+              </Button>
+            </Actions>
+          )}
+        </TitleRow>
+      );
+    })}
+  </Rows>
+);
+
+function Finished({ games }: { games: MediaItem[] }) {
+  const list = [...games].sort((a, b) => (lastFinished(b) ?? b.completedAt ?? "").localeCompare(lastFinished(a) ?? a.completedAt ?? ""));
+  const groups = [
+    { title: "100%", games: list.filter(isComplete100) },
+    { title: t().tabs.finished, games: list.filter((g) => !isComplete100(g)) },
+  ].filter((g) => g.games.length > 0);
+  if (!list.length) return <NoGames title={t().play.finishedEmptyTitle}>{t().play.finishedEmpty}</NoGames>;
+  return groups.map((g) => (
+    <Fragment key={g.title}>
+      <SectionTitle>{g.title}</SectionTitle>
+      <FinishedRows list={g.games} />
+    </Fragment>
+  ));
+}
+
+const NoGames = ({ title, children }: { title: string; children: ReactNode }) => (
+  <EmptyPage title={title} action={<Button onClick={() => openDialog({ type: "add", category: "games" })}>{t().play.addGame}</Button>}>
+    {children}
+  </EmptyPage>
+);
+
+const TABS = { playing: Playing, complete: Goals, backlog: Backlog, finished: Finished } as const;
+
+export const BELONGS: Record<keyof typeof TABS, (g: MediaItem) => boolean> = {
+  playing: (g) => g.status === "active",
+  complete: (g) => aimsFor100(g) && !isComplete100(g) && (g.status === "active" || g.status === "finished"),
+  backlog: (g) => g.status === "queued" || g.status === "dropped",
+  finished: (g) => g.status === "finished" || isComplete100(g),
+};
+
+export const SyncSteam = () =>
+  STANDALONE ? null : (
+    <Button tone="plain" onClick={() => openDialog({ type: "steam" })}>
+      {t().common.syncSteam}
+    </Button>
+  );
+
+export function Play() {
+  const tab = useUi((s) => (s.route.section === "play" ? s.route.tab : "playing"));
+  const all = useItems(isGame);
+  const games = all.filter(BELONGS[tab]);
+  // Only the platforms with games on them.
+  const platforms = PLATFORMS.filter((p) => all.some((g) => isOn(g, p)));
+  const [platform, setPlatform] = useFilter<string>("platform", ["all", ...platforms]);
+  const Tab = TABS[tab];
+  return (
+    <>
+      <Toolbar>
+        {(tab === "playing" || tab === "complete") && <SyncSteam />}
+        <Select
+          narrow
+          label={t().common.platform}
+          value={platform}
+          onChange={setPlatform}
+          options={[{ value: "all", label: t().play.allPlatforms, count: games.length }, ...platforms.map((p) => ({ value: p as string, label: platformName(p), count: games.filter((g) => isOn(g, p)).length }))]}
+        />
+      </Toolbar>
+      <Tab games={platform === "all" ? games : games.filter((g) => isOn(g, platform as Platform))} />
+    </>
+  );
+}

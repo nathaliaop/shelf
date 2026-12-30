@@ -1,0 +1,54 @@
+.drop {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  padding: 24px 14px;
+  border: 2px dashed var(--ink);
+  border-radius: 14px 11px 15px 10px;
+  font: 400 20px/1.1 var(--hand);
+  text-align: center;
+}
+.drop[data-over] {
+  background: var(--tab);
+}
+.drop input {
+  max-width: 100%;
+  font: 400 17px/1.1 var(--text);
+}
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  border-bottom: 2px dashed var(--tab);
+}
+.list li > :first-child {
+  flex: 1;
+}
+.list small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 17px;
+}
+.list strong {
+  flex: none;
+  color: var(--stamp);
+  font: 400 20px/1 var(--hand);
+}
+.camera {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px solid var(--ink);
+  border-radius: 14px 11px 15px 10px;
+  background: #000;
+  object-fit: cover;
+}
+.from {
+  display: grid;
+  gap: 6px;
+}
+.progress {
+  width: 100%;
+  height: 14px;
+  accent-color: var(--stamp);
+}

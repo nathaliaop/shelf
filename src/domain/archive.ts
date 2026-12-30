@@ -1,0 +1,58 @@
+import { yearOf } from "./dates";
+import { categoryOf } from "./kinds";
+import { isIn, isOn } from "./progress";
+import type { Category, IsoDate, Library, MediaItem, MediaKind, Platform, Run } from "./types";
+
+export interface ArchiveEntry {
+  item: MediaItem;
+  run: Run;
+  date: IsoDate;
+}
+
+export interface ArchiveFilter {
+  category: Category | "all";
+  favorites: boolean;
+  /** Extra narrowing that Stats adds when you tap a number. */
+  kinds?: MediaKind[];
+  location?: "theater" | "home";
+  format?: MediaItem["format"];
+  platform?: Platform;
+  person?: string;
+  countries?: string[];
+}
+
+export function finishedIn(library: Library, year: number): ArchiveEntry[] {
+  return library.items
+    .flatMap((item) => item.runs.flatMap((run) => (run.finishedAt && yearOf(run.finishedAt) === year ? [{ item, run, date: run.finishedAt }] : [])))
+    .sort((a, b) => b.date.localeCompare(a.date) || a.item.title.localeCompare(b.item.title));
+}
+
+export const matches =
+  (f: ArchiveFilter) =>
+  ({ item, run }: ArchiveEntry): boolean =>
+    (f.category === "all" || categoryOf(item) === f.category) &&
+    (!f.kinds || f.kinds.includes(item.kind)) &&
+    (!f.favorites || item.favorite) &&
+    (!f.location || run.location === f.location) &&
+    (!f.format || isIn(item, f.format)) &&
+    (!f.platform || isOn(item, f.platform)) &&
+    (!f.countries || (item.country !== null && f.countries.includes(item.country))) &&
+    (!f.person || run.watchedWith.includes(f.person));
+
+export function byMonth(entries: ArchiveEntry[]): { month: string; entries: ArchiveEntry[] }[] {
+  const groups = new Map<string, ArchiveEntry[]>();
+  for (const entry of entries) {
+    const month = entry.date.slice(0, 7);
+    groups.set(month, [...(groups.get(month) ?? []), entry]);
+  }
+  return [...groups].map(([month, list]) => ({ month, entries: list }));
+}
+
+/** Newest first: every year with a run or a plan, plus this one and the next. */
+export function knownYears(library: Library, now: IsoDate): number[] {
+  const current = yearOf(now);
+  const years = new Set([current, current + 1]);
+  for (const p of library.plan) years.add(p.year);
+  for (const i of library.items) for (const r of i.runs) for (const d of [r.startedAt, r.finishedAt]) if (d) years.add(yearOf(d));
+  return [...years].sort((a, b) => b - a);
+}

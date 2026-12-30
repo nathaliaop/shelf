@@ -1,0 +1,66 @@
+.cover {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.photo {
+  flex: none;
+  width: 64px;
+  height: 84px;
+  padding: 5px 5px 12px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* One line to slide along, however many there are. */
+.editions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 4px 4px 10px;
+  overflow-x: auto;
+}
+.editions li {
+  flex: none;
+  width: 92px;
+}
+.editions button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 400 17px/1.1 var(--hand);
+  text-align: center;
+}
+.editions img,
+.editions .mine {
+  width: 92px;
+  height: 132px;
+  border-radius: 3px;
+  object-fit: cover;
+  background: var(--tab);
+}
+.editions .mine {
+  place-content: center;
+  justify-items: center;
+  border: 2px dashed var(--ink);
+  background: none;
+}
+.editions button[aria-pressed="true"] img {
+  outline: 4px solid var(--sticky);
+}
+.editions small {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 15px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

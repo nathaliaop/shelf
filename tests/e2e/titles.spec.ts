@@ -1,0 +1,305 @@
+import { CATEGORIES } from "@/domain/kinds";
+import { LOCALES } from "@/i18n";
+import { choose, expect, goTo, nav, openSample, row, saved, tab, test } from "./helpers";
+
+const KIND = { books: "book_fiction", manga: "manga", tv: "tv", movies: "movie", anime: "anime_tv", courses: "course", games: "game" } as const;
+for (const locale of ["en", "pt"] as const) {
+  const w = LOCALES[locale];
+  test(`every kind of title can be added by hand, ${locale}`, async ({ page }) => {
+    await page.route("**/api/search?**", (r) => r.fulfill({ json: { hits: [] } }));
+    await openSample(page, { locale });
+    for (const category of CATEGORIES) {
+      await page.getByRole("button", { name: w.common.addTitle }).click();
+      const sheet = page.getByRole("dialog");
+      await sheet.getByRole("searchbox").fill(`Test ${category}`);
+      await sheet.getByRole("button", { name: w.add.byHand(`Test ${category}`) }).click();
+      await choose(page, w.add.what, new RegExp(`^${w.kinds[KIND[category]]}$`));
+      await sheet.getByRole("button", { name: w.add.later }).click();
+      await expect(page.getByRole("status")).toContainText(w.add.added(`Test ${category}`));
+      await expect(sheet).toHaveCount(0);
+    }
+    const homes = [["read", "want", "books"], ["read", "want", "manga"], ["watch", "tv", "tv"], ["watch", "anime", "anime"], ["play", "backlog", "games"]] as const;
+    for (const [section, name, category] of homes) {
+      await goTo(page, section, name);
+      await expect(row(page, `Test ${category}`), category).toBeVisible();
+    }
+  });
+}
+
+test("a show: write a season in, tick it, put it down, pick it up, finish it", async ({ page }) => {
+  await openSample(page);
+  await nav(page, "Watch");
+  await tab(page, "TV");
+  await page.route("**/api/search?**", (r) => r.fulfill({ json: { hits: [] } }));
+  await page.getByRole("button", { name: "+ Add" }).click();
+  await page.getByRole("searchbox").fill("Homemade");
+  await page.getByRole("button", { name: "Add “Homemade” by hand" }).click();
+  await page.getByRole("button", { name: "I am watching it" }).click();
+  await row(page, "Homemade").getByRole("button", { name: "Add episodes" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Episodes", { exact: true }).fill("3");
+  await sheet.getByRole("button", { name: "Write it in" }).click();
+  await sheet.getByText("1. Episode 1").click();
+  await sheet.getByRole("button", { name: "Put it down" }).click();
+  await sheet.getByRole("button", { name: "Pick it up again" }).click();
+  await expect(sheet.getByRole("button", { name: "I finished it" })).toHaveCount(0);
+  await sheet.getByText("2. Episode 2").click();
+  await sheet.getByText("3. Episode 3").click();
+  await expect(sheet.getByRole("button", { name: "Watch it again" })).toBeVisible();
+});
+
+test("a game: hours, own goals and the 100% they add up to", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "play", "backlog");
+  const card = page.getByRole("article").filter({ hasText: "Astro Bot" });
+  const title = (await card.getByRole("heading").textContent()) ?? "";
+  await card.getByRole("button", { name: "Start playing" }).click();
+  await goTo(page, "play", "playing");
+  await row(page, title).getByRole("heading").getByRole("button").click();
+  const sheet = page.getByRole("dialog");
+  // What a console without a link shows is typed in, as a total: 90 minutes, not 3h and then 90 more.
+  for (const total of ["3", "1.5"]) {
+    await sheet.getByRole("button", { name: "Update hours" }).click();
+    await sheet.getByLabel("Hours in total").fill(total);
+    await page.keyboard.press("Enter");
+  }
+  // Still playing: it is a goal only if you say so.
+  await expect(sheet.getByLabel("Add one")).toHaveCount(0);
+  await sheet.getByRole("button", { name: "100%", exact: true }).click();
+  await sheet.getByRole("button", { name: "Achievements" }).click();
+  await sheet.getByLabel("Add one").fill("See the ending");
+  await sheet.getByRole("button", { name: "Add", exact: true }).click();
+  await sheet.getByText("See the ending").click();
+  await page.keyboard.press("Escape");
+  await expect(row(page, title)).toContainText("1.5h");
+  // At 100% it is no longer a goal.
+  await goTo(page, "play", "complete");
+  await expect(row(page, title)).toHaveCount(0);
+  await goTo(page, "play", "finished");
+  await expect(row(page, title)).toContainText("100%");
+});
+
+test("100% has only the games you add, playing or finished", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "play", "complete");
+  const metaphor = row(page, "Metaphor: ReFantazio");
+  const celeste = row(page, "Celeste");
+  await expect(celeste).toBeVisible();
+  await expect(metaphor).toHaveCount(0);
+  await expect(row(page, "Zelda: Echoes of Wisdom")).toHaveCount(0);
+  await celeste.getByRole("button", { name: "Take off 100%" }).click();
+  await expect(celeste).toHaveCount(0);
+  await goTo(page, "play", "playing");
+  await expect(metaphor).not.toContainText("ach.");
+  await metaphor.getByRole("heading").getByRole("button").click();
+  await page.getByRole("dialog").getByRole("button", { name: "100%", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(metaphor).toContainText("21/44 ach.");
+  await goTo(page, "play", "complete");
+  await expect(metaphor).toBeVisible();
+  await goTo(page, "play", "finished");
+  await expect(page.getByRole("heading", { name: "100%", exact: true })).toBeVisible();
+  await expect(celeste).toBeVisible();
+});
+
+test("say which copy you own, and remove it only after saying yes", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "read", "reading");
+  await row(page, "Piranesi").getByRole("heading").getByRole("button").click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "Details" }).click();
+  // The title, the author and the year come from the search, so they are not questions.
+  for (const known of ["Title", "By", "Year"]) await expect(sheet.getByLabel(known, { exact: true })).toHaveCount(0);
+  await choose(page, "Format", "Ebook");
+  await sheet.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(sheet.getByText(/Ebook/)).toBeVisible();
+  await sheet.getByRole("button", { name: "Details" }).click();
+  await sheet.getByRole("button", { name: "Remove from shelf" }).click();
+  await sheet.getByRole("button", { name: "Cancel" }).click();
+  await expect(row(page, "Piranesi")).toHaveCount(1);
+  await sheet.getByRole("button", { name: "Remove from shelf" }).click();
+  await sheet.getByRole("button", { name: "Yes, remove" }).click();
+  await expect(row(page, "Piranesi")).toHaveCount(0);
+});
+
+test("the archive narrows by category and favourites, as photos or as a list", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "year", "archive");
+  const all = await page.getByRole("listitem").count();
+  await choose(page, "Category", "Books (6)");
+  await expect(page.getByRole("listitem")).toHaveCount(6);
+  await page.getByRole("button", { name: "Only favourites" }).click();
+  expect(await page.getByRole("listitem").count()).toBeLessThan(6);
+  await page.getByRole("button", { name: "Only favourites" }).click();
+  await choose(page, "Category", "All (");
+  await expect(page.getByRole("listitem")).toHaveCount(all);
+  await page.getByRole("button", { name: "Show as photos" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(0);
+});
+
+test("plan a title for a quarter from the plan itself", async ({ page }) => {
+  await openSample(page);
+  await page.route("**/api/search?**", (r) => r.fulfill({ json: { hits: [] } }));
+  await goTo(page, "year", "plan");
+  await choose(page, "Year", "2027");
+  await choose(page, "Quarter", "Q3");
+  await expect(page.getByRole("listitem")).toHaveCount(0);
+  await page.getByRole("button", { name: "Add to Q3" }).click();
+  await page.getByRole("searchbox").fill("Database Internals");
+  await page.getByRole("dialog").getByRole("listitem").getByRole("button").first().click();
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  // Ticks when the book is finished, and leaves from the title itself.
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await page.getByRole("listitem").getByRole("button").click();
+  await choose(page, "Plan", "Anytime");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("listitem")).toHaveCount(0);
+});
+
+test("Steam: hours and achievements arrive together", async ({ page }) => {
+  await page.route("**/api/steam?**", (r) => r.fulfill({ json: { games: [{ appId: "9", name: "Hollow Test", playtimeMins: 120, lastPlayed: 1_760_000_000 }] } }));
+  await page.route("**/api/steam/achievements?**", (r) =>
+    r.fulfill({ json: { achievements: [1, 2].map((n) => ({ id: `a${n}`, name: `Goal ${n}`, description: "", iconUrl: null, rarity: 3.2, unlocked: n === 1, unlockedAt: null })) } }),
+  );
+  await openSample(page);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByLabel("Steam ID").fill("76561190000000000");
+  await page.getByRole("button", { name: "Sync Steam" }).click();
+  await page.getByText("Hollow Test").click();
+  await page.getByRole("button", { name: /^Sync \d/ }).click();
+  await goTo(page, "play", "playing");
+  await expect(row(page, "Hollow Test")).toContainText("2h");
+  await page.getByRole("button", { name: "Hollow Test", exact: true }).last().click();
+  // The achievements are there to look at, whether or not it is for the 100%.
+  await page.getByRole("dialog").getByRole("button", { name: "Achievements" }).click();
+  await expect(page.getByRole("dialog").getByText("Goal 2")).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "100%", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(row(page, "Hollow Test")).toContainText("1/2 ach.");
+});
+
+test("episodes that have not aired are grayed out and cannot be ticked", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "watch", "tv");
+  await row(page, "Severance").getByRole("heading").getByRole("button").click();
+  const look = (name: RegExp) => page.getByRole("dialog").locator("label").filter({ hasText: name });
+  await expect(look(/^6\. Attila/).getByRole("checkbox")).toBeEnabled();
+  await expect(look(/^6\. Attila/)).toHaveCSS("opacity", "1");
+  await expect(look(/^7\. Chikhai Bardo/).getByRole("checkbox")).toBeDisabled();
+  await expect(look(/^7\. Chikhai Bardo/)).toHaveCSS("opacity", "0.6");
+  await expect(page.getByRole("button", { name: /All \d+ watched|Add a season/ })).toHaveCount(0);
+});
+
+test("a dropdown works by touch and by keyboard, and Esc closes only the list", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "play", "backlog");
+  await page.getByRole("article").filter({ hasText: "Astro Bot" }).getByRole("heading").getByRole("button").click();
+  const plan = page.getByRole("combobox", { name: "Plan" });
+  await expect(page.locator("select")).toHaveCount(0);
+  await expect(plan).toHaveText("Anytime");
+  await plan.click();
+  await expect(page.getByRole("option")).toHaveCount(6);
+  await plan.click();
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await plan.press("ArrowDown");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(plan).toHaveText(/^Q\d 20\d\d$/);
+  await plan.press("a");
+  await page.keyboard.press("Enter");
+  await expect(plan).toHaveText("Anytime");
+  await plan.click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("books, shows and movies can be pinned too, above the ones like them", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "read", "reading");
+  await expect(page.getByRole("article").first()).not.toContainText("コンビニ人間");
+  await page.getByRole("button", { name: "Keep コンビニ人間 on top" }).click();
+  await expect(page.getByRole("article").first()).toContainText("コンビニ人間");
+  // What is over has nothing to be kept above.
+  await goTo(page, "read", "done");
+  await expect(page.getByRole("button", { name: /^Keep .* on top$/ })).toHaveCount(0);
+  await goTo(page, "watch", "next");
+  const show = (await page.getByRole("article").nth(1).getByRole("heading").innerText()).trim();
+  await page.getByRole("button", { name: `Keep ${show} on top` }).click();
+  await expect(page.getByRole("article").first()).toContainText(show);
+});
+
+test("manga is paper or digital, and can be filtered by it", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "read", "reading");
+  await choose(page, "Genre", /^Manga/);
+  await expect(page.getByRole("article")).toHaveCount(2);
+  await choose(page, "Format", "Digital (1)");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  // The number is in the list only.
+  await expect(page.getByRole("combobox", { name: "Format" })).toHaveText("Digital");
+  await page.getByRole("article").first().getByRole("heading").getByRole("button").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Details" }).click();
+  await expect(page.getByRole("dialog").getByRole("combobox", { name: "Format" })).toHaveText("Digital");
+});
+
+test("pinning a game keeps it on top until it is unpinned", async ({ page }) => {
+  await openSample(page);
+  await nav(page, "Play");
+  const first = page.getByRole("article").first();
+  await expect(first).toContainText("Metaphor");
+  await page.getByRole("button", { name: "Keep Metaphor: ReFantazio on top" }).click();
+  const pin = page.getByRole("button", { name: "Keep Hollow Knight: Silksong on top" });
+  await pin.click();
+  await expect(pin).toHaveAttribute("aria-pressed", "true");
+  await expect(first).toContainText("Silksong");
+  await saved(page, '"pinned":true');
+  await page.reload();
+  await expect(first).toContainText("Silksong");
+  await row(page, "Hollow Knight: Silksong").getByRole("heading").getByRole("button").click();
+  await page.getByRole("dialog").getByRole("button", { name: "I finished it" }).click();
+  await page.keyboard.press("Escape");
+  await expect(pin).toHaveCount(0);
+});
+
+test("the buttons in a game stay in one row, and only finished games offer no plan", async ({ page }) => {
+  await openSample(page, { locale: "pt" });
+  await page.setViewportSize({ width: 360, height: 740 });
+  const plan = page.getByRole("dialog").getByRole("combobox", { name: "Plano" });
+  for (const [where, title, plans] of [["playing", "Metaphor: ReFantazio", 1], ["finished", "Zelda: Echoes of Wisdom", 0], ["backlog", "Astro Bot", 1]] as const) {
+    await goTo(page, "play", where);
+    await row(page, title).getByRole("heading").getByRole("button").click();
+    await expect(plan).toHaveCount(plans);
+    const tops = await page.getByRole("dialog").locator("[class*=status] button").evaluateAll((all) => all.map((e) => (e as HTMLElement).offsetTop));
+    expect(new Set(tops).size).toBe(1);
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("a book asks only for the page, and for its length only when the page goes past it", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "read", "reading");
+  await row(page, "Designing Data-Intensive Applications").getByRole("heading").getByRole("button").click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("spinbutton")).toHaveCount(1);
+  await sheet.getByLabel("Page", { exact: true }).fill("640");
+  await sheet.getByLabel("Total pages").fill("672");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet).toContainText("640/672 p");
+  await sheet.getByRole("button", { name: "Details" }).click();
+  await expect(sheet.getByLabel("Total pages")).toHaveCount(0);
+});
+
+test("Read is reading, want to read and finished, narrowed by genre everywhere", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "read", "want");
+  await expect(page.getByRole("article")).toHaveCount(4);
+  await choose(page, "Genre", /^Fiction/);
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(row(page, "Project Hail Mary")).toBeVisible();
+  await goTo(page, "read", "done");
+  await expect(page.getByRole("article")).toHaveCount(3);
+  await choose(page, "Genre", /^Manga/);
+  await expect(page.getByRole("article")).toHaveCount(1);
+});

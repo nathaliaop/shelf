@@ -1,0 +1,59 @@
+import { t } from "@/i18n";
+import { useShelf } from "@/store/shelfStore";
+import { Paper } from "@/ui/marks";
+import css from "./About.module.css";
+
+/** Each service, and what only it knows. */
+const SOURCES = [
+  { covers: "tvMovies", from: [["TMDB", "https://www.themoviedb.org", null]] },
+  { covers: "animeManga", from: [["AniList", "https://anilist.co", null]] },
+  {
+    covers: "books",
+    from: [
+      ["Open Library", "https://openlibrary.org", "titles"],
+      ["Wikidata", "https://www.wikidata.org", "country"],
+      ["Audible", "https://www.audible.com", "audioLength"],
+    ],
+  },
+  {
+    covers: "games",
+    from: [
+      ["RAWG", "https://rawg.io", "titles"],
+      ["Steam", "https://store.steampowered.com", "yourGames"],
+      ["ProtonDB", "https://www.protondb.com", "deck"],
+      ["Wikidata", "https://www.wikidata.org", "country"],
+    ],
+  },
+] as const;
+
+export function About() {
+  const demo = useShelf((s) => s.demo);
+  const words = t().about;
+  return (
+    <div className={css.page}>
+      <Paper className={css.card}>
+        <h2>{words.dataTitle}</h2>
+        {demo && <p>{words.demo}</p>}
+        <dl className={css.sources}>
+          {SOURCES.map(({ covers, from }) => (
+            <div key={covers}>
+              <dt>{words.covers[covers]}</dt>
+              <dd>
+                {from.map(([name, href, gives]) => (
+                  <span key={name}>
+                    {gives && `${words.gives[gives]}: `}
+                    <a href={href} target="_blank" rel="noreferrer">
+                      {name}
+                    </a>
+                  </span>
+                ))}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p>{words.typedIn}</p>
+      </Paper>
+      <p className={css.credit}>{words.credit}</p>
+    </div>
+  );
+}

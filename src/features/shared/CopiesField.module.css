@@ -1,0 +1,19 @@
+.copies {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.copies > ul {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.copies > ul > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.copies > ul > li > :nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}

@@ -1,0 +1,132 @@
+:root {
+  --paper: #fafcff;
+  --grid: #d8e3f3;
+  --ink: #2b3355;
+  --ink-soft: #59618a;
+  --tab: #d8e3f3;
+  --bar: #ffffff;
+  --track: #ffffff;
+  --coral: #e8796b;
+  --coral-light: #f6b8ac;
+  --coral-ink: #241018;
+  --stamp: #b23a2e;
+  --blue: #5b93d6;
+  --blue-light: #a3c4ea;
+  --plum: #6d4a9c;
+  --plum-light: #a48bc8;
+  /* Things stuck on the page keep their own colours at night. */
+  --card: #ffffff;
+  --card-ink: #2b3355;
+  --card-soft: #59618a;
+  --sticky: #ffe38a;
+  --sage: #bfe0bb;
+  --leaf: #6fa66b;
+  --shadow: rgb(43 51 85 / 0.26);
+  --hand: "Caveat Brush", "Hiragino Maru Gothic ProN", "Klee One", "Yu Gothic UI", cursive;
+  --text: "Patrick Hand", "Hiragino Maru Gothic ProN", "Klee One", "Yu Gothic UI", "Noto Sans JP", cursive;
+  color-scheme: light;
+}
+
+:root[data-paper="dark"] {
+  --paper: #1c2138;
+  --grid: #283052;
+  --ink: #eef1fb;
+  --ink-soft: #b4bcdc;
+  --tab: #2e3760;
+  --bar: #161a2e;
+  --track: #12162a;
+  --stamp: #ff9d8e;
+  --card: #f4f5fa;
+  --shadow: rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html {
+  background: var(--paper);
+  -webkit-text-size-adjust: 100%;
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 22px 22px,
+    var(--paper);
+  color: var(--ink);
+  font: 400 19px/1.25 var(--text);
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+figure {
+  margin: 0;
+  padding: 0;
+}
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--hand);
+  font-weight: 400;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+ul,
+ol {
+  list-style: none;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+a {
+  color: inherit;
+}
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

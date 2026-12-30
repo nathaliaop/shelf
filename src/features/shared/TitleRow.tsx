@@ -1,0 +1,73 @@
+import type { ReactNode } from "react";
+import { togglePin } from "@/domain/mutations";
+import { isPinned } from "@/domain/progress";
+import type { MediaItem } from "@/domain/types";
+import { editItem } from "@/store/shelfStore";
+import { openItem } from "@/store/uiStore";
+import { t } from "@/i18n";
+import { cx } from "@/ui/cx";
+import { Icon } from "@/ui/Icon";
+import { Polaroid, type TapeTone } from "@/ui/Polaroid";
+import css from "./TitleRow.module.css";
+
+interface Props {
+  item: MediaItem;
+  index: number;
+  /** One line under the title. */
+  meta: ReactNode;
+  children?: ReactNode;
+  tape?: TapeTone;
+  isNew?: boolean;
+  /** Offers the pin that keeps it on top. */
+  canPin?: boolean | undefined;
+}
+
+function pin(item: MediaItem): void {
+  editItem(item.id, togglePin);
+  // It has just gone up there.
+  if (!isPinned(item) && item.status === "active") window.scrollTo?.({ top: 0, behavior: "smooth" });
+}
+
+/** One title on the page: a taped photo with its notes beside it, swapping sides as you go down. */
+export function TitleRow({ item, index, meta, children, tape, isNew, canPin }: Props) {
+  const runs = item.runs.length;
+  return (
+    <article className={cx(css.row, index % 2 === 1 && css.flip)}>
+      <Polaroid item={item} index={index} onOpen={() => openItem(item.id)} tape={tape} isNew={isNew} badge={runs > 1 ? `×${runs}` : undefined} />
+      <div className={css.notes}>
+        <div className={css.heading}>
+          <h2>
+            <button type="button" className={css.title} onClick={() => openItem(item.id)}>
+              {item.title}
+            </button>
+          </h2>
+          {canPin && (
+            <button type="button" className={css.pin} aria-label={t().common.pin(item.title)} aria-pressed={isPinned(item)} onClick={() => pin(item)}>
+              <Icon name="pin" />
+            </button>
+          )}
+        </div>
+        {item.subtitle && <p className={css.subtitle}>{item.subtitle}</p>}
+        <p className={css.meta}>{meta}</p>
+        {children}
+      </div>
+    </article>
+  );
+}
+
+export const Rows = ({ children }: { children: ReactNode }) => <div className={css.rows}>{children}</div>;
+export const Actions = ({ children }: { children: ReactNode }) => <div className={css.actions}>{children}</div>;
+
+/** The line above a list: filters on one side, things to do on the other. */
+export const Toolbar = ({ filters, children }: { filters?: ReactNode; children?: ReactNode }) => (
+  <div className={css.toolbar}>
+    <div className={css.toolbarFilters}>{filters}</div>
+    {children && <div className={css.toolbarActions}>{children}</div>}
+  </div>
+);
+export const SectionTitle = ({ children, aside }: { children: ReactNode; aside?: ReactNode }) => (
+  <div className={css.section}>
+    <h2>{children}</h2>
+    {aside && <span>{aside}</span>}
+  </div>
+);

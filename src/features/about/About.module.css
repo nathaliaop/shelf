@@ -1,0 +1,43 @@
+.page {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 620px);
+}
+.card {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+}
+.card h2 {
+  font-size: 23px;
+}
+.sources {
+  display: grid;
+  margin: 0;
+}
+.sources > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 14px;
+  min-height: 44px;
+  border-bottom: 2px dashed currentColor;
+}
+.sources dd {
+  display: grid;
+  justify-items: end;
+  margin: 0;
+  padding: 4px 0;
+}
+.sources dd > span {
+  line-height: 36px;
+}
+.sources a {
+  padding: 8px 0;
+  color: inherit;
+}
+.credit {
+  color: var(--ink-soft);
+  font-size: 17px;
+}

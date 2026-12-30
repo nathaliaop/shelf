@@ -1,0 +1,87 @@
+import type { ReactNode } from "react";
+import type { Category } from "@/domain/types";
+import { t } from "@/i18n";
+import { useWide } from "@/features/shared/hooks";
+import { useSync } from "@/services/sync/engine";
+import { addressOf, SECTION_NAMES, tabsOf, toHash, type Route, type Tab } from "@/store/routes";
+import { goSection, openDialog, openSide, useUi } from "@/store/uiStore";
+import { Button, IconButton } from "@/ui/Button";
+import { Tabs } from "@/ui/controls";
+import { Icon } from "@/ui/Icon";
+import css from "./Chrome.module.css";
+import { ThemeToggle } from "./ThemeToggle";
+import { Wordmark } from "./Wordmark";
+
+const ADD_HERE: Record<string, Category> = {
+  "watch-tv": "tv",
+  "watch-next": "tv",
+  "watch-movies": "movies",
+  "watch-anime": "anime",
+};
+function categoryHere(route: Route, showing: Record<string, string>): Category {
+  if (route.section === "read") return showing["read-genre"] === "manga" ? "manga" : "books";
+  if (toHash(route) === "watch-next" && showing["watch-next"] === "courses") return "courses";
+  return ADD_HERE[toHash(route)] ?? (route.section === "play" ? "games" : "books");
+}
+
+function MainNav() {
+  const current = useUi((s) => (s.side ? null : s.route.section));
+  return (
+    <nav className={css.nav} aria-label={t().nav.main}>
+      {SECTION_NAMES.map((name) => (
+        <button key={name} type="button" aria-current={name === current ? "page" : undefined} onClick={() => goSection(name)}>
+          <Icon name={name} size={22} />
+          {t().sections[name]}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+export function Chrome({ children }: { children: ReactNode }) {
+  const route = useUi((s) => s.route);
+  const filters = useUi((s) => s.filters);
+  const side = useUi((s) => s.side);
+  const whole = useUi((s) => s.whole);
+  const wide = useWide();
+  const syncFailed = useSync((s) => s.state === "error");
+  return (
+    <>
+      <header className={css.header}>
+        <button type="button" className={css.home} onClick={() => goSection("year")} aria-label={t().nav.home}>
+          <Wordmark />
+        </button>
+        <MainNav />
+        <div className={css.tools}>
+          <Button onClick={() => openDialog({ type: "add", category: categoryHere(route, filters) })}>{t().common.addTitle}</Button>
+          <IconButton icon="info" label={t().nav.about} aria-current={side === "about" ? "page" : undefined} onClick={() => openSide("about")} />
+          <ThemeToggle />
+          <IconButton icon="settings" label={syncFailed ? t().nav.settingsAlert : t().nav.settings} className={syncFailed ? css.alert : undefined} aria-current={side === "settings" ? "page" : undefined} onClick={() => openSide("settings")} />
+        </div>
+      </header>
+      <main className={css.main} data-page={side ?? addressOf(route, whole)}>
+        {side ? (
+          <h1 className={css.title}>{t()[side].title}</h1>
+        ) : wide && !whole ? (
+          <div className={css.back}>
+            <IconButton icon="left" label={t().nav.back(t().sections[route.section])} onClick={() => goSection(route.section)} />
+            <h1>{t().tabs[route.tab]}</h1>
+          </div>
+        ) : wide ? (
+          <h1 className="visually-hidden">{t().sections[route.section]}</h1>
+        ) : (
+          <>
+            <h1 className="visually-hidden">{t().sections[route.section]}</h1>
+            <Tabs
+              label={t().nav.pages(t().sections[route.section])}
+              options={tabsOf(route.section).map((value) => ({ value, label: t().tabs[value] }))}
+              value={route.tab as Tab}
+              onChange={(tab) => goSection(route.section, tab)}
+            />
+          </>
+        )}
+        {children}
+      </main>
+    </>
+  );
+}

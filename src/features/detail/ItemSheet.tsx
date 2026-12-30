@@ -1,0 +1,133 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { isCourse, isGame, isMovie, isSeries, mediumOf } from "@/domain/kinds";
+import { finishRun, reopen, startRun, toggleFavorite } from "@/domain/mutations";
+import { aimsFor100, isComing, isComplete100 } from "@/domain/progress";
+import type { MediaItem } from "@/domain/types";
+import { t } from "@/i18n";
+import { comesOut, platformName } from "@/i18n/format";
+import { BookQuotes } from "@/features/quotes/BookQuotes";
+import { formatNames, joined } from "@/features/shared/describe";
+import { editReading } from "@/features/shared/editReading";
+import { useLibrary, useToday } from "@/features/shared/hooks";
+import { editItem, setGoal100 } from "@/store/shelfStore";
+import { closeDialog } from "@/store/uiStore";
+import { Button } from "@/ui/Button";
+import { Icon } from "@/ui/Icon";
+import { Tabs } from "@/ui/controls";
+import { Polaroid } from "@/ui/Polaroid";
+import { Sheet } from "@/ui/Sheet";
+import { Achievements, Completion, hasAchievements } from "./Completion";
+import { Details } from "./Details";
+import { Episodes } from "./Episodes";
+import css from "./ItemSheet.module.css";
+import { Lessons } from "./Lessons";
+import { PlanLine } from "./PlanLine";
+import { ReadingProgress } from "./ReadingProgress";
+import { Runs } from "./Runs";
+
+type Pane = "main" | "achievements" | "runs" | "quotes" | "lookups" | "edit";
+const mainLabel = (item: MediaItem): string => {
+  if (isSeries(item)) return t().detail.episodes;
+  return item.kind === "course" ? t().detail.lessons : t().detail.progress;
+};
+const runsLabel = (item: MediaItem): string => (isMovie(item) ? t().detail.viewings : t().detail.runs[mediumOf(item)]);
+
+/** Start, finish or reopen, whichever makes sense now. Movies are logged as viewings instead. */
+function StatusButtons({ item, onLog }: { item: MediaItem; onLog: () => void }) {
+  const now = useToday();
+  if (isMovie(item)) return <Button onClick={onLog}>{item.runs.length ? t().detail.logAnother : t().detail.iWatchedIt}</Button>;
+  const medium = mediumOf(item);
+  if (item.status === "active") {
+    return (
+      <>
+        {/* A show is finished by its last episode. */}
+        {!(isSeries(item) && item.episodes.length > 0) && (
+          <Button tone="sage" onClick={() => editReading(item, finishRun(now))}>
+            {t().detail.finished[medium]}
+          </Button>
+        )}
+        <Button tone="plain" onClick={() => editItem(item.id, (i) => ({ ...i, status: "dropped" }))}>
+          {t().detail.putDown}
+        </Button>
+      </>
+    );
+  }
+  if (item.status === "finished") {
+    return (
+      <>
+        <Button onClick={() => editItem(item.id, startRun(now))}>{t().detail.again[medium]}</Button>
+        <Button tone="plain" onClick={() => editItem(item.id, reopen)}>
+          {t().detail.notFinished}
+        </Button>
+      </>
+    );
+  }
+  return <Button onClick={() => editItem(item.id, startRun(now))}>{item.runs.length ? t().common.resume : item.kind === "course" ? t().watch.startCourse : t()[medium].start}</Button>;
+}
+
+function MainPane({ item }: { item: MediaItem }): ReactNode {
+  if (isGame(item)) return <Completion item={item} />;
+  if (isSeries(item)) return <Episodes item={item} />;
+  if (isCourse(item)) return <Lessons item={item} />;
+  return <ReadingProgress item={item} />;
+}
+
+export function ItemSheet({ id }: { id: string }) {
+  const item = useLibrary().items.find((i) => i.id === id);
+  const [pane, setPane] = useState<Pane>("main");
+  const [logging, setLogging] = useState(false);
+  const now = useToday();
+  if (!item) return null;
+  const log = (): void => {
+    setPane("runs");
+    setLogging(true);
+  };
+  const shown: Pane = isMovie(item) && pane === "main" ? "runs" : pane;
+  const panes: { value: Pane; label: string }[] = [
+    ...(isMovie(item) ? [] : [{ value: "main" as const, label: mainLabel(item) }]),
+    ...(hasAchievements(item) ? [{ value: "achievements" as const, label: t().detail.achievements }] : []),
+    { value: "runs", label: runsLabel(item) },
+    ...(mediumOf(item) === "read" ? [{ value: "quotes" as const, label: t().quotes.tab }] : []),
+    ...(item.highlights.some((h) => h.kind === "lookup") ? [{ value: "lookups" as const, label: t().quotes.lookups }] : []),
+    { value: "edit", label: t().detail.details },
+  ];
+  return (
+    <Sheet
+      title={item.title}
+      onClose={closeDialog}
+      header={
+        <div className={css.head}>
+          <Polaroid item={{ ...item, favorite: false }} onOpen={() => setPane("runs")} />
+          <div>
+            <p className={css.kicker}>{joined(t().kinds[item.kind], item.platform && platformName(item.platform), formatNames(item), item.provider)}</p>
+            <h2>{item.title}</h2>
+            {item.subtitle && <p>{item.subtitle}</p>}
+            <p className={css.credit}>{joined(item.creator, item.year, isComing(item, now) && comesOut(item.releaseDate!, now))}</p>
+            <button type="button" className={css.favorite} aria-pressed={item.favorite} onClick={() => editItem(item.id, toggleFavorite)}>
+              <span aria-hidden="true">{item.favorite ? "★" : "☆"}</span> {t().common.favorite}
+            </button>
+            {isGame(item) && (item.status === "active" || item.status === "finished") && (
+              <button type="button" className={css.favorite} aria-pressed={aimsFor100(item) || isComplete100(item)} disabled={isComplete100(item)} onClick={() => setGoal100(item.id, !aimsFor100(item))}>
+                <Icon name="trophy" size={22} /> 100%
+              </button>
+            )}
+            <PlanLine item={item} />
+          </div>
+        </div>
+      }
+    >
+      <div className={css.status}>
+        <StatusButtons item={item} onLog={log} />
+      </div>
+      <Tabs label={t().detail.about} options={panes} value={shown} onChange={setPane} />
+      {shown === "main" && <MainPane item={item} />}
+      {shown === "achievements" && <Achievements item={item} />}
+      {shown === "runs" && <Runs item={item} logging={logging} onLogged={() => setLogging(false)} />}
+      {shown === "quotes" && <BookQuotes key="quotes" item={item} kind="quote" />}
+      {shown === "lookups" && <BookQuotes key="lookups" item={item} kind="lookup" />}
+      {shown === "edit" && <Details item={item} onDone={() => setPane("main")} />}
+    </Sheet>
+  );
+}

@@ -1,0 +1,68 @@
+.card {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 18px 16px 12px;
+}
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font: 400 21px/1.1 var(--hand);
+}
+.head h2 {
+  font-size: 23px;
+}
+.head strong {
+  font-weight: 400;
+}
+.plot {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+}
+.month {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  padding: 6px 2px 0;
+  border: 0;
+  background: none;
+  font-size: 17px;
+  line-height: 1;
+}
+.column {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 28px;
+  height: 84px;
+  border-bottom: 2px solid var(--ink);
+}
+.bar {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: 100%;
+  border-radius: 5px 3px 0 0;
+  overflow: hidden;
+  transition: height 0.3s;
+}
+.bar > span {
+  flex-basis: 0;
+}
+.picked {
+  outline: 2px solid var(--ink);
+}
+.name {
+  padding: 2px 5px;
+  border-radius: 6px 5px 7px 4px;
+}
+/* This month. */
+.month[aria-current] .name {
+  background: var(--ink);
+  color: var(--paper);
+}
+.split {
+  text-align: center;
+}

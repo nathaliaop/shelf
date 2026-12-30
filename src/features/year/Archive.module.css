@@ -1,0 +1,74 @@
+.facet {
+  justify-self: start;
+}
+.list li {
+  border-bottom: 2px dashed var(--tab);
+}
+.list button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 74px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.list button:hover strong {
+  text-decoration: underline wavy var(--coral) 2px;
+  text-underline-offset: 5px;
+}
+.cover {
+  flex: none;
+  width: 44px;
+  height: 58px;
+  border: 3px solid var(--card);
+  box-shadow: 0 1px 4px var(--shadow);
+  rotate: -2deg;
+}
+.text {
+  flex: 1;
+}
+.text strong {
+  display: block;
+  font: 400 22px/1.05 var(--hand);
+  overflow-wrap: anywhere;
+}
+.text em {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 9px 7px 10px 6px;
+  background: var(--sage);
+  color: var(--card-ink);
+  font-size: 16px;
+  font-style: normal;
+}
+.text small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-soft);
+  font-size: 17px;
+  line-height: 1.12;
+}
+.date {
+  flex: none;
+  color: var(--stamp);
+  font: 400 19px/1 var(--hand);
+}
+.grid {
+  --photo-w: 116px;
+  --photo-h: 128px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 30px 24px;
+  padding: 20px 0 10px;
+}
+@media (min-width: 720px) {
+  .grid {
+    justify-content: flex-start;
+    padding-inline: 8px;
+  }
+}

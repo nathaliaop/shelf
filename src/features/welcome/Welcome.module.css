@@ -1,0 +1,29 @@
+.page {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 18px;
+  min-height: 100dvh;
+  padding: 24px 18px;
+  text-align: center;
+}
+.page h1 {
+  font-size: 34px;
+  margin-bottom: 8px;
+}
+.card {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 360px);
+  padding: 26px 20px 22px;
+  rotate: -1deg;
+}
+.small {
+  color: var(--ink-soft);
+  font-size: 17px;
+}
+.choices {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

@@ -1,0 +1,31 @@
+.page {
+  display: grid;
+  gap: 14px;
+}
+.search {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.photos {
+  --photo-w: 100%;
+  --photo-h: 104px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 26px 14px;
+  align-items: start;
+  padding: 14px 4px 8px;
+}
+.source {
+  color: var(--ink-soft);
+  font-size: 17px;
+  line-height: 1.15;
+}
+.photos button {
+  width: 100%;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

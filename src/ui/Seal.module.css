@@ -1,0 +1,28 @@
+.seal {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 100px;
+  height: 100px;
+  padding: 0;
+  border: 0;
+  background: none;
+  rotate: 8deg;
+  filter: drop-shadow(0 2px 3px var(--shadow));
+}
+.seal svg {
+  position: absolute;
+  inset: 0;
+}
+.seal span {
+  position: relative;
+  max-width: 68px;
+  color: #10240f;
+  font: 400 17px/0.95 var(--hand);
+}
+.seal strong {
+  display: block;
+  font-size: 30px;
+  font-weight: 400;
+}

@@ -1,0 +1,15 @@
+.wordmark {
+  position: relative;
+  display: inline-block;
+  color: var(--ink);
+  font: 400 34px/1 var(--hand);
+  white-space: nowrap;
+  rotate: -3deg;
+}
+.wordmark svg {
+  position: absolute;
+  left: 0;
+  bottom: -8px;
+  width: 100%;
+  height: 9px;
+}
