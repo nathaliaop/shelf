@@ -8,9 +8,9 @@ test("a quote is just the quote until it is tapped, and KOReader's can be change
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("button", { name: "Highlights" }).click();
   await expect(sheet.getByText("Parkinson’s law")).toHaveCount(0);
-  await expect(sheet.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+  await expect(sheet.getByTitle("Edit", { exact: true })).toHaveCount(0);
   await sheet.getByText("Productivity is a trap.").click();
-  await sheet.getByRole("button", { name: "Edit", exact: true }).click();
+  await sheet.getByTitle("Edit", { exact: true }).click();
   await sheet.getByLabel("Quote", { exact: true }).fill("Productivity is a trap!");
   await sheet.getByRole("button", { name: "Save" }).click();
   await expect(sheet.getByText("Productivity is a trap!")).toBeVisible();
@@ -68,7 +68,7 @@ test("a quote from a paper book is typed, corrected, starred and removed", async
   await sheet.getByRole("button", { name: "Save" }).click();
   await expect(sheet.getByRole("heading", { name: "Replication" })).toBeVisible();
   await sheet.getByText("Typed by hnd").click();
-  await sheet.getByRole("button", { name: "Edit", exact: true }).click();
+  await sheet.getByTitle("Edit", { exact: true }).click();
   await sheet.getByLabel("Quote", { exact: true }).fill("Typed by hand");
   await sheet.getByRole("button", { name: "Save" }).click();
   await sheet.getByRole("button", { name: "Favourite quote of this book" }).click();

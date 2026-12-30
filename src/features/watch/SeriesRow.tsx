@@ -43,9 +43,9 @@ export function SeriesRow({ item, index, canPin }: { item: MediaItem; index: num
             {episodeCode(next)}
           </Button>
         )}
-        {(item.later || canWatch) && (
+        {item.later && (
           <Button tone="plain" onClick={() => editItem(item.id, toggleLater)}>
-            {item.later ? t().watch.backInLine : t().watch.later}
+            {t().watch.backInLine}
           </Button>
         )}
         {!item.episodes.length && <Button onClick={() => openItem(item.id)}>{t().watch.addEpisodes}</Button>}

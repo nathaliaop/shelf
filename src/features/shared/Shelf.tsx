@@ -33,10 +33,9 @@ export const ShelfTitle = ({ children, onOpen, aside }: { children: ReactNode; o
 );
 
 const ORDER: Record<Status, number> = { queued: 0, finished: 1, dropped: 2, active: 3 };
-/** What is to come, then what was finished last. Titles in progress are already on top of the page. */
-export function glimpse(items: MediaItem[]): MediaItem[] {
-  const resting = items.filter((i) => i.status !== "active");
-  return [...(resting.length ? resting : items)].sort((a, b) => ORDER[a.status] - ORDER[b.status] || (lastFinished(b) ?? "").localeCompare(lastFinished(a) ?? "") || byWarmth(a, b));
+/** What is to come, then what was finished last. What is `above`, on top of the page, is not shown twice. */
+export function glimpse(items: MediaItem[], above: MediaItem[] = []): MediaItem[] {
+  return items.filter((i) => !above.includes(i)).sort((a, b) => ORDER[a.status] - ORDER[b.status] || (lastFinished(b) ?? "").localeCompare(lastFinished(a) ?? "") || byWarmth(a, b));
 }
 const noteOf = (item: MediaItem): string => {
   const date = item.status === "finished" ? lastFinished(item) : null;

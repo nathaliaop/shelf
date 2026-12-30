@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { isCourse, isGame, isMovie, isSeries, mediumOf } from "@/domain/kinds";
-import { finishRun, reopen, startRun, toggleFavorite } from "@/domain/mutations";
+import { finishRun, reopen, startRun, toggleFavorite, toggleLater } from "@/domain/mutations";
 import { aimsFor100, isComing, isComplete100 } from "@/domain/progress";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
@@ -20,7 +20,7 @@ import { StickyNote } from "@/ui/marks";
 import { Polaroid } from "@/ui/Polaroid";
 import { Sheet } from "@/ui/Sheet";
 import { Achievements, Completion, hasAchievements } from "./Completion";
-import { TitleFoot } from "./Details";
+import { EditForm, TitleTools } from "./Details";
 import { Episodes } from "./Episodes";
 import css from "./ItemSheet.module.css";
 import { Lessons } from "./Lessons";
@@ -47,6 +47,11 @@ function StatusButtons({ item, onLog }: { item: MediaItem; onLog: () => void }) 
         {!(isSeries(item) && item.episodes.length > 0) && (
           <Button tone="sage" onClick={() => editReading(item, finishRun(now))}>
             {t().detail.finished[medium]}
+          </Button>
+        )}
+        {isSeries(item) && (
+          <Button tone="plain" onClick={() => editItem(item.id, toggleLater)}>
+            {item.later ? t().watch.backInLine : t().watch.later}
           </Button>
         )}
         <Button tone="plain" onClick={() => editItem(item.id, (i) => ({ ...i, status: "dropped" }))}>
@@ -97,6 +102,16 @@ export function ItemSheet({ id }: { id: string }) {
       <StatusButtons item={item} onLog={log} />
     </div>
   );
+  const tools = (
+    <TitleTools
+      item={item}
+      editing={editing}
+      onEdit={() => {
+        setPane("main");
+        setEditing(true);
+      }}
+    />
+  );
   const shown: Pane = isMovie(item) && pane === "main" ? "runs" : pane;
   const panes: { value: Pane; label: string }[] = [
     ...(isMovie(item) ? [] : [{ value: "main" as const, label: mainLabel(item) }]),
@@ -131,6 +146,7 @@ export function ItemSheet({ id }: { id: string }) {
             </div>
           </div>
           {wide && status}
+          {wide && tools}
           {notes && (
             <StickyNote className={css.thoughts}>{notes}</StickyNote>
           )}
@@ -147,7 +163,8 @@ export function ItemSheet({ id }: { id: string }) {
       {shown === "runs" && !editing && <Runs item={item} logging={logging} onLogged={() => setLogging(false)} />}
       {shown === "quotes" && <BookQuotes key="quotes" item={item} kind="quote" />}
       {shown === "lookups" && <BookQuotes key="lookups" item={item} kind="lookup" />}
-      {shown === panes[0]!.value && <TitleFoot item={item} editing={editing} onEdit={setEditing} />}
+      {editing && <EditForm item={item} onDone={() => setEditing(false)} />}
+      {!wide && shown === panes[0]!.value && <footer className={css.foot}>{tools}</footer>}
     </Sheet>
   );
 }

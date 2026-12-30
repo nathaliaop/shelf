@@ -14,7 +14,6 @@ import { useFilter, useItems, useToday } from "@/features/shared/hooks";
 import { ProgressLine } from "@/features/shared/ProgressLine";
 import { RunsOn } from "@/features/shared/RunsOn";
 import { Actions, Rows, SectionTitle, TitleRow, Toolbar } from "@/features/shared/TitleRow";
-import { STANDALONE } from "@/services/capabilities";
 import { editItem, setGoal100 } from "@/store/shelfStore";
 import { openDialog, openItem, useUi } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
@@ -196,13 +195,6 @@ export const BELONGS: Record<keyof typeof TABS, (g: MediaItem) => boolean> = {
   finished: (g) => isComplete100(g) || (g.status === "finished" && !aimsFor100(g)),
 };
 
-export const SyncSteam = () =>
-  STANDALONE ? null : (
-    <Button tone="plain" onClick={() => openDialog({ type: "steam" })}>
-      {t().common.syncSteam}
-    </Button>
-  );
-
 export function Play() {
   const tab = useUi((s) => (s.route.section === "play" ? s.route.tab : "playing"));
   const all = useItems(isGame);
@@ -213,9 +205,8 @@ export function Play() {
   const Tab = TABS[tab];
   return (
     <>
-      <Toolbar>
-        {(tab === "playing" || tab === "complete") && <SyncSteam />}
-        {platforms.length > 0 && (
+      {platforms.length > 0 && (
+        <Toolbar>
           <Select
             narrow
             label={t().common.platform}
@@ -223,8 +214,8 @@ export function Play() {
             onChange={setPlatform}
             options={[{ value: "all", label: t().play.allPlatforms, count: games.length }, ...platforms.map((p) => ({ value: p as string, label: platformName(p), count: games.filter((g) => isOn(g, p)).length }))]}
           />
-        )}
-      </Toolbar>
+        </Toolbar>
+      )}
       <Tab games={platform === "all" ? games : games.filter((g) => isOn(g, platform as Platform))} />
     </>
   );

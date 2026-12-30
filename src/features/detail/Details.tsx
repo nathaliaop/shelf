@@ -12,7 +12,8 @@ import { Button } from "@/ui/Button";
 import { ConfirmButton } from "@/ui/ConfirmButton";
 import css from "./ItemSheet.module.css";
 
-function EditForm({ item, onDone }: { item: MediaItem; onDone: () => void }) {
+/** Corrects your copy, in the place of the first page. */
+export function EditForm({ item, onDone }: { item: MediaItem; onDone: () => void }) {
   const [patch, setPatch] = useState<Partial<MediaItem>>({});
   return (
     <form
@@ -36,31 +37,28 @@ function EditForm({ item, onDone }: { item: MediaItem; onDone: () => void }) {
   );
 }
 
-/** The little there is to do about the title itself, quietly under its first page: correct your copy, take it off the shelf, and see where its data came from. */
-export function TitleFoot({ item, editing, onEdit }: { item: MediaItem; editing: boolean; onEdit: (editing: boolean) => void }) {
+/** The little there is to do about the title itself, quietly: correct your copy, take it off the shelf, and see where its data came from. */
+export function TitleTools({ item, editing, onEdit }: { item: MediaItem; editing: boolean; onEdit: () => void }) {
   return (
-    <footer className={css.foot}>
-      {editing && <EditForm item={item} onDone={() => onEdit(false)} />}
-      <div className={css.quiet}>
-        {hasOwnDetails(item) && !editing && (
-          <Button tone="plain" icon="edit" onClick={() => onEdit(true)}>
-            {t().common.edit}
-          </Button>
-        )}
-        <ConfirmButton
-          label={t().detail.delete}
-          question={t().detail.deleteAsk(item.title)}
-          onConfirm={() => {
-            closeDialog();
-            removeItem(item.id);
-          }}
-        />
-        {item.source === "rawg" && (
-          <a href={`https://rawg.io/games/${item.externalId}`} target="_blank" rel="noreferrer">
-            {t().about.gameData}
-          </a>
-        )}
-      </div>
-    </footer>
+    <div className={css.quiet}>
+      {hasOwnDetails(item) && !editing && (
+        <Button tone="plain" icon="edit" onClick={() => onEdit()}>
+          {t().common.edit}
+        </Button>
+      )}
+      <ConfirmButton
+        label={t().detail.delete}
+        question={t().detail.deleteAsk(item.title)}
+        onConfirm={() => {
+          closeDialog();
+          removeItem(item.id);
+        }}
+      />
+      {item.source === "rawg" && (
+        <a href={`https://rawg.io/games/${item.externalId}`} target="_blank" rel="noreferrer">
+          {t().about.gameData}
+        </a>
+      )}
+    </div>
   );
 }

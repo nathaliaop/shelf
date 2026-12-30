@@ -11,7 +11,7 @@ import { useLibrary, useToday } from "@/features/shared/hooks";
 import { applySteam, bringSteam, fetchSteamAchievements, fetchSteamLibrary, matchSteam, STEAM_STATES, steamStateOf, type SteamAchievements, type SteamGame, type SteamState } from "@/services/imports/steam";
 import { editSettings, putItems, useShelf } from "@/store/shelfStore";
 import { notify } from "@/store/toastStore";
-import { closeDialog, openSide } from "@/store/uiStore";
+import { closeDialog } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
 import { CheckBox } from "@/ui/marks";
 import { Select } from "@/ui/Select";
@@ -112,12 +112,6 @@ export function SteamSheet() {
 
   return (
     <Sheet title={t().common.syncSteam} onClose={closeDialog}>
-      {!steamId && (
-        <>
-          <p>{t().imports.steamNeedsId}</p>
-          <Button onClick={() => openSide("settings")}>{t().imports.openSettings}</Button>
-        </>
-      )}
       {error && <p role="alert">{error}</p>}
       {steamId && !error && (!games || !ready) && <p>{t().imports.steamLooking(seen, untracked.length)}</p>}
       {games && ready && (

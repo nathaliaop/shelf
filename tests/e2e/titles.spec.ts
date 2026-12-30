@@ -185,7 +185,6 @@ test("Steam: hours and achievements arrive together", async ({ page }) => {
   await openSample(page);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByLabel("Steam ID").fill("76561190000000000");
-  await goTo(page, "play", "playing");
   await page.getByRole("button", { name: "Sync Steam" }).click();
   // Everything comes, but for what is unticked.
   await expect(page.getByRole("checkbox", { name: "Hollow Test" })).toBeChecked();
@@ -330,10 +329,12 @@ test("Read is reading, want to read and finished, narrowed by genre everywhere",
   await expect(page.getByRole("article")).toHaveCount(1);
 });
 
-test("a show can wait: out of the way with one tap, back with another", async ({ page }) => {
+test("a show can wait: put out of the way on its own page, back with one tap", async ({ page }) => {
   await openSample(page);
   await goTo(page, "watch", "next");
-  await row(page, "Severance").getByRole("button", { name: "Later", exact: true }).click();
+  await row(page, "Severance").getByRole("heading").getByRole("button").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Later", exact: true }).click();
+  await page.keyboard.press("Escape");
   await expect(row(page, "Severance")).toBeHidden();
   await goTo(page, "year", "overview");
   await expect(page.getByRole("main").getByText("Severance")).toHaveCount(0);
@@ -373,7 +374,6 @@ test("Steam: a wrong guess is corrected in the list, before it comes", async ({ 
   await openSample(page);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByLabel("Steam ID").fill("76561190000000000");
-  await goTo(page, "play", "playing");
   await page.getByRole("button", { name: "Sync Steam" }).click();
   const how = (title: string) => page.getByRole("combobox", { name: `How ${title} goes in` });
   await expect(how("Tiny Gem")).toHaveText("Dropped");

@@ -192,8 +192,6 @@
   rotate: 180deg;
 }
 .foot {
-  display: grid;
-  gap: 14px;
   margin-top: 10px;
   padding-top: 12px;
   border-top: 2px dashed var(--tab);
@@ -212,7 +210,7 @@
   color: var(--ink-soft);
   font: 400 17px/40px var(--text);
 }
-.quiet > a {
+.foot .quiet > a {
   margin-left: auto;
 }
 .module {

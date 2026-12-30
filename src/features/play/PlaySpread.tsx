@@ -9,7 +9,7 @@ import { useItems } from "@/features/shared/hooks";
 import { glimpse, Shelf, ShelfTitle, Shelves } from "@/features/shared/Shelf";
 import { Rows } from "@/features/shared/TitleRow";
 import { goSection } from "@/store/uiStore";
-import { BELONGS, byGoal, percent, Play, PlayingRow, SyncSteam } from "./Play";
+import { BELONGS, byGoal, percent, Play, PlayingRow } from "./Play";
 
 const onDeck = (game: MediaItem): string => {
   const verdict = deckVerdict(game);
@@ -23,9 +23,9 @@ export function PlaySpread() {
   if (!games.length) return <Play />;
   return (
     <>
-      {playing.length > 0 ? (
+      {playing.length > 0 && (
         <section>
-          <ShelfTitle onOpen={() => goSection("play", "playing")} aside={<SyncSteam />}>
+          <ShelfTitle onOpen={() => goSection("play", "playing")}>
             {t().tabs.playing}
           </ShelfTitle>
           <Rows>
@@ -34,11 +34,9 @@ export function PlaySpread() {
             ))}
           </Rows>
         </section>
-      ) : (
-        <SyncSteam />
       )}
       <Shelves>
-        <Shelf title={t().tabs.complete} tape="amber" items={games.filter(BELONGS.complete).sort(byGoal)} note={(g) => `${percent(g)}%`} onOpen={() => goSection("play", "complete")} />
+        <Shelf title={t().tabs.complete} tape="amber" items={games.filter((g) => BELONGS.complete(g) && !playing.includes(g)).sort(byGoal)} note={(g) => `${percent(g)}%`} onOpen={() => goSection("play", "complete")} />
         <Shelf title={t().tabs.backlog} tape="amber" items={glimpse(games.filter(BELONGS.backlog))} note={onDeck} onOpen={() => goSection("play", "backlog")} />
         <Shelf title={t().tabs.finished} tape="amber" items={glimpse(games.filter(BELONGS.finished))} onOpen={() => goSection("play", "finished")} />
       </Shelves>

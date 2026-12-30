@@ -97,6 +97,16 @@ test("on an empty shelf nothing on the page climbs over the bar", async ({ page 
     });
     expect(over).toEqual([]);
   }
-  await expect(page.getByRole("main").getByRole("button", { name: "Sync Steam" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Platform" })).toHaveCount(0);
+});
+
+test("on a wide page, what is on top is not repeated further down", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openSample(page);
+  for (const section of ["read", "watch", "play"] as const) {
+    await goTo(page, section);
+    const names = await page.locator("main article h2").allInnerTexts();
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) await expect(page.getByRole("main").getByRole("listitem").filter({ hasText: name })).toHaveCount(0);
+  }
 });

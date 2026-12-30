@@ -40,8 +40,8 @@ export function WatchSpread() {
         </section>
       )}
       <Shelves>
-        <Shelf title={t().tabs.tv} tape="violet" items={glimpse(items.filter((i) => i.kind === "tv"))} onOpen={() => goSection("watch", "tv")} />
-        <Shelf title={t().tabs.anime} tape="violet" items={glimpse(items.filter((i) => i.kind === "anime_tv" || i.kind === "anime_movie"))} onOpen={() => goSection("watch", "anime")} />
+        <Shelf title={t().tabs.tv} tape="violet" items={glimpse(items.filter((i) => i.kind === "tv"), queue)} onOpen={() => goSection("watch", "tv")} />
+        <Shelf title={t().tabs.anime} tape="violet" items={glimpse(items.filter((i) => i.kind === "anime_tv" || i.kind === "anime_movie"), queue)} onOpen={() => goSection("watch", "anime")} />
         <Shelf
           title={t().tabs.movies}
           tape="pink"

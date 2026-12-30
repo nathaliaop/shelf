@@ -8,6 +8,7 @@ import { findAudioLengths } from "@/services/audiobooks";
 import { findDeckReports } from "@/services/deck";
 import { findCountries } from "@/services/countries";
 import { findNews } from "@/services/news";
+import { findSteamNews } from "@/services/steamNews";
 import { findCovers } from "@/services/covers";
 import { absorb, putItems, startBlank, useShelf } from "@/store/shelfStore";
 import type { Remote } from "./remote";
@@ -30,6 +31,7 @@ function lookUp(items: MediaItem[]): void {
   void findAudioLengths(items);
   void findDeckReports(items);
   void findNews(items);
+  void findSteamNews();
 }
 
 /** Keeps the store and a remote in step: pull and merge first, then push every change. */

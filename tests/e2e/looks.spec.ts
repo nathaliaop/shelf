@@ -83,8 +83,14 @@ for (const locale of ["en", "pt"] as const) {
         await page.getByRole("button", { name: words.nav.settings, exact: true }).click();
         await page.getByRole("button", { name: words.settings.importNx }).click();
       });
+      await page.route("**/api/steam?**", (r) => r.fulfill({ json: { games: [{ appId: "1", name: "A Game With Quite a Long Name", playtimeMins: 900, deckMins: 300, lastPlayed: 1_600_000_000 }] } }));
+      await page.route("**/api/steam/achievements?**", (r) => r.fulfill({ json: { achievements: [] } }));
+      await sheet("steam", async () => {
+        await page.getByLabel("Steam ID").fill("76561190000000000");
+        await page.getByRole("button", { name: words.common.syncSteam }).click();
+        await expect(page.getByRole("dialog").getByRole("combobox")).toBeVisible();
+      });
       await goTo(page, "play", "playing");
-      await sheet("steam", () => page.getByRole("button", { name: words.common.syncSteam }).click());
       const first = () => page.getByRole("article").first().getByRole("heading").getByRole("button").click();
       const { runs, viewings } = words.detail;
       await sheet("game", first, [runs.play]);

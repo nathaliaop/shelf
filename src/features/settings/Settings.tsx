@@ -187,6 +187,7 @@ export function Settings() {
       </Group>
       <Group title={t().settings.elsewhere}>
         {!STANDALONE && (
+          <>
             <TextField
               label="Steam ID"
               hint={steamOk ? t().settings.steamHint : t().settings.steamWrong}
@@ -198,6 +199,12 @@ export function Settings() {
                 if (value === "" || isSteamId(value)) editSettings({ steamId: value });
               }}
             />
+            {settings.steamId && (
+              <Button tone="plain" onClick={() => openDialog({ type: "steam" })}>
+                {t().common.syncSteam}
+              </Button>
+            )}
+          </>
         )}
         <Button tone="plain" onClick={() => openDialog({ type: "nx" })}>
           {t().settings.importNx}
