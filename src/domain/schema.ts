@@ -179,6 +179,8 @@ export const mediaItemSchema = z.object({
   pinned: z.boolean().default(false),
   /** Still being watched, but not now: out of the way until an episode is ticked. */
   later: z.boolean().default(false),
+  /** Ongoing game with no real ending (e.g. Just Dance, Mario Kart). */
+  endless: z.boolean().default(false),
   /** Saved to do with someone. Empty for nearly everything. */
   withWhom: z.array(z.string()).default([]),
   /** Who was there for one episode, by its id. For shows where each one stands alone. */

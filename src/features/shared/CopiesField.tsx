@@ -11,7 +11,8 @@ import css from "./CopiesField.module.css";
 /** Every format you have one book in. The first is the one you read. Another edition, with a cover of its own, is a title of its own. */
 export function CopiesField({ item, onChange }: { item: MediaItem; onChange: (patch: Partial<MediaItem>) => void }) {
   const formats: readonly Format[] = isBook(item) ? BOOK_FORMATS : GAME_FORMATS;
-  const copies: Copy[] = item.format ? copiesOf(item) : [{ format: formats[0]!, edition: "" }, ...item.alsoIn];
+  const fallback: Format = isBook(item) ? "Ebook" : formats[0]!;
+  const copies: Copy[] = item.format ? copiesOf(item) : [{ format: fallback, edition: "" }, ...item.alsoIn];
   const set = ([first, ...rest]: Copy[]): void => first && onChange({ format: first.format, edition: first.edition, alsoIn: rest });
   const change = (at: number, patch: Partial<Copy>): void => set(copies.map((copy, i) => (i === at ? { ...copy, ...patch } : copy)));
   const free = (own?: Format): Format[] => formats.filter((f) => f === own || !copies.some((c) => c.format === f));

@@ -2,7 +2,7 @@
 
 import { byYear } from "@/domain/groups";
 import { today } from "@/domain/dates";
-import { isComing, isPinned, lastFinished } from "@/domain/progress";
+import { isComing, isPinned, lastFinished, outDate } from "@/domain/progress";
 import { byWarmth } from "@/domain/stats";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
@@ -42,7 +42,14 @@ export function Movies() {
   const list = items
     .filter(KEEP[shown])
     .filter((i) => isWith(i, place) ?? seenAt(i, place))
-    .sort((a, b) => (lastFinished(b) ?? "").localeCompare(lastFinished(a) ?? "") || Number(isPinned(b)) - Number(isPinned(a)) || Number(isComing(a, now)) - Number(isComing(b, now)) || byWarmth(a, b));
+    .sort(
+      (a, b) =>
+        (lastFinished(b) ?? "").localeCompare(lastFinished(a) ?? "") ||
+        Number(isPinned(b)) - Number(isPinned(a)) ||
+        Number(isComing(b, now)) - Number(isComing(a, now)) ||
+        (isComing(a, now) && isComing(b, now) ? outDate(a).localeCompare(outDate(b)) : 0) ||
+        byWarmth(a, b),
+    );
   return (
     <>
       <Toolbar

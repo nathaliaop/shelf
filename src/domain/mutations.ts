@@ -14,7 +14,20 @@ export const toggleFavorite: ItemEdit = (item) => ({ ...item, favorite: !item.fa
 export const togglePin: ItemEdit = (item) => ({ ...item, pinned: !item.pinned });
 
 /** Out of the way for now, or back in line. */
-export const toggleLater: ItemEdit = (item) => ({ ...item, later: !item.later, pinned: false });
+export const toggleLater: ItemEdit = (item) => ({ ...item, later: !item.later, pinned: false, endless: false });
+
+/** Moves a dropped or queued title straight to paused. */
+export const pauseItem =
+  (date: IsoDate): ItemEdit =>
+  (item) => ({ ...startRun(date)(item), later: true, pinned: false, endless: false });
+
+/** Marks a game as ongoing/endless (e.g. Just Dance, Mario Kart) or turns it back into a normal playthrough. */
+export const toggleEndless =
+  (date: IsoDate): ItemEdit =>
+  (item) =>
+    item.endless
+      ? { ...item, endless: false }
+      : { ...startRun(date)(item), status: "active", later: false, pinned: false, endless: true };
 
 /** Opens a run: the first one, or a re-read, re-watch or replay. */
 export const startRun =
@@ -37,7 +50,8 @@ export const finishRun =
     const { item, run } = withOpenRun(original, date);
     const timeMins = isMovie(item) && !run.timeMins ? (item.minsPerUnit ?? 0) : placeUnit(item) === "minutes" ? (item.audioMins ?? run.timeMins) : run.timeMins;
     const progress = isMovie(item) ? 1 : isSeries(item) || (isManual(item) && run.progress > 0) ? run.progress : (item.totalUnits ?? run.progress);
-    return { ...replaceRun(item, { ...run, finishedAt: date, lastAt: null, progress, timeMins }), status: "finished", pinned: false };
+    const startedAt = run.startedAt && run.startedAt > date ? date : run.startedAt;
+    return { ...replaceRun(item, { ...run, startedAt, finishedAt: date, lastAt: null, progress, timeMins }), status: "finished", pinned: false, endless: false };
   };
 
 export const reopen: ItemEdit = (item) => {
@@ -52,14 +66,14 @@ export const unstart: ItemEdit = (item) => {
   const run = openRun(cleared);
   const empty = run && run.timeMins === 0 && !run.watched.length && !run.notes.trim() && (item.status === "finished" || run.progress === 0);
   const runs = empty ? cleared.runs.filter((r) => r.id !== run.id) : cleared.runs;
-  return { ...cleared, runs, status: "queued", later: false, pinned: false, ...(item.kind === "game" ? { goal100: null } : {}) };
+  return { ...cleared, runs, status: "queued", later: false, pinned: false, endless: false, ...(item.kind === "game" ? { goal100: null } : {}) };
 };
 
 /** Marks a title as dropped, clearing an accidental finish date if it was marked finished. */
 export const dropItem: ItemEdit = (item) => {
   const latest = currentRun(item);
   const cleared = latest && item.status === "finished" ? replaceRun(item, { ...latest, finishedAt: null }) : item;
-  return { ...cleared, status: "dropped", later: false, pinned: false, ...(item.kind === "game" ? { goal100: null } : {}) };
+  return { ...cleared, status: "dropped", later: false, pinned: false, endless: false, ...(item.kind === "game" ? { goal100: null } : {}) };
 };
 
 /** The import took it for finished, but it is still going. It aims for 100% again like any other. */

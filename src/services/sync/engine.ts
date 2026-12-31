@@ -82,6 +82,8 @@ export function startSync(remote: Remote, options: Options): () => void {
     if (stopped) return;
     const news = takeReports(useShelf.getState().library, reports, today());
     if (news.length) putItems(news);
+    const unformatted = useShelf.getState().library.items.filter((i) => i.kind.startsWith("book_") && i.format === null).map((i) => ({ ...i, format: "Ebook" as const }));
+    if (unformatted.length) putItems(unformatted);
     await push();
   };
 

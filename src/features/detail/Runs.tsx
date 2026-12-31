@@ -66,8 +66,9 @@ function NotesForm({ item, run, onDone }: { item: MediaItem; run: Run; onDone: (
   const [finished, setFinished] = useState(run.finishedAt ?? "");
   const [notes, setNotes] = useState(run.notes);
   const save = (): void => {
-    const startedAt = isIsoDate(started) ? started : null;
+    const rawStart = isIsoDate(started) ? started : null;
     const finishedAt = run.finishedAt ? (isIsoDate(finished) ? finished : null) : run.finishedAt;
+    const startedAt = rawStart && finishedAt && rawStart > finishedAt ? finishedAt : rawStart;
     const lastAt = run.lastAt && run.lastAt > now ? null : run.lastAt;
     editItem(item.id, updateRun(run.id, { startedAt, finishedAt, lastAt, notes: notes.trim() }));
     onDone();

@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BOOK_KINDS, isBook, isCourse, isGame, isManga, isMovie, isTypedIn, KINDS } from "@/domain/kinds";
 import { GAME_FORMATS, MEDIA_KINDS, PLATFORMS } from "@/domain/schema";
 import { isIn, placeUnit } from "@/domain/progress";
 import type { Format, MediaItem, MediaKind, Platform } from "@/domain/types";
 import { t } from "@/i18n";
 import { platformName } from "@/i18n/format";
+import { lookupAudioMins } from "@/services/audiobooks";
 import { Fields, NumberField, optionsOf, TextField, type Option } from "@/ui/controls";
 import { Select } from "@/ui/Select";
 import { CopiesField } from "./CopiesField";
@@ -31,7 +32,27 @@ export function YourFields({ item, onChange, anyKind = false, editTitle = false 
   const audio = isBook(item) && isIn(item, "Audiobook") && (typedIn || noLength);
   const audioH = item.audioMins === null ? null : Math.floor(item.audioMins / 60);
   const audioM = item.audioMins === null ? null : item.audioMins % 60;
-  const setAudio = (h: number | null, m: number | null): void => onChange({ audioMins: h === null && m === null ? null : (h ?? 0) * 60 + (m ?? 0) });
+  const editedAudio = useRef(false);
+  const lookedAudio = useRef<string | null>(null);
+  const setAudio = (h: number | null, m: number | null): void => {
+    editedAudio.current = true;
+    onChange({ audioMins: h === null && m === null ? null : (h ?? 0) * 60 + (m ?? 0) });
+  };
+  useEffect(() => {
+    if (!audio || item.audioMins !== null || editedAudio.current || !item.title.trim()) return;
+    const key = `${item.title}|${item.creator}`;
+    if (lookedAudio.current === key) return;
+    lookedAudio.current = key;
+    let alive = true;
+    void lookupAudioMins(item.title, item.creator)
+      .then((mins) => {
+        if (alive && mins && !editedAudio.current) onChange({ audioMins: mins });
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [audio, item.audioMins, item.title, item.creator, onChange]);
   return (
     <>
       {(typedIn || editTitle) && <TextField label={t().detail.title} required value={item.title} onChange={(e) => onChange({ title: e.target.value })} />}

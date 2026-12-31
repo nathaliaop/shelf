@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { isCourse, isGame, isMovie, isSeries, mediumOf } from "@/domain/kinds";
 import { keepDlc } from "@/domain/dlc";
-import { dropItem, finishRun, reopen, startRun, toggleFavorite, toggleLater, togglePin, unstart } from "@/domain/mutations";
+import { dropItem, finishRun, pauseItem, reopen, startRun, toggleEndless, toggleFavorite, toggleLater, togglePin, unstart } from "@/domain/mutations";
 import { aimsFor100, canPin, isComing, isComplete100, isPinned } from "@/domain/progress";
 import { saysMore } from "@/domain/text";
 import type { MediaItem } from "@/domain/types";
@@ -65,6 +65,11 @@ function StatusButtons({ item, onLog }: { item: MediaItem; onLog: () => void }) 
     );
   }
   const medium = mediumOf(item);
+  const endlessBtn = isGame(item) && (
+    <Button tone="plain" onClick={() => editItem(item.id, toggleEndless(now))}>
+      {item.endless ? t().detail.notEndless : t().detail.endless}
+    </Button>
+  );
   if (item.status === "active") {
     return (
       <>
@@ -79,6 +84,7 @@ function StatusButtons({ item, onLog }: { item: MediaItem; onLog: () => void }) 
             {item.later ? t().watch.backInLine : t().watch.later}
           </Button>
         )}
+        {endlessBtn}
         <Button tone="plain" onClick={() => editItem(item.id, dropItem)}>
           {t().detail.putDown}
         </Button>
@@ -95,6 +101,7 @@ function StatusButtons({ item, onLog }: { item: MediaItem; onLog: () => void }) 
         <Button tone="plain" onClick={() => editItem(item.id, reopen)}>
           {t().detail.notFinished}
         </Button>
+        {endlessBtn}
         <Button tone="plain" onClick={() => editItem(item.id, dropItem)}>
           {t().detail.putDown}
         </Button>
@@ -107,6 +114,12 @@ function StatusButtons({ item, onLog }: { item: MediaItem; onLog: () => void }) 
   return (
     <>
       <Button onClick={() => editItem(item.id, startRun(now))}>{item.runs.length ? t().common.resume : item.kind === "course" ? t().watch.startCourse : t()[medium].start}</Button>
+      {item.status === "dropped" && !isCourse(item) && (
+        <Button tone="plain" onClick={() => editItem(item.id, pauseItem(now))}>
+          {t().watch.later}
+        </Button>
+      )}
+      {endlessBtn}
       {item.status === "dropped" ? (
         <Button tone="plain" onClick={() => editItem(item.id, unstart)}>
           {t().detail.backToQueue}

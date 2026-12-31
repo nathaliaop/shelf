@@ -112,7 +112,20 @@ export function showItem(item: MediaItem): void {
   const route = shelfOf(item);
   const { route: here, whole, side } = useUi.getState();
   if (side || !whole || here.section !== route.section) go(route);
-  set((s) => ({ dialog: null, find: null, arrived: item.id, filters: { ...(s.filters["audiobook-side"] && { "audiobook-side": s.filters["audiobook-side"] }), "watch-next": isCourse(item) ? "courses" : "shows", courses: item.status, "watch-movies": item.status === "dropped" ? "dropped" : item.status === "queued" ? "watchlist" : "" } }));
+  set((s) => {
+    const stayPremieres = s.filters["watch-movies"] === "premieres" && item.kind === "movie" && item.status === "queued";
+    return {
+      dialog: null,
+      find: null,
+      arrived: item.id,
+      filters: {
+        ...(s.filters["audiobook-side"] && { "audiobook-side": s.filters["audiobook-side"] }),
+        "watch-next": isCourse(item) ? "courses" : "shows",
+        courses: item.status,
+        "watch-movies": stayPremieres ? "premieres" : item.status === "dropped" ? "dropped" : item.status === "queued" ? "watchlist" : "",
+      },
+    };
+  });
 }
 export const hasArrived = (): void => set({ arrived: null });
 export function openSide(side: SidePage): void {

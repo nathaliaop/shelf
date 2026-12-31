@@ -19,14 +19,17 @@ const surname = (name: string): string => normalizeTitle(name.trim().split(/\s+/
 
 /** How long the audiobook is, from Audible's public catalogue. Only a whole reading of the same book counts. */
 export async function audiobookMins(title: string, author: string): Promise<number | null> {
-  for (const shop of SHOPS) {
-    const url = new URL(`https://${shop}/1.0/catalog/products`);
-    url.search = new URLSearchParams({ title: title.split(":")[0] ?? title, author, num_results: "10", response_groups: "product_desc,product_attrs,contributors" }).toString();
-    const { products } = await getJson("Audible", url, schema);
-    const whole = products.find(
-      (p) => p.runtime_length_min && p.format_type === "unabridged" && main(p.title ?? "") === main(title) && (!author || p.authors?.some((a) => surname(a.name) === surname(author))),
-    );
-    if (whole?.runtime_length_min) return whole.runtime_length_min;
-  }
-  return null;
+  const results = await Promise.all(
+    SHOPS.map(async (shop) => {
+      const url = new URL(`https://${shop}/1.0/catalog/products`);
+      url.search = new URLSearchParams({ title: title.split(":")[0] ?? title, author, num_results: "10", response_groups: "product_desc,product_attrs,contributors" }).toString();
+      const { products } = await getJson("Audible", url, schema).catch(() => ({ products: [] }));
+      return (
+        products.find(
+          (p) => p.runtime_length_min && p.format_type === "unabridged" && main(p.title ?? "") === main(title) && (!author || p.authors?.some((a) => surname(a.name) === surname(author))),
+        )?.runtime_length_min ?? null
+      );
+    }),
+  );
+  return results.find((m): m is number => m !== null) ?? null;
 }

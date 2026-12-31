@@ -141,8 +141,7 @@ function lived(past: Past, found: Found | null, own: MediaItem | null, now: IsoD
       totalUnits: past.pages,
       coverUrl: past.coverUrl,
       favorite: past.favorite,
-      // Only an e-reader marks passages.
-      format: past.highlights.length ? "Ebook" : null,
+      format: past.kind === "book" ? "Ebook" : null,
       status: past.kind === "tv" ? (past.state === "dropped" ? "dropped" : "queued") : (past.state ?? "queued"),
     });
   // Shows and movies take the name they have in your language. A book keeps the name of the edition you read.

@@ -19,15 +19,13 @@ export function ConfirmForm({ initial, onSave }: { initial: MediaItem; onSave: (
   const byRecent = (a: MediaItem, b: MediaItem): number => b.updatedAt.localeCompare(a.updatedAt);
   const lastPlayedOn = [...useItems(isGame)].sort(byRecent).find((g) => g.platform)?.platform;
   const lastMangaOn = [...useItems(isManga)].sort(byRecent).find((m) => m.format)?.format;
-  /** The Kindle sends its own, so what is added here is on paper or listened to. */
-  const lastReadOn = [...useItems(isBook)].sort(byRecent).find((b) => b.format && b.format !== "Ebook")?.format;
   /** The copy you would most likely have of something like this. */
   const yourCopy = (kind: MediaItem): MediaItem => ({
     ...kind,
     alsoIn: [],
     edition: "",
     platform: isGame(kind) ? (lastPlayedOn && lastPlayedOn !== "Steam Deck" ? lastPlayedOn : "Steam") : null,
-    format: isGame(kind) ? "Digital" : isBook(kind) ? (lastReadOn ?? "Physical") : isManga(kind) ? (lastMangaOn ?? "Physical") : null,
+    format: isGame(kind) ? "Digital" : isBook(kind) ? "Ebook" : isManga(kind) ? (lastMangaOn ?? "Physical") : null,
   });
   const [item, setItem] = useState<MediaItem>(() => yourCopy(initial));
   const title = item.title.trim();

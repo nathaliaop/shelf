@@ -2,7 +2,7 @@ import { yearOf } from "./dates";
 import { isCaughtUp, isWaiting } from "./progress";
 import type { IsoDate, MediaItem } from "./types";
 
-export type GroupName = "now" | "paused" | "watching" | "returning" | "pausedShows" | "watchlist" | "finishedShows" | "droppedShows" | "favorites" | "undated";
+export type GroupName = "now" | "paused" | "endless" | "watching" | "returning" | "pausedShows" | "watchlist" | "finishedShows" | "droppedShows" | "favorites" | "undated";
 export interface Group {
   /** One of the names above, or a year. */
   name: GroupName | number;
@@ -12,12 +12,15 @@ export interface Group {
 const some = (groups: Group[]): Group[] => groups.filter((g) => g.items.length > 0);
 
 /** Still going, only not these days. */
-export const isPaused = (item: MediaItem): boolean => item.status === "active" && item.later;
+export const isPaused = (item: MediaItem): boolean => item.status === "active" && item.later && !item.endless;
+/** Ongoing games with no real ending. */
+export const isEndless = (item: MediaItem): boolean => item.status === "active" && item.endless;
 
 export const byPause = (items: MediaItem[]): Group[] =>
   some([
-    { name: "now", items: items.filter((i) => !isPaused(i)) },
+    { name: "now", items: items.filter((i) => !isPaused(i) && !isEndless(i)) },
     { name: "paused", items: items.filter(isPaused) },
+    { name: "endless", items: items.filter(isEndless) },
   ]);
 
 /** What can be watched tonight, then what comes back one day, then the rest. */

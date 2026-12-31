@@ -99,6 +99,15 @@ export async function editionCovers(work: string, lang: "en" | "pt"): Promise<Ed
     .map(({ url, title, edition, year }) => ({ url, title, edition, year }));
 }
 
+/** Finds edition covers across matching Open Library works (helps when OL splits a book across duplicate works or a book has no externalId). */
+export async function openLibraryCoversByTitle(title: string, author: string, lang: "en" | "pt", exclude?: string): Promise<EditionCover[]> {
+  const keys = (await worksCalled(title, author)).filter((k) => k !== exclude).slice(0, 2);
+  if (!keys.length) return [];
+  const lists = await Promise.all(keys.map((k) => editionCovers(k, lang).catch(() => [])));
+  const seen = new Set<string>();
+  return lists.flat().filter((c) => (seen.has(c.url) ? false : (seen.add(c.url), true))).slice(0, MOST);
+}
+
 const aboutSchema = z.object({ description: z.union([z.string(), z.object({ value: z.string() })]).nullish() });
 /** The work's own words, in whatever language somebody wrote them. */
 export async function bookAbout(work: string | null, title: string, author: string): Promise<string> {

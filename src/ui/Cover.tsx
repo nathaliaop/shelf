@@ -31,17 +31,29 @@ const TONES: readonly (readonly [string, string])[] = [
   ["#4c5a86", "#f7d774"],
 ];
 
+/** Older Steam games only have a wide header image, not a vertical library capsule. */
+const steamFallback = (url: string): string | null =>
+  /^https:\/\/[^/]+\.steamstatic\.com\/.*\/library_600x900\.jpg(\?.*)?$/.test(url) ? url.replace(/library_600x900\.jpg/, "header.jpg") : null;
+
 /** The real cover when there is one that loads, otherwise the title's own drawing. While it loads the paper is blank, so one picture never turns into another. */
 export function Cover({ item }: { item: Pick<MediaItem, "coverUrl" | "art"> }) {
+  const [fallbackFor, setFallbackFor] = useState<string | null>(null);
   const [broken, setBroken] = useState<string | null>(null);
   const [ground, shape] = TONES[item.art.tone] ?? TONES[0]!;
-  const showImage = item.coverUrl && item.coverUrl !== broken;
+  const src = item.coverUrl && fallbackFor === item.coverUrl ? (steamFallback(item.coverUrl) ?? item.coverUrl) : item.coverUrl;
+  const showImage = Boolean(src) && src !== broken;
+  const handleError = (): void => {
+    if (!item.coverUrl) return;
+    const alt = fallbackFor !== item.coverUrl ? steamFallback(item.coverUrl) : null;
+    if (alt) setFallbackFor(item.coverUrl);
+    else setBroken(src);
+  };
   return (
     <span className={css.cover} style={showImage ? undefined : { background: ground, color: shape }}>
       {!showImage && <svg viewBox="0 0 60 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <path d={SHAPES[item.art.motif]} fill="currentColor" fillRule="evenodd" />
       </svg>}
-      {showImage && <img src={item.coverUrl ?? ""} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(item.coverUrl)} />}
+      {showImage && <img src={src ?? ""} alt="" loading="lazy" referrerPolicy="no-referrer" onError={handleError} />}
     </span>
   );
 }
