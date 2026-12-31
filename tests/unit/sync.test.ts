@@ -7,6 +7,14 @@ import { diffRows, toRows } from "@/services/sync/rows";
 const at = (n: number): string => new Date(Date.UTC(2026, 0, n)).toISOString();
 
 describe("merge", () => {
+  it("gives back what a page left open since before could not keep, and lets go of what was taken off", () => {
+    const whole = makeItem({ kind: "game", title: "Portal", updatedAt: at(1), withWhom: ["Ana"], dlcs: [{ id: "1", title: "Extra", coverUrl: null, played: false, checked: false, guessed: false }] });
+    const dropped = { ...whole, knows: 0, withWhom: [], dlcs: [] };
+    const both = (a: typeof whole, b: typeof whole) => [mergeLibraries(lib({ items: [a] }), lib({ items: [b] })), mergeLibraries(lib({ items: [b] }), lib({ items: [a] }))].map((l) => l.items[0]!);
+    for (const stripped of [dropped, { ...dropped, updatedAt: at(2) }]) for (const merged of both(whole, stripped)) expect(merged).toEqual({ ...whole, updatedAt: stripped.updatedAt });
+    for (const merged of both(whole, { ...whole, withWhom: [], dlcs: [], updatedAt: at(2) })) expect([merged.withWhom, merged.dlcs]).toEqual([[], []]);
+  });
+
   const item = { ...makeItem({ kind: "game", title: "Celeste" }), updatedAt: at(1) };
   const lib = (patch: object) => ({ ...emptyLibrary(), ...patch });
   it("keeps the latest edit whichever side it is on", () => {

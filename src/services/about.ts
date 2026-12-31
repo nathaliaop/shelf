@@ -27,7 +27,7 @@ const kept = lasting("shelf:stories", readAnswer);
 const keptDlcs = lasting("shelf:dlcs", readAnswer, 1000);
 
 /** Asks for what is not known or is old, once at a time. What is known shows at once, and nothing is ever waited for twice. */
-function useLookup<T>(memory: { get: (key: string) => T | undefined; isOld: (key: string) => boolean; set: (key: string, value: T) => void }, key: string | null, ask: () => Promise<T>): { value: T | undefined; asking: boolean } {
+export function useLookup<T>(memory: { get: (key: string) => T | undefined; isOld: (key: string) => boolean; set: (key: string, value: T) => void }, key: string | null, ask: () => Promise<T>): { value: T | undefined; asking: boolean } {
   const [failed, setFailed] = useState<string | null>(null);
   const [, arrived] = useState(0);
   const asked = useRef(ask);

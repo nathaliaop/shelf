@@ -44,7 +44,7 @@ const noteOf = (item: MediaItem): string => {
 };
 
 /** One line of loose photos under its heading. Nothing at all when there is nothing to show. */
-export function Shelf({ title, items, onOpen, mixed, note = noteOf }: { title: string; items: MediaItem[]; onOpen: () => void; mixed?: boolean; note?: (item: MediaItem) => string }) {
+export function Shelf({ title, items, onOpen, mixed, note = noteOf, onPick = (item) => openItem(item.id) }: { title: string; items: MediaItem[]; onOpen: () => void; mixed?: boolean; note?: (item: MediaItem) => string; onPick?: (item: MediaItem) => void }) {
   if (!items.length) return null;
   const shown = items.slice(0, FITS);
   return (
@@ -57,7 +57,7 @@ export function Shelf({ title, items, onOpen, mixed, note = noteOf }: { title: s
               item={item}
               mixed={mixed}
               index={i}
-              onOpen={() => openItem(item.id)}
+              onOpen={() => onPick(item)}
               caption={
                 <>
                   <strong>{item.title}</strong>

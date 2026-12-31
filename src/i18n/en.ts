@@ -295,8 +295,10 @@ export const en = {
   watch: {
     later: "Pause",
     backInLine: "Resume",
-    forLater: (n: number) => `Paused · ${n}`,
-    comingSoon: "Movies coming out",
+    nextEpisodes: "Next episodes",
+    premieres: "Premieres",
+    otherPremieres: "Others on the way",
+    noPremieres: "No premieres here",
     watching: "Watching",
     finishedShows: "Finished",
     putDownShows: "Dropped",

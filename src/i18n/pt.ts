@@ -295,8 +295,10 @@ export const pt: Messages = {
   watch: {
     later: "Pausar",
     backInLine: "Retomar",
-    forLater: (n) => `Pausadas · ${n}`,
-    comingSoon: "Filmes por estrear",
+    nextEpisodes: "Próximos episódios",
+    premieres: "Estreias",
+    otherPremieres: "Outras a caminho",
+    noPremieres: "Nenhuma estreia por aqui",
     watching: "Assistindo",
     finishedShows: "Vistas",
     putDownShows: "Largadas",

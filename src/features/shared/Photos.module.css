@@ -1,0 +1,12 @@
+.photos {
+  --photo-w: 100%;
+  --photo-h: 104px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 32px 14px;
+  align-items: start;
+  padding: 20px 4px 8px;
+}
+.photos button {
+  width: 100%;
+}

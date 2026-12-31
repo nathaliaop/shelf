@@ -19,8 +19,8 @@ test("a show waits under its own name when paused, or when there is nothing left
   const episode = { id: "s1e1", season: 1, number: 1, title: "", mins: 40, airDate: "2020-01-01" };
   const show = (title: string, watched: boolean): MediaItem =>
     makeItem({ kind: "tv", title, status: "active", episodes: [episode], runs: [makeRun({ watched: watched ? [{ episodeId: "s1e1", at: "2020-01-02" }] : [] })] });
-  const groups = byShow([show("Tonight", false), show("Next year", true), toggleLater(show("Not now", false))]);
-  expect(names(groups)).toEqual({ " watching": ["Tonight"], " returning": ["Next year"], " pausedShows": ["Not now"] });
+  const groups = byShow([show("Tonight", false), show("Next year", true), toggleLater(show("Not now", false)), { ...show("Next week", false), episodes: [{ ...episode, airDate: "2026-01-08" }] }], "2026-01-01");
+  expect(names(groups)).toEqual({ " watching": ["Tonight"], " returning": ["Next year", "Next week"], " pausedShows": ["Not now"] });
 });
 
 test("going on with something takes it out of the paused ones", () => {

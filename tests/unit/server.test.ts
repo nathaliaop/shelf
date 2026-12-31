@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as audiobook } from "@/app/api/audiobook/route";
 import { GET as countries } from "@/app/api/countries/route";
+import { GET as coming } from "@/app/api/coming/route";
 import { GET as covers } from "@/app/api/covers/route";
 import { GET as isbnCovers } from "@/app/api/covers/isbn/route";
 import { isbn10 } from "@/server/providers/isbnCover";
@@ -364,4 +365,12 @@ describe("books in your language", () => {
       { title: "Capitães da Areia", subtitle: "", coverUrl: "https://covers.openlibrary.org/b/id/3-L.jpg" },
     ]);
   });
+});
+
+it("the movies about to come out near you, the nearest first, without the ones that are out", async () => {
+  const film = (id: number, release_date: string, more = {}) => ({ id, title: `Film ${id}`, release_date, poster_path: "/p.jpg", ...more });
+  wire({ "/discover/movie": { results: [film(1, "2026-03-01"), film(2, "2026-02-01", { original_language: "ja", genre_ids: [16] }), film(3, "2026-01-10"), film(4, "2026-02-02", { poster_path: null })] } });
+  const { body } = await call(coming, "country=BR&from=2026-01-15&lang=pt");
+  expect(body.movies.map((m: any) => [m.hit.externalId, m.hit.kind, m.date])).toEqual([["2", "anime_movie", "2026-02-01"], ["1", "movie", "2026-03-01"]]);
+  expect([asked[0]!.searchParams.get("region"), asked[0]!.searchParams.get("release_date.gte"), asked[0]!.searchParams.get("release_date.lte")]).toEqual(["BR", "2026-01-15", "2026-05-15"]);
 });

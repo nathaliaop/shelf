@@ -1,5 +1,5 @@
 import { yearOf } from "./dates";
-import { isCaughtUp } from "./progress";
+import { isCaughtUp, isWaiting } from "./progress";
 import type { IsoDate, MediaItem } from "./types";
 
 export type GroupName = "now" | "paused" | "watching" | "returning" | "pausedShows" | "watchlist" | "finishedShows" | "droppedShows" | "favorites" | "undated";
@@ -21,11 +21,12 @@ export const byPause = (items: MediaItem[]): Group[] =>
   ]);
 
 /** What can be watched tonight, then what comes back one day, then the rest. */
-export function byShow(items: MediaItem[]): Group[] {
+export function byShow(items: MediaItem[], now: IsoDate): Group[] {
+  const rests = (i: MediaItem): boolean => isCaughtUp(i) || isWaiting(i, now);
   const active = items.filter((i) => i.status === "active" && !i.later);
   return some([
-    { name: "watching", items: active.filter((i) => !isCaughtUp(i)) },
-    { name: "returning", items: active.filter(isCaughtUp) },
+    { name: "watching", items: active.filter((i) => !rests(i)) },
+    { name: "returning", items: active.filter(rests) },
     { name: "pausedShows", items: items.filter(isPaused) },
     { name: "watchlist", items: items.filter((i) => i.status === "queued") },
     { name: "finishedShows", items: items.filter((i) => i.status === "finished") },

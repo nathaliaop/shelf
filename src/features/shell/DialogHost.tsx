@@ -14,7 +14,7 @@ export function DialogHost() {
     case "item":
       return <ItemSheet key={dialog.id} id={dialog.id} />;
     case "add":
-      return <AddSheet initial={dialog.category} plan={dialog.plan} like={dialog.like} />;
+      return <AddSheet initial={dialog.category} plan={dialog.plan} like={dialog.like} movie={dialog.movie} />;
     case "nx":
       return <NxSheet key={dialog.code} code={dialog.code} />;
     case "history":

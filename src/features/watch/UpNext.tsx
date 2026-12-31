@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { isCourse, isMovie, isSeries, mediumOf } from "@/domain/kinds";
+import { isCourse, isSeries, mediumOf } from "@/domain/kinds";
 import { finishRun, logUnits, startRun } from "@/domain/mutations";
-import { isCaughtUp, isComing, isPinned, nextEpisode, nextLesson, progressOf, readyEpisodes, totalMins } from "@/domain/progress";
+import { isCaughtUp, isWaiting, outDate, isPinned, nextEpisode, nextLesson, progressOf, readyEpisodes, totalMins } from "@/domain/progress";
 import { byWarmth } from "@/domain/stats";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
@@ -22,11 +22,15 @@ import { goSection, openDialog } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
 import { Select } from "@/ui/Select";
 import { EmptyPage } from "@/ui/marks";
-import { MovieRow } from "./MovieRow";
 import { SeriesRow } from "./SeriesRow";
-import css from "./UpNext.module.css";
 
-export const activeSeries = (i: MediaItem): boolean => isSeries(i) && i.status === "active" && !i.later && !isCaughtUp(i);
+/** Something of it can be watched now. */
+export const activeSeries =
+  (now: string) =>
+  (i: MediaItem): boolean =>
+    isSeries(i) && i.status === "active" && !i.later && !isCaughtUp(i) && !isWaiting(i, now);
+/** The next episode has only a day to wait for. The nearest first. */
+export const awaited = (items: MediaItem[], now: string): MediaItem[] => items.filter((i) => isSeries(i) && isWaiting(i, now)).sort((a, b) => outDate(a).localeCompare(outDate(b)));
 const forLater = (i: MediaItem): boolean => isSeries(i) && i.status === "active" && i.later;
 
 export function CourseRow({ item, index }: { item: MediaItem; index: number }) {
@@ -90,9 +94,9 @@ const courseLabel = (status: (typeof COURSE_FILTERS)[number]): string =>
 
 export function UpNext() {
   const now = useToday();
-  const shows = useItems(activeSeries);
+  const shows = useItems(isSeries).filter(activeSeries(now));
   const later = useItems(forLater).sort(byWarmth);
-  const coming = useItems(isMovie).filter((i) => isComing(i, now)).sort((a, b) => a.releaseDate!.localeCompare(b.releaseDate!));
+  const coming = awaited(useItems(isSeries), now);
   const courses = useItems(isCourse);
   const none = !useItems(isSeries).length;
   const any = useItems(isWatched).length > 0;
@@ -145,21 +149,19 @@ export function UpNext() {
       )}
       {view === "shows" && coming.length > 0 && (
         <>
-          <SectionTitle>{t().watch.comingSoon}</SectionTitle>
+          <SectionTitle>{t().watch.nextEpisodes}</SectionTitle>
           <FewRows items={coming} most={3}>
-            {(item, i) => <MovieRow key={item.id} item={item} index={i} />}
+            {(item, i) => <SeriesRow key={item.id} item={item} index={i} />}
           </FewRows>
         </>
       )}
       {view === "shows" && later.length > 0 && (
-        <details className={css.later}>
-          <summary>{t().watch.forLater(later.length)}</summary>
-          <Rows>
-            {later.map((item, i) => (
-              <SeriesRow key={item.id} item={item} index={i} />
-            ))}
-          </Rows>
-        </details>
+        <>
+          <SectionTitle aside={later.length}>{t().groups.pausedShows}</SectionTitle>
+          <FewRows items={later} most={3}>
+            {(item, i) => <SeriesRow key={item.id} item={item} index={i} />}
+          </FewRows>
+        </>
       )}
     </>
   );

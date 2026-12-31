@@ -148,8 +148,16 @@ export const dlcSchema = z.object({ id: z.string(), title: z.string(), coverUrl:
 /** What a title can be missing, in the order it is told. */
 export const GAPS = ["cover", "date", "country"] as const;
 
+/**
+ * What titles learnt to keep, in order. A page left open since before drops what it does not know, so each title says how much of this the page that saved it knew.
+ * Something new to keep goes in a list of its own, at the end.
+ */
+export const LEARNT = [["withWhom", "episodeWith", "dlcs", "unknown"]] as const;
+
 export const mediaItemSchema = z.object({
   id: z.string(),
+  /** How many of `LEARNT` the page that last saved it knew. */
+  knows: count.default(0),
   kind: z.enum(MEDIA_KINDS),
   title: z.string().min(1),
   subtitle: z.string(),

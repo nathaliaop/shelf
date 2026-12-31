@@ -5,6 +5,7 @@ import { emptyLibrary } from "@/domain/factory";
 import { mergeLibraries } from "@/domain/merge";
 import { pacesOf, setPaces } from "@/domain/pace";
 import type { ItemEdit } from "@/domain/mutations";
+import { LEARNT } from "@/domain/schema";
 import { gravesOf } from "@/domain/graves";
 import { makePlanItem, rollOver, type RollChoice } from "@/domain/plan";
 import type { Library, MediaItem, PlanItem, Settings } from "@/domain/types";
@@ -42,7 +43,7 @@ export function editItem(id: string, edit: ItemEdit): void {
   if (!item) return;
   const edited = edit(item);
   if (edited === item) return;
-  put({ ...library, items: library.items.map((i) => (i.id === id ? { ...edited, updatedAt: stampAfter(item.updatedAt) } : i)) });
+  put({ ...library, items: library.items.map((i) => (i.id === id ? { ...edited, knows: LEARNT.length, updatedAt: stampAfter(item.updatedAt) } : i)) });
 }
 
 /** Adds new titles and replaces known ones, in a single step. */
@@ -52,7 +53,7 @@ export function putItems(items: MediaItem[]): void {
   const kept = library.items.map((old) => {
     const next = incoming.get(old.id);
     incoming.delete(old.id);
-    return next ? { ...next, updatedAt: stampAfter(old.updatedAt) } : old;
+    return next ? { ...next, knows: LEARNT.length, updatedAt: stampAfter(old.updatedAt) } : old;
   });
   put({ ...library, items: [...kept, ...incoming.values()] });
 }

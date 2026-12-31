@@ -10,8 +10,8 @@ import { almostHas } from "@/domain/typos";
 import type { Category, IsoDate, MediaItem, Quarter } from "@/domain/types";
 import { t } from "@/i18n";
 import { errorText } from "@/i18n/errors";
-import { joined } from "@/features/shared/describe";
 import { useLibrary, useToday } from "@/features/shared/hooks";
+import { Photos } from "@/features/shared/Photos";
 import { STANDALONE } from "@/services/capabilities";
 import { applyDetails, fetchDetails, hitToItem, isSameTitle } from "@/services/search";
 import { picturesReady, shortlist, smallCover } from "@/services/search/shortlist";
@@ -19,7 +19,6 @@ import { isMeant, isOf, searchEverywhere, type Found } from "@/services/search/e
 import { addPlan, editItem, putItems } from "@/store/shelfStore";
 import { notify } from "@/store/toastStore";
 import { closeDialog, openItem, showItem } from "@/store/uiStore";
-import { Polaroid } from "@/ui/Polaroid";
 import { BareInput } from "@/ui/controls";
 import { Select } from "@/ui/Select";
 import { Sheet } from "@/ui/Sheet";
@@ -65,37 +64,13 @@ function useSearch(query: string, first: Category, only: Category | null): Found
 
 const DEFAULT_KIND = { books: "book_fiction", manga: "manga", tv: "tv", movies: "movie", anime: "anime_tv", courses: "course", games: "game" } as const;
 
-/** Titles as loose photos, ready to be stuck on a page. */
-function Photos({ items, onPick, note }: { items: MediaItem[]; onPick: (item: MediaItem) => void; note?: (item: MediaItem) => string | false }) {
-  return items.length === 0 ? null : (
-    <ul className={css.photos}>
-      {items.map((item, i) => (
-        <li key={`${item.kind}-${item.externalId ?? `${item.title}-${item.id}`}`}>
-          <Polaroid
-            item={item.coverUrl ? { ...item, coverUrl: smallCover(item.coverUrl) } : item}
-            index={i}
-            mixed
-            onOpen={() => onPick(item)}
-            caption={
-              <>
-                <strong>{item.title}</strong>
-                {note?.(item) || joined(item.year, item.creator)}
-              </>
-            }
-          />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function AddSheet({ initial, plan, like }: { initial: Category; plan?: { year: number; quarter: Quarter } | undefined; like?: string | undefined }) {
+export function AddSheet({ initial, plan, like, movie }: { initial: Category; /** Picked already, from what is about to come out. */ movie?: MediaItem | undefined; plan?: { year: number; quarter: Quarter } | undefined; like?: string | undefined }) {
   const now = useToday();
   const library = useLibrary();
   const [query, setQuery] = useState("");
   const [draft, setDraft] = useState<MediaItem | null>(() => {
     const known = library.items.find((i) => i.id === like);
-    return known ? anotherEdition(known) : null;
+    return known ? anotherEdition(known) : (movie ?? null);
   });
   const [byHandAsked, askByHand] = useState(false);
   const text = query.trim();
@@ -157,7 +132,7 @@ export function AddSheet({ initial, plan, like }: { initial: Category; plan?: { 
   };
 
   /** From a title you picked, back to where you picked it, with the search still there. */
-  const leave = (): void => (!draft ? closeDialog() : like ? openItem(like) : setDraft(null));
+  const leave = (): void => (!draft || movie ? closeDialog() : like ? openItem(like) : setDraft(null));
 
   return (
     <Sheet title={plan ? t().add.planTitle(plan.quarter, plan.year) : t().add.title} onClose={leave}>

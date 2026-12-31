@@ -34,6 +34,12 @@ export function readyEpisodes(item: MediaItem, now: IsoDate): Episode[] {
   return item.episodes.filter((e) => !seen.has(e.id) && hasAired(e, now));
 }
 
+/** A show you follow with nothing out to watch, only episodes still to air. */
+export const isWaiting = (item: MediaItem, now: IsoDate): boolean => item.status === "active" && !item.later && nextEpisode(item) !== null && !readyEpisodes(item, now).length;
+
+/** The day a movie, or the next episode of a show, comes out. */
+export const outDate = (item: MediaItem): IsoDate => (isMovie(item) ? item.releaseDate : nextEpisode(item)?.airDate) ?? UNDATED;
+
 export const seasonsOf = (item: MediaItem): number[] => [...new Set(item.episodes.map((e) => e.season))].sort((a, b) => a - b);
 
 /** The season being watched: the one holding the next episode, or the last one. */

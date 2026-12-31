@@ -1,6 +1,7 @@
 "use client";
 
 import { byYear } from "@/domain/groups";
+import { today } from "@/domain/dates";
 import { isComing, isPinned, lastFinished } from "@/domain/progress";
 import { byWarmth } from "@/domain/stats";
 import type { MediaItem } from "@/domain/types";
@@ -14,11 +15,13 @@ import { Button } from "@/ui/Button";
 import { Select } from "@/ui/Select";
 import { EmptyPage } from "@/ui/marks";
 import { MovieRow } from "./MovieRow";
+import { Premieres } from "./Premieres";
 
 const isFilm = (i: MediaItem): boolean => i.kind === "movie";
-const KEEP: Record<"watched" | "watchlist" | "favorites", (i: MediaItem) => boolean> = {
+const KEEP: Record<"watched" | "watchlist" | "premieres" | "favorites", (i: MediaItem) => boolean> = {
   watched: (i) => lastFinished(i) !== null,
   watchlist: (i) => lastFinished(i) === null && i.status !== "dropped",
+  premieres: (i) => isComing(i, today()),
   favorites: (i) => i.favorite,
 };
 type Shown = keyof typeof KEEP;
@@ -43,9 +46,11 @@ export function Movies() {
     <>
       <Toolbar filters={<Select bare label={t().categories.movies} value={shown} onChange={setShown} options={SHOWN.map((value) => ({ value, label: shownLabel(value), count: items.filter(KEEP[value]).length }))} />}>
         <FindButton />
-        {places.length + people.length > 1 && <Select narrow label={t().common.where} value={place} onChange={setPlace} options={[...places.map((value) => ({ value: value as string, label: value === "all" ? (shown === "watchlist" ? t().common.all : t().watch.theaterAndHome) : t().common[value], count: items.filter((i) => KEEP[shown](i) && seenAt(i, value)).length })), ...people]} />}
+        {shown !== "premieres" && places.length + people.length > 1 && <Select narrow label={t().common.where} value={place} onChange={setPlace} options={[...places.map((value) => ({ value: value as string, label: value === "all" ? (shown === "watchlist" ? t().common.all : t().watch.theaterAndHome) : t().common[value], count: items.filter((i) => KEEP[shown](i) && seenAt(i, value)).length })), ...people]} />}
       </Toolbar>
-      {list.length ? (
+      {shown === "premieres" ? (
+        <Premieres />
+      ) : list.length ? (
         <Groups groups={shown === "watched" ? byYear(list, lastFinished) : [{ name: "watchlist", items: list }]}>{(item, i) => <MovieRow key={item.id} item={item} index={i} />}</Groups>
       ) : (
         <EmptyPage title={t().watch.moviesEmptyTitle} action={<Button onClick={() => openDialog({ type: "add", category: "movies" })}>{t().watch.addMovie}</Button>}>

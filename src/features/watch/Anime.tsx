@@ -5,7 +5,7 @@ import { byWarmth } from "@/domain/stats";
 import type { MediaItem, Status } from "@/domain/types";
 import { t } from "@/i18n";
 import { Groups } from "@/features/shared/Groups";
-import { useFilter, useItems } from "@/features/shared/hooks";
+import { useFilter, useItems, useToday } from "@/features/shared/hooks";
 import { FindButton, Rows, SectionTitle, Toolbar } from "@/features/shared/TitleRow";
 import { openDialog } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
@@ -18,6 +18,7 @@ const isAnime = (i: MediaItem): boolean => i.kind === "anime_tv" || i.kind === "
 const ORDER: Record<Status, number> = { active: 0, queued: 1, finished: 2, dropped: 3 };
 
 export function Anime() {
+  const now = useToday();
   const items = useItems(isAnime);
   const [shown, setShown] = useFilter("watch-anime", ["all", "series", "movies"]);
   const sorted = [...items].sort((a, b) => ORDER[a.status] - ORDER[b.status] || byWarmth(a, b));
@@ -46,8 +47,8 @@ export function Anime() {
       </Toolbar>
       {showSeries && (
         <>
-          {showMovies && byShow(series).length === 1 && <SectionTitle>{t().watch.series}</SectionTitle>}
-          <Groups groups={byShow(series)}>{(item, i) => <SeriesRow key={item.id} item={item} index={i} />}</Groups>
+          {showMovies && byShow(series, now).length === 1 && <SectionTitle>{t().watch.series}</SectionTitle>}
+          <Groups groups={byShow(series, now)}>{(item, i) => <SeriesRow key={item.id} item={item} index={i} />}</Groups>
         </>
       )}
       {showMovies && (

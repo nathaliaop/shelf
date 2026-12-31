@@ -64,16 +64,36 @@ export async function searchTmdb(query: string, kind: "tv" | "movie", language: 
 }
 
 const ANIMATION = 16;
+const kindOf = <K extends "tv" | "movie">(r: z.infer<typeof titleSchema>, kind: K): K | `anime_${K}` =>
+  r.original_language === "ja" && (r.genre_ids?.includes(ANIMATION) || r.genres?.some((g) => g.id === ANIMATION)) ? `anime_${kind}` : kind;
+/** Four months ahead. */
+const COMING_DAYS = 120;
 const foundSchema = z.object({ tv_results: z.array(titleSchema).default([]), movie_results: z.array(titleSchema).default([]) });
 
 /** The title another catalogue knows by this number. Japanese animation goes to the anime page. */
 export async function findTmdb(by: "tmdb" | "tvdb" | "imdb", id: string, kind: "tv" | "movie", language: Locale): Promise<SearchHit[]> {
   const params = { language: LANGUAGE[language] };
   const found = by === "tmdb" ? [await request(`/${kind}/${id}`, titleSchema, params)] : (await request(`/find/${id}`, foundSchema, { ...params, external_source: `${by}_id` }))[`${kind}_results`];
-  return found.flatMap((r) => {
-    const animated = r.genre_ids?.includes(ANIMATION) || r.genres?.some((g) => g.id === ANIMATION);
-    return toHit(r, r.original_language === "ja" && animated ? `anime_${kind}` : kind);
+  return found.flatMap((r) => toHit(r, kindOf(r, kind)));
+}
+
+/** The movies most looked for among those about to come out in that country, the nearest first. */
+export async function comingMovies(country: string, from: string, language: Locale): Promise<{ hit: SearchHit; date: string }[]> {
+  const until = new Date(Date.parse(from) + COMING_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const { results } = await request("/discover/movie", searchSchema, {
+    language: LANGUAGE[language],
+    region: country,
+    sort_by: "popularity.desc",
+    include_adult: "false",
+    with_release_type: "2|3",
+    "release_date.gte": from,
+    "release_date.lte": until,
+    // Not the old ones that go back to theaters.
+    "primary_release_date.gte": `${Number(from.slice(0, 4)) - 1}${from.slice(4)}`,
   });
+  return results
+    .flatMap((r) => (r.release_date && r.release_date > from && r.poster_path ? toHit(r, kindOf(r, "movie")).map((hit) => ({ hit, date: r.release_date! })) : []))
+    .sort((a, b) => a.date.localeCompare(b.date));
 }
 
 const movieSchema = z.object({

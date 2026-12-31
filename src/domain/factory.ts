@@ -1,4 +1,4 @@
-import { MOTIFS } from "./schema";
+import { MOTIFS, LEARNT } from "./schema";
 import type { Library, MediaItem, Motif, Run, Settings } from "./types";
 
 export const newId = (): string =>
@@ -40,6 +40,7 @@ export function makeItem(patch: Pick<MediaItem, "kind" | "title"> & Partial<Medi
   const now = new Date().toISOString();
   return {
     id: newId(),
+    knows: LEARNT.length,
     subtitle: "",
     creator: "",
     year: null,

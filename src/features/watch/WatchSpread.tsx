@@ -1,27 +1,33 @@
 "use client";
 
-import { isCourse } from "@/domain/kinds";
-import { isComing } from "@/domain/progress";
-import type { MediaItem } from "@/domain/types";
+import { isPaused } from "@/domain/groups";
+import { isCourse, isSeries } from "@/domain/kinds";
+import { byWarmth } from "@/domain/stats";
+import { outDate } from "@/domain/progress";
 import { t } from "@/i18n";
-import { comesOut } from "@/i18n/format";
+import { airingText, comesOut } from "@/i18n/format";
 import { useItems, useToday } from "@/features/shared/hooks";
 import { TONIGHT } from "@/features/shared/FewRows";
 import { glimpse, Shelf, ShelfTitle, Shelves } from "@/features/shared/Shelf";
 import { FindButton, Rows, Toolbar } from "@/features/shared/TitleRow";
 import { go, openTab } from "@/store/uiStore";
+import { usePremieres } from "./Premieres";
 import { SeriesRow } from "./SeriesRow";
-import { isWatched, activeSeries, CourseRow, inQueue, RefreshShows, UpNext } from "./UpNext";
+import { isWatched, activeSeries, awaited, CourseRow, inQueue, RefreshShows, UpNext } from "./UpNext";
 
 /** Every shelf of Watch on one wide page. */
 export function WatchSpread() {
   const now = useToday();
   const items = useItems(isWatched);
-  const queue = items.filter(activeSeries).sort(inQueue(now));
+  const queue = items.filter(activeSeries(now)).sort(inQueue(now));
+  const paused = items.filter((i) => isSeries(i) && isPaused(i)).sort(byWarmth);
   const courses = items.filter(isCourse);
   const studying = courses.filter((c) => c.status === "active");
   const movies = items.filter((i) => i.kind === "movie");
-  const coming = movies.filter((i) => isComing(i, now)).sort((a, b) => a.releaseDate!.localeCompare(b.releaseDate!));
+  const waiting = awaited(items, now);
+  const above = [...queue, ...waiting, ...paused];
+  const premieres = usePremieres();
+  const openShows = (): void => go({ section: "watch", tab: "next" }, "shows");
   const openCourses = (): void => go({ section: "watch", tab: "next" }, "courses");
   if (!items.length) return <UpNext />;
   return (
@@ -31,7 +37,7 @@ export function WatchSpread() {
       </Toolbar>
       {queue.length > 0 && (
         <section>
-          <ShelfTitle onOpen={() => go({ section: "watch", tab: "next" }, "shows")} aside={<RefreshShows />}>
+          <ShelfTitle onOpen={openShows} aside={<RefreshShows />}>
             {t().tabs.next}
           </ShelfTitle>
           <Rows>
@@ -42,14 +48,12 @@ export function WatchSpread() {
         </section>
       )}
       <Shelves>
-        <Shelf title={t().tabs.tv} items={glimpse(items.filter((i) => i.kind === "tv"), queue)} onOpen={() => openTab("watch", "tv")} />
-        <Shelf title={t().tabs.anime} items={glimpse(items.filter((i) => i.kind === "anime_tv" || i.kind === "anime_movie"), queue)} onOpen={() => openTab("watch", "anime")} />
-        <Shelf
-          title={t().tabs.movies}
-          items={[...coming, ...glimpse(movies.filter((i) => !coming.includes(i)))]}
-          onOpen={() => openTab("watch", "movies")}
-          {...(coming.length ? { note: (i: MediaItem) => (isComing(i, now) ? comesOut(i.releaseDate!, now) : i.creator) } : {})}
-        />
+        <Shelf title={t().watch.nextEpisodes} items={waiting} onOpen={openShows} note={(i) => airingText(i, now)} />
+        <Shelf title={t().groups.pausedShows} items={paused} onOpen={openShows} />
+        <Shelf title={t().tabs.tv} items={glimpse(items.filter((i) => i.kind === "tv"), above)} onOpen={() => openTab("watch", "tv")} />
+        <Shelf title={t().tabs.anime} items={glimpse(items.filter((i) => i.kind === "anime_tv" || i.kind === "anime_movie"), above)} onOpen={() => openTab("watch", "anime")} />
+        <Shelf title={t().tabs.movies} items={glimpse(movies.filter((i) => !premieres.mine.includes(i)))} onOpen={() => openTab("watch", "movies")} />
+        <Shelf title={t().watch.premieres} items={[...premieres.mine, ...premieres.others]} onOpen={() => go({ section: "watch", tab: "movies" }, "premieres")} onPick={premieres.pick} note={(i) => comesOut(outDate(i), now)} />
         {!studying.length && <Shelf title={t().categories.courses} items={glimpse(courses)} onOpen={openCourses} />}
       </Shelves>
       {studying.length > 0 && (

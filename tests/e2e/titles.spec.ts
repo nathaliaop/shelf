@@ -371,13 +371,13 @@ test("a show can wait: put out of the way on its own page, back with one tap", a
   await row(page, "Severance").getByRole("heading").getByRole("button").click();
   await page.getByRole("dialog").getByRole("button", { name: "Pause", exact: true }).click();
   await page.keyboard.press("Escape");
-  await expect(row(page, "Severance")).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Paused" })).toBeVisible();
   await goTo(page, "year", "overview");
   await expect(page.getByRole("main").getByText("Severance")).toHaveCount(0);
   await goTo(page, "watch", "next");
-  await page.getByText("Paused · 1").click();
+  await expect(page.getByRole("heading", { name: "Paused" })).toBeVisible();
   await row(page, "Severance").getByRole("button", { name: "Resume" }).click();
-  await expect(page.getByText(/^Paused ·/)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Paused" })).toHaveCount(0);
   await expect(row(page, "Severance")).toBeVisible();
 });
 

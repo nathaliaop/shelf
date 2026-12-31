@@ -218,7 +218,8 @@ test("a Kindle book asks for a percentage and an audiobook for a time", async ({
 
 test("a movie that is not out yet waits with its date", async ({ page }) => {
   await openSample(page);
-  await goTo(page, "watch", "next");
+  await goTo(page, "watch", "movies");
+  await choose(page, "Movies", /^Premieres/);
   const batman = row(page, "The Batman: Part II");
   await expect(batman).toContainText("out Oct 1, 2027");
   await expect(batman.getByRole("button", { name: "Watched it" })).toHaveCount(0);
@@ -240,4 +241,20 @@ test("a page left open since an earlier build opens again as it is now, once", a
   await Promise.all([page.waitForResponse("**/api/build"), comeBack()]);
   await page.waitForTimeout(300);
   expect(opened).toBe(1);
+});
+
+test("movies about to come out are offered, and wait among yours once picked", async ({ page }) => {
+  const date = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+  const hit = { source: "tmdb", externalId: "77", kind: "movie", title: "The Far Shore", subtitle: "", creator: "", year: 2027, coverUrl: null };
+  await page.route("**/api/coming?**", (r) => r.fulfill({ json: { movies: [{ hit, date }] } }));
+  await openSample(page);
+  await goTo(page, "watch");
+  await goTo(page, "watch", "movies");
+  await choose(page, "Movies", /^Premieres/);
+  await page.getByRole("button", { name: /The Far Shore/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Later", exact: true }).click();
+  await goTo(page, "watch", "movies");
+  await choose(page, "Movies", /^Premieres/);
+  await expect(row(page, "The Far Shore")).toContainText(/out in/i);
+  await expect(page.getByRole("button", { name: /The Far Shore/ })).toHaveCount(await row(page, "The Far Shore").getByRole("button", { name: /The Far Shore/ }).count());
 });

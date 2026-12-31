@@ -59,6 +59,7 @@ export function toRows(library: Library): Rows {
       missables_notes: i.missables,
       completed_at: i.completedAt,
       metadata_json: {
+        knows: i.knows,
         year: i.year,
         art: i.art,
         country: i.country,
@@ -176,6 +177,7 @@ export function toRows(library: Library): Rows {
 
 const stamp = z.string().transform((v) => new Date(v).toISOString());
 const metadataSchema = mediaItemSchema.pick({
+  knows: true,
   year: true,
   art: true,
   country: true,
