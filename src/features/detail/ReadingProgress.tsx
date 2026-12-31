@@ -78,8 +78,8 @@ export function ReadingProgress({ item }: { item: MediaItem }) {
           <span className={quoteCss.favorite}>“{quote.text}”</span>
         </StickyNote>
       )}
-      <About text={about} />
       <ProgressLine progress={progressOf(item)} mins={totalMins(item)} title={item.title} />
+      <About text={about} />
       {item.status === "active" && unit.step && (
         <div className={css.row}>
           <Button onClick={() => editReading(item, logUnits(1, now))}>

@@ -175,9 +175,9 @@ export function Completion({ item, onAchievements }: { item: MediaItem; onAchiev
   const about = useAbout(item);
   return (
     <div className={css.stack}>
-      <About text={about} />
       <PlayTime item={item} />
       {(aimsFor100(item) || isComplete100(item)) && <ProgressLine progress={completion(item)} title={item.title} />}
+      <About text={about} />
       <div className={css.pair}>
         {hasAchievements(item) && <NearBy item={item} onAll={onAchievements} />}
         {(item.status !== "finished" || item.missables) && <Missables item={item} />}
