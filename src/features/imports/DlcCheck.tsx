@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { create } from "zustand";
-import { checkDlcs, dlcsToCheck, keepDlc, toggleDlc } from "@/domain/dlc";
+import { checkDlcs, dlcsToCheck, guessDlcs, keepDlc, needsGuess, toggleDlc } from "@/domain/dlc";
 import { isGame } from "@/domain/kinds";
 import type { MediaItem } from "@/domain/types";
 import { useLibrary } from "@/features/shared/hooks";
@@ -24,6 +24,8 @@ let running = false;
 
 /** Goes through the games you started, one at a time, and marks the DLCs you have in each. Only one goes at a time. */
 async function lookThrough(): Promise<void> {
+  // The ones that were here before, or whose game you had not started yet.
+  for (const item of useShelf.getState().library.items) if (needsGuess(item)) editItem(item.id, guessDlcs);
   if (STANDALONE || running) return;
   running = true;
   const games = notLooked(useShelf.getState().library.items.filter((i) => isGame(i) && i.status !== "queued"));
@@ -56,7 +58,7 @@ export function useDlcsToCheck(): { games: MediaItem[]; looking: Looking } {
   return { games: dlcsToCheck(useLibrary().items), looking: useLook((s) => s.looking) };
 }
 
-/** Tap the ones you played. One button at the end closes the list, and what has no tick was not played. */
+/** The ones of games you played come ticked. One button at the end closes the list, and what has no tick was not played. */
 export function DlcCheck({ games, looking }: { games: MediaItem[]; looking: Looking }) {
   return (
     <>

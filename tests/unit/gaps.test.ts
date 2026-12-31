@@ -33,9 +33,9 @@ it("keeps only the start of a long description, whole sentences and no marks", (
   expect(long).toMatch(/comum\.$/);
 });
 
-it("a dot is for what waits for your answer: not a day nobody remembers, nor the DLCs you already went through", () => {
-  const whole = makeItem({ id: "a", kind: "game", title: "A", coverUrl: "c", country: "BR", status: "finished", runs: [makeRun({})] });
-  const dlc = (id: string, checked: boolean) => ({ id, title: id, coverUrl: null, played: false, checked });
+it("a dot is for anything still missing, a day too, but not for the DLCs you already went through", () => {
+  const whole = makeItem({ id: "a", kind: "game", title: "A", coverUrl: "c", country: "BR", status: "finished", runs: [makeRun({ finishedAt: "2026-01-02" })] });
+  const dlc = (id: string, checked: boolean) => ({ id, title: id, coverUrl: null, played: false, checked, guessed: true });
   expect(hasPending([whole, { ...whole, dlcs: [dlc("1", true)] }, { ...whole, status: "queued", dlcs: [dlc("2", false)] }])).toBe(false);
   for (const lacking of [{ coverUrl: null }, { country: null }, { runs: [makeRun({})] }, { dlcs: [dlc("1", true), dlc("2", false)] }]) expect(hasPending([whole, { ...whole, ...lacking }])).toBe(true);
 });

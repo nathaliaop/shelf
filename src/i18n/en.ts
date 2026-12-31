@@ -507,7 +507,7 @@ export const en = {
     date: "Finished, no date",
     country: "No country",
     dlcs: "DLCs to check",
-    dlcsHint: "Tap the ones you played. At the end, tap Done.",
+    dlcsHint: "The ones of games you played come ticked. Untick what you did not play, then tap Done.",
     dlcsLooking: (done: number, total: number) => `Finding your DLCs: ${done} of ${total}`,
   },
 

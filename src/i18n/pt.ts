@@ -507,7 +507,7 @@ export const pt: Messages = {
     date: "Terminados sem data",
     country: "Sem país",
     dlcs: "DLCs para conferir",
-    dlcsHint: "Toque nas que você jogou. No final, toque em Feito.",
+    dlcsHint: "As dos jogos que você jogou já vêm marcadas. Desmarque as que não jogou e toque em Feito.",
     dlcsLooking: (done, total) => `Buscando suas DLCs: ${done} de ${total}`,
   },
 

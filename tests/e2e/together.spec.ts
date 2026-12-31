@@ -48,11 +48,12 @@ test("a game with DLCs has a tab for the ones you have, and the others stay fold
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("button", { name: "DLCs", exact: true }).click();
   await sheet.getByRole("button", { name: "Magic", exact: true }).click();
-  await expect(sheet.getByText("Tap the ones you played.")).toBeVisible();
+  // Ticked already, because the game was played for many hours.
+  await expect(sheet.getByText("1 of 1 played")).toBeVisible();
   // Still open, to pick the next one.
   await expect(sheet.getByRole("button", { name: "Steampunk", exact: true })).toBeVisible();
   await sheet.getByRole("button", { name: "Magic", exact: true }).click();
-  await expect(sheet.getByText("1 of 1 played")).toBeVisible();
+  await expect(sheet.getByText("Tap the ones you played.")).toBeVisible();
   await sheet.getByText("2 others in the store").click();
   await expect(sheet.getByRole("button", { name: "Steampunk", exact: true })).toBeHidden();
   await sheet.getByText("2 others in the store").click();
@@ -74,7 +75,7 @@ test("Steam's list of what you have marks the DLCs as each game is opened, and o
   await open();
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("button", { name: "DLCs", exact: true }).click();
-  await expect(sheet.getByText("Tap the ones you played.")).toBeVisible();
+  await expect(sheet.getByText("1 of 1 played")).toBeVisible();
   await sheet.getByRole("button", { name: "I do not have Magic" }).click();
   await page.keyboard.press("Escape");
   await open();
@@ -95,7 +96,7 @@ test("the userscript hands over Steam's list by itself", async ({ page }) => {
   await row(page, "Metaphor: ReFantazio").getByRole("button", { name: "Metaphor: ReFantazio", exact: true }).click();
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("button", { name: "DLCs", exact: true }).click();
-  await expect(sheet.getByText("Tap the ones you played.")).toBeVisible();
+  await expect(sheet.getByText("1 of 1 played")).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Magic", exact: true })).toBeVisible();
 });
 
@@ -110,8 +111,9 @@ test("the DLCs of every game are looked for at once, and checked in one list tha
   const sheet = page.getByRole("dialog");
   await sheet.getByText("DLCs to check · 1").click();
   const game = sheet.getByRole("region", { name: "Metaphor: ReFantazio" });
-  await game.getByRole("button", { name: "Magic" }).click();
   await expect(game.getByRole("button", { name: "Magic" })).toHaveAttribute("aria-pressed", "true");
+  await game.getByRole("button", { name: "Wild West" }).click();
+  await expect(game.getByRole("button", { name: "Wild West" })).toHaveAttribute("aria-pressed", "false");
   await sheet.getByRole("button", { name: "Done", exact: true }).click();
   await expect(sheet.getByText(/DLCs to check/)).toHaveCount(0);
   await page.keyboard.press("Escape");

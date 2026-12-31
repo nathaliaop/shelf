@@ -1,7 +1,8 @@
 import type { ItemEdit } from "./mutations";
+import { isComplete100, lastFinished, totalMins } from "./progress";
 import type { Dlc, MediaItem } from "./types";
 
-export type KnownDlc = Omit<Dlc, "played" | "checked">;
+export type KnownDlc = Omit<Dlc, "played" | "checked" | "guessed">;
 
 /** "Escape Simulator: Magic DLC" is "Magic" on the page of that game. */
 export function dlcName(name: string, game: string): string {
@@ -17,10 +18,28 @@ export function dlcName(name: string, game: string): string {
 /** The ones it has that you did not say are yours. */
 export const otherDlcs = <T extends KnownDlc>(known: T[], mine: Dlc[]): T[] => known.filter((d) => !mine.some((m) => m.id === d.id));
 
+/** Less than this is only a look at the game. */
+const PLAYED_MINS = 120;
+const reallyPlayed = (item: MediaItem): boolean =>
+  item.status !== "queued" && (item.status === "finished" || lastFinished(item) !== null || isComplete100(item) || totalMins(item) >= PLAYED_MINS);
+const notGuessed = (d: Dlc): boolean => !d.checked && !d.guessed;
+export const needsGuess = (item: MediaItem): boolean => item.status !== "queued" && item.dlcs.some(notGuessed);
+
+/**
+ * Ticks the DLCs of a game you really played, for you to take off the ones you did not. Once for each.
+ * One that comes after you went through the others was bought later, and where you ticked by hand your ticks are the answer: both are left alone.
+ */
+export const guessDlcs: ItemEdit = (item) => {
+  if (!needsGuess(item)) return item;
+  const yours = item.dlcs.some((d) => d.checked || (d.played && !d.guessed));
+  const tick = !yours && reallyPlayed(item);
+  return { ...item, dlcs: item.dlcs.map((d) => (notGuessed(d) ? { ...d, played: d.played || tick, guessed: true } : d)) };
+};
+
 export const keepDlc =
   ({ id, title, coverUrl }: KnownDlc): ItemEdit =>
   (item) =>
-    item.dlcs.some((d) => d.id === id) ? item : { ...item, dlcs: [...item.dlcs, { id, title, coverUrl, played: false, checked: false }] };
+    item.dlcs.some((d) => d.id === id) ? item : guessDlcs({ ...item, dlcs: [...item.dlcs, { id, title, coverUrl, played: false, checked: false, guessed: false }] });
 
 export const dropDlc =
   (id: string): ItemEdit =>

@@ -17,7 +17,7 @@ import { askWikipedia, type Sought } from "./wikipedia";
 const answer = z.object({
   about: z.string().default(""),
   episodes: z.record(z.string(), z.string()).default({}),
-  dlcs: z.array(dlcSchema.omit({ played: true, checked: true })).default([]),
+  dlcs: z.array(dlcSchema.omit({ played: true, checked: true, guessed: true })).default([]),
 });
 type About = z.infer<typeof answer>;
 const NOTHING: About = { about: "", episodes: {}, dlcs: [] };

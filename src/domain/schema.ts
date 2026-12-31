@@ -142,8 +142,8 @@ export const deckReportSchema = z.object({
 });
 export type DeckReport = z.infer<typeof deckReportSchema>;
 
-/** A DLC you have. The store lists the others when asked. `checked` is that you said whether you played it, so "not yet asked" is not "not played". */
-export const dlcSchema = z.object({ id: z.string(), title: z.string(), coverUrl: z.string().nullable(), played: z.boolean(), checked: z.boolean().default(false) });
+/** A DLC you have. The store lists the others when asked. `checked` is that you said whether you played it, so "not yet asked" is not "not played". `guessed` is that shelf already took its guess, so a tick you take off stays off. */
+export const dlcSchema = z.object({ id: z.string(), title: z.string(), coverUrl: z.string().nullable(), played: z.boolean(), checked: z.boolean().default(false), guessed: z.boolean().default(false) });
 
 export const mediaItemSchema = z.object({
   id: z.string(),
