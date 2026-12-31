@@ -4,7 +4,7 @@ import { chromium } from "@playwright/test";
 /** Draws every icon from public/icon.svg, the one inside the Switch app too. Run after changing the SVG. */
 const svg = await readFile("public/icon.svg", "utf8");
 // Maskable icons are cut to a circle by the phone, so theirs has square corners and more air.
-const maskable = svg.replace('rx="21"', "").replace("scale(1.14)", "scale(1)");
+const maskable = svg.replaceAll('rx="21"', "").replace("scale(1.14)", "scale(1)");
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
@@ -43,7 +43,7 @@ await writeFile("src/app/favicon.ico", Buffer.concat([header, ...small]));
 
 // The Switch wants a square JPEG. It sits after the program in the .nro, before the app's name, so it can be changed without building the app again.
 await page.setViewportSize({ width: 256, height: 256 });
-await page.setContent(`<style>body{margin:0}svg{display:block;width:100vw;height:100vh}</style>${svg.replace('rx="21"', "")}`);
+await page.setContent(`<style>body{margin:0}svg{display:block;width:100vw;height:100vh}</style>${svg.replaceAll('rx="21"', "")}`);
 const photo = await page.screenshot({ type: "jpeg", quality: 92 });
 await writeFile("switch/icon.jpg", photo);
 await writeFile("public/shelf.nro", withIcon(await readFile("public/shelf.nro"), photo));
