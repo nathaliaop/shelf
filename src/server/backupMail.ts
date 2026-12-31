@@ -6,13 +6,14 @@ export const SHELF_ICON = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAARLElEQ
 
 const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const SERIF = "Georgia,'Times New Roman',serif";
-const MONO = "'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace";
 
-const dateStamp = (locale: string, day: string): string =>
-  new Date(`${day}T12:00:00Z`)
-    .toLocaleDateString(locale, { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })
-    .replace(/\./g, "")
-    .toUpperCase();
+const dateLine = (locale: string, day: string): string =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 
 export function countsOf(library: Library) {
   let read = 0;
@@ -31,89 +32,79 @@ export function countsOf(library: Library) {
   return { total: library.items.length, read, series, movies, games, quotes };
 }
 
-/** Functional file-folder tabs + Polaroid collage wall styled HTML + plain-text fallback for the weekly backup email. */
+/** Polaroid collage wall styled HTML + plain-text fallback for the weekly backup email. */
 export function backupMailOf(library: Library, day: string, pt: boolean): { html: string; text: string } {
   const n = countsOf(library);
   const locale = pt ? "pt-BR" : "en-US";
   const word = (v: number, en: [string, string], br: [string, string]) => (pt ? br : en)[v === 1 ? 0 : 1];
-  const watchTotal = n.movies + n.series;
-  const watchSub = `${n.movies.toLocaleString(locale)} ${word(n.movies, ["movie", "movies"], ["filme", "filmes"])} · ${n.series.toLocaleString(locale)} ${word(n.series, ["show", "shows"], ["série", "séries"])}`;
 
   const say = pt
     ? {
-        totalTab: `${n.total.toLocaleString(locale)} ${word(n.total, ["TITLE", "TITLES"], ["TÍTULO", "TÍTULOS"])}`,
         totalText: `${n.total.toLocaleString(locale)} ${word(n.total, ["title", "titles"], ["título", "títulos"])} no diário`,
         title: "Seu backup está em anexo",
         sub: "Todo o seu diário, citações e ajustes num único arquivo.",
-        books: "livros e mangás",
-        watch: "filmes e séries",
-        games: "jogos",
-        quotes: "citações",
-        quotesSub: "guardadas no diário",
+        books: word(n.read, ["book", "books"], ["livro", "livros"]),
+        series: word(n.series, ["show", "shows"], ["série", "séries"]),
+        movies: word(n.movies, ["movie", "movies"], ["filme", "filmes"]),
+        games: word(n.games, ["game", "games"], ["jogo", "jogos"]),
+        quotes: word(n.quotes, ["quote", "quotes"], ["citação", "citações"]),
+        titles: word(n.total, ["title", "titles"], ["título", "títulos"]),
         backPrefix: "Para restaurar:",
         backPath: "shelf → Ajustes → Carregar uma cópia",
       }
     : {
-        totalTab: `${n.total.toLocaleString(locale)} ${word(n.total, ["TITLE", "TITLES"], ["TÍTULO", "TÍTULOS"])}`,
         totalText: `${n.total.toLocaleString(locale)} ${word(n.total, ["title", "titles"], ["título", "títulos"])} in the diary`,
         title: "Your backup is attached",
         sub: "Your whole diary, quotes and settings in one file.",
-        books: "books & manga",
-        watch: "movies & shows",
-        games: "games",
-        quotes: "quotes",
-        quotesSub: "saved in the diary",
+        books: word(n.read, ["book", "books"], ["livro", "livros"]),
+        series: word(n.series, ["show", "shows"], ["série", "séries"]),
+        movies: word(n.movies, ["movie", "movies"], ["filme", "filmes"]),
+        games: word(n.games, ["game", "games"], ["jogo", "jogos"]),
+        quotes: word(n.quotes, ["quote", "quotes"], ["citação", "citações"]),
+        titles: word(n.total, ["title", "titles"], ["título", "títulos"]),
         backPrefix: "To restore:",
         backPath: "shelf → Settings → Load a backup",
       };
 
-  const polaroid = (val: number, lbl: string, sub: string, tape: string, light: string) =>
-    `<td width="50%" style="padding:8px;" valign="top">` +
-    `<div style="text-align:center;margin-bottom:-8px;position:relative;z-index:2;">` +
-    `<span style="display:inline-block;width:62px;height:14px;background-color:${tape};background-image:repeating-linear-gradient(45deg,${tape} 0px,${tape} 6px,${light} 6px,${light} 9px);border-radius:1px;"></span>` +
+  const polaroid = (val: number, lbl: string, tape: string, light: string) =>
+    `<td width="33.33%" style="padding:6px;" valign="top">` +
+    `<div style="text-align:center;margin-bottom:-7px;position:relative;z-index:2;">` +
+    `<span style="display:inline-block;width:48px;height:12px;background-color:${tape};background-image:repeating-linear-gradient(45deg,${tape} 0px,${tape} 5px,${light} 5px,${light} 8px);border-radius:1px;"></span>` +
     `</div>` +
-    `<div style="background-color:#FFFFFF;border:1px solid #E2DACB;border-radius:3px;padding:18px 10px 15px;text-align:center;box-shadow:0 3px 9px rgba(28,33,56,0.07);">` +
-    `<div style="font-family:${SERIF};font-size:28px;line-height:30px;font-weight:700;color:#1C2138;">${val.toLocaleString(locale)}</div>` +
-    `<div style="margin-top:4px;font-size:13px;font-weight:600;color:#4B5472;">${lbl}</div>` +
-    (sub ? `<div style="margin-top:2px;font-size:11px;color:#868FA8;">${sub}</div>` : "") +
+    `<div style="background-color:#FFFFFF;border:1px solid #E2E7F0;border-radius:3px;padding:14px 6px 12px;text-align:center;box-shadow:0 2px 6px rgba(28,33,56,0.08);">` +
+    `<div style="font-family:${SERIF};font-size:24px;line-height:28px;font-weight:700;color:#1C2138;">${val.toLocaleString(locale)}</div>` +
+    `<div style="margin-top:3px;font-size:12px;color:#5B6482;">${lbl}</div>` +
     `</div></td>`;
 
   const html = `<!DOCTYPE html>
 <html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:26px 12px;background-color:#EAE3D5;font-family:${SANS};color:#1C2138;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:468px;margin:0 auto;border-collapse:collapse;">
-  <tr><td style="padding-left:12px;">
-    <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;">
+<body style="margin:0;padding:26px 14px;background-color:#F5F8FD;background-image:linear-gradient(#E3EBF6 1px,transparent 1px),linear-gradient(90deg,#E3EBF6 1px,transparent 1px);background-size:24px 24px;font-family:${SANS};color:#1C2138;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:440px;margin:0 auto;border-collapse:collapse;">
+  <tr><td style="padding:4px 6px 14px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
       <tr>
-        <td style="background-color:#1C2138;border-radius:10px 10px 0 0;padding:10px 18px 9px;font-family:${SERIF};font-size:16px;font-weight:700;color:#FBEEE6;">
-          <img src="cid:shelf-icon" alt="" width="20" height="20" style="vertical-align:-4px;width:20px;height:20px;border-radius:4px;margin-right:7px;">shelf
-        </td>
-        <td width="6">&nbsp;</td>
-        <td style="background-color:#FFDCD5;border:1px solid #F0B4A6;border-bottom:none;border-radius:10px 10px 0 0;padding:10px 14px 9px;font-family:${MONO};font-size:12px;font-weight:700;color:#7D2C20;">${dateStamp(locale, day)}</td>
-        <td width="6">&nbsp;</td>
-        <td style="background-color:#FFF0A8;border:1px solid #E5CE6B;border-bottom:none;border-radius:10px 10px 0 0;padding:10px 14px 9px;font-family:${MONO};font-size:12px;font-weight:700;color:#6E5310;">${say.totalTab}</td>
+        <td width="40" valign="middle"><img src="cid:shelf-icon" alt="shelf" width="38" height="38" style="display:block;width:38px;height:38px;border-radius:9px;"></td>
+        <td valign="middle" style="padding-left:10px;font-family:${SERIF};font-size:24px;font-weight:700;color:#1C2138;">shelf</td>
+        <td align="right" valign="middle" style="font-size:13px;color:#5B6482;">${dateLine(locale, day)}</td>
       </tr>
     </table>
   </td></tr>
-  <tr><td style="background-color:#1C2138;height:4px;border-radius:4px 10px 0 0;font-size:0;line-height:0;">&nbsp;</td></tr>
-  <tr><td style="background-color:#FFFDF9;background-image:linear-gradient(#ECE6DA 1px,transparent 1px),linear-gradient(90deg,#ECE6DA 1px,transparent 1px);background-size:22px 22px;border:1px solid #D9D0BE;border-top:none;border-radius:0 0 12px 12px;padding:24px 18px 20px;box-shadow:0 6px 18px rgba(28,33,56,0.10);">
-    <div style="padding:0 8px;">
-      <div style="font-family:${SERIF};font-size:22px;line-height:28px;font-weight:700;color:#1C2138;">${say.title}</div>
-      <p style="margin:6px 0 16px;font-size:14px;line-height:20px;color:#4C5574;">${say.sub}</p>
-    </div>
+  <tr><td style="background-color:#FFFFFF;border:1px solid #DCE4F0;border-radius:6px;padding:20px 18px 18px;box-shadow:0 3px 12px rgba(28,33,56,0.06);">
+    <div style="font-family:${SERIF};font-size:20px;line-height:26px;font-weight:700;color:#1C2138;">${say.title}</div>
+    <p style="margin:6px 0 16px;font-size:14px;line-height:20px;color:#4C5574;">${say.sub}</p>
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="table-layout:fixed;">
       <tr>
-        ${polaroid(n.read, say.books, "", "#7FB7BE", "#C6E3E6")}
-        ${polaroid(watchTotal, say.watch, watchSub, "#E79BB8", "#F5D0DF")}
+        ${polaroid(n.read, say.books, "#7FB7BE", "#C6E3E6")}
+        ${polaroid(n.series, say.series, "#8D77BD", "#CEC4E6")}
+        ${polaroid(n.movies, say.movies, "#E79BB8", "#F5D0DF")}
       </tr>
       <tr>
-        ${polaroid(n.games, say.games, "", "#9ED6A0", "#D3EED4")}
-        ${polaroid(n.quotes, say.quotes, say.quotesSub, "#FFD95C", "#FFF0BA")}
+        ${polaroid(n.games, say.games, "#9ED6A0", "#D3EED4")}
+        ${polaroid(n.quotes, say.quotes, "#FFD95C", "#FFF0BA")}
+        ${polaroid(n.total, say.titles, "#FF8F7A", "#FFCABE")}
       </tr>
     </table>
-    <div style="margin:16px 8px 0;padding-top:14px;border-top:1px dashed #D8CFC0;font-size:13px;line-height:19px;color:#5B6482;">
-      ${say.backPrefix} <strong style="color:#1C2138;font-weight:600;">${say.backPath}</strong>
-    </div>
+    <p style="margin:16px 4px 0;padding-top:12px;border-top:1px dashed #D8E0EE;font-size:13px;line-height:19px;color:#5B6482;">${say.backPrefix} <strong style="color:#1C2138;font-weight:600;">${say.backPath}</strong></p>
   </td></tr>
 </table>
 </body></html>`;
