@@ -120,10 +120,15 @@ describe("TV Time and Bingers", () => {
       ["Lost", "4607", null, "active", false, null, true],
     ]);
   });
-  it("does not take the day hundreds of episodes were ticked off as the day they were watched", () => {
+  it("keeps the day hundreds of episodes were ticked off only where there is no other", () => {
     const rows = Array.from({ length: 61 }, (_, i) => `Dark,1,${i + 1},2015-10-05`).join("\n");
     const past = only("episodes.csv", `show_name,season,episode,watched_at\n${rows}\nDark,1,62,2015-10-06`);
-    expect(past.episodes.map((e) => e.days).slice(-2)).toEqual([[], ["2015-10-06"]]);
+    expect(past.episodes.map((e) => e.days).slice(-2)).toEqual([["2015-10-05"], ["2015-10-06"]]);
+  });
+  it("takes the real day of an episode over the one it was ticked off", () => {
+    const rows = Array.from({ length: 61 }, (_, i) => `Dark,1,${i + 1},2015-10-05`);
+    const past = only("episodes.csv", `show_name,season,episode,watched_at\n${rows.join("\n")}\nDark,1,1,2017-12-01`);
+    expect(past.episodes.slice(0, 2).map((e) => e.days)).toEqual([["2017-12-01"], ["2015-10-05"]]);
   });
   it("says so when there is nothing to read", () => {
     expect(() => parseHistory([{ name: "x.csv", text: "a,b\n1,2" }])).toThrow(/nothing in this file/);

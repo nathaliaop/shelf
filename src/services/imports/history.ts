@@ -193,15 +193,18 @@ function sawMovie(past: Past, day: IsoDate | null): void {
   if (day && (!past.finishedAt || day < past.finishedAt)) past.finishedAt = past.startedAt = day;
 }
 
-/** Nobody watches this many episodes in a day. */
+/** Nobody watches this many episodes in a day: it is the day they were ticked off in the app. */
 const MOST_IN_A_DAY = 60;
 
-/** A day with hundreds of episodes is the day they were ticked off in the app, not the day they were watched. */
-function forgetTickedDays(all: Past[]): void {
+/** Where an episode also has a day of its own, that one is the truth. Where the ticked day is all there is, it stays: better than none. */
+function preferRealDays(all: Past[]): void {
   const count = new Map<IsoDate, number>();
   const episodes = all.flatMap((p) => p.episodes);
   for (const day of episodes.flatMap((e) => e.days)) count.set(day, (count.get(day) ?? 0) + 1);
-  for (const e of episodes) e.days = e.days.filter((day) => count.get(day)! <= MOST_IN_A_DAY);
+  for (const e of episodes) {
+    const real = e.days.filter((day) => count.get(day)! <= MOST_IN_A_DAY);
+    e.days = real.length ? real : e.days.slice(0, 1);
+  }
 }
 
 /** On a list, but never started. */
@@ -268,7 +271,7 @@ export function parseHistory(files: TextFile[]): Past[] {
     else readWatching(shelf, name, rows);
   }
   const found = [...shelf.all.values()].filter((p) => p.kind !== "tv" || p.episodes.length || p.state);
-  forgetTickedDays(found);
+  preferRealDays(found);
   if (!found.length) throw new ReadableError(t().imports.notHistory);
   return found;
 }
