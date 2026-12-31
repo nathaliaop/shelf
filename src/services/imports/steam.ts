@@ -140,8 +140,8 @@ export function bringSteam(game: SteamGame, achievements: SteamAchievements, now
   return { ...done, runs: done.runs.map((r) => ({ ...r, timeMins: game.playtimeMins })) };
 }
 
-/** A game you did not bring last time, or took off the shelf, stays out unless you have played it since. */
+/** A game you did not bring last time, or took off the shelf, stays out unless you have played it since. One never played stays out only if you said so. */
 export function wasLeftOut(game: SteamGame, { settings, tombstones }: Pick<Library, "settings" | "tombstones">): boolean {
-  const left = [settings.lastSteamSync, gameRemovedAt(tombstones, game)].flatMap((at) => (at ? Date.parse(at) : []));
+  const left = [game.playtimeMins ? settings.lastSteamSync : null, gameRemovedAt(tombstones, game)].flatMap((at) => (at ? Date.parse(at) : []));
   return left.length > 0 && (game.lastPlayed ?? 0) * 1000 <= Math.max(...left);
 }

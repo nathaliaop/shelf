@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { errorText, serverErrorText } from "@/i18n/errors";
 import { hours } from "@/i18n/format";
+import { steamItemId } from "@/domain/graves";
 import { isComplete100 } from "@/domain/progress";
 import type { MediaItem } from "@/domain/types";
 import { joined } from "@/features/shared/describe";
 import { useLibrary, useToday } from "@/features/shared/hooks";
 import { applySteam, bringSteam, fetchSteamAchievements, fetchSteamLibrary, matchSteam, STEAM_STATES, steamStateOf, wasLeftOut, type SteamAchievements, type SteamGame, type SteamState } from "@/services/imports/steam";
-import { editSettings, putItems, useShelf } from "@/store/shelfStore";
+import { editSettings, leaveOut, putItems, useShelf } from "@/store/shelfStore";
 import { notify } from "@/store/toastStore";
 import { closeDialog, goSection } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
@@ -52,7 +53,7 @@ export function SteamSheet() {
     fetchSteamLibrary(steamId).then(
       (list) => {
         if (!current) return;
-        setLeft(new Set(list.filter((g) => !g.playtimeMins || wasLeftOut(g, useShelf.getState().library)).map((g) => g.appId)));
+        setLeft(new Set(list.filter((g) => wasLeftOut(g, useShelf.getState().library)).map((g) => g.appId)));
         setGames(list);
       },
       (e: unknown) => current && setError(errorText(e, serverErrorText("unavailable", "Steam"))),
@@ -93,8 +94,8 @@ export function SteamSheet() {
   const come = (game: SteamGame, word?: SteamState): MediaItem => bringSteam(game, unlocked[game.appId] ?? [], now, word);
   /** By what was guessed, so a game you correct stays where it is. */
   const groupOf = (game: SteamGame): Group => {
-    if (!game.playtimeMins) return "unplayed";
     if (wasLeftOut(game, library)) return "leftOut";
+    if (!game.playtimeMins) return "unplayed";
     const item = come(game);
     const state = steamStateOf(item);
     return isComplete100(item) ? "complete" : state === "hunting" ? "finished" : state;
@@ -112,6 +113,7 @@ export function SteamSheet() {
       return item ? applySteam(game, achievements, now)(item) : bringSteam(game, achievements, now, said[game.appId]);
     });
     putItems(updated);
+    leaveOut(unplayed.filter((g) => left.has(g.appId)).map((g) => steamItemId(g.appId)));
     if (failures) notify(t().imports.steamPartial(failures, work.length));
     editSettings({ lastSteamSync: new Date().toISOString() });
     // The games themselves are the proof that they came.

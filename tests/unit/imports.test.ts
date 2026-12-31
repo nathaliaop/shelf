@@ -165,6 +165,9 @@ it("keeps out a Steam game you did not bring last time, until you play it again"
   expect(wasLeftOut(game, shelf("2026-12-30T00:00:00Z"))).toBe(true);
   expect(wasLeftOut(game, shelf("2024-12-30T00:00:00Z"))).toBe(false);
   expect(wasLeftOut(game, shelf("2024-12-30T00:00:00Z", { "game-ori": "2025-01-02T00:00:00Z" }))).toBe(true);
+  const unopened = { ...game, playtimeMins: 0, lastPlayed: null };
+  expect(wasLeftOut(unopened, shelf("2026-12-30T00:00:00Z"))).toBe(false);
+  expect(wasLeftOut(unopened, shelf("2026-12-30T00:00:00Z", { "steam-1": "2026-12-30T00:00:00Z" }))).toBe(true);
 });
 
 it("offers a Steam game never opened, and puts it in the queue with no hours", () => {

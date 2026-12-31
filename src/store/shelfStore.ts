@@ -65,6 +65,13 @@ export function removeItem(id: string): void {
   });
 }
 
+/** Remembers what was offered and not wanted, as if it had been here and was deleted. */
+export function leaveOut(ids: string[]): void {
+  const library = get();
+  const at = stampAfter();
+  if (ids.length) put({ ...library, tombstones: { ...library.tombstones, ...Object.fromEntries(ids.map((id) => [id, at])) } });
+}
+
 /* ---------- plan ---------- */
 
 export function addPlan(plan: PlanItem): void {

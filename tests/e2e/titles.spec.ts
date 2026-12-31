@@ -191,8 +191,9 @@ test("Steam: hours and achievements arrive together", async ({ page }) => {
   await expect(page.getByRole("checkbox", { name: "Hollow Test" })).toBeChecked();
   await expect(page.getByRole("combobox", { name: "How Hollow Test goes in" })).toHaveText("Playing");
   await page.getByText("Only a Demo").click();
-  // One never opened is there to pick.
-  await expect(page.getByRole("checkbox", { name: "Still Wrapped" })).not.toBeChecked();
+  // One never opened comes too, unless you say no. That is remembered.
+  await expect(page.getByRole("checkbox", { name: "Still Wrapped" })).toBeChecked();
+  await page.getByText("Still Wrapped").click();
   await page.getByRole("button", { name: /^Add \d/ }).click();
   // The games are shown, with no notice on top of them.
   await expect(page).toHaveURL(/#play/);
@@ -210,8 +211,9 @@ test("Steam: hours and achievements arrive together", async ({ page }) => {
   // What was left out waits at the end of the list, in case you change your mind.
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Sync Steam" }).click();
-  await expect(page.getByRole("dialog").getByRole("heading", { level: 3 })).toHaveText(["Left out · 1", "Never played · 1"]);
+  await expect(page.getByRole("dialog").getByRole("heading", { level: 3 })).toHaveText(["Left out · 2"]);
   await expect(page.getByRole("checkbox", { name: "Only a Demo" })).not.toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Still Wrapped" })).not.toBeChecked();
   await page.getByText("Still Wrapped").click();
   await page.getByRole("button", { name: "Sync 2" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
