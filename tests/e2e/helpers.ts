@@ -27,7 +27,24 @@ export async function tab(page: Page, name: string): Promise<void> {
 }
 
 /** Waits until the diary is really on disk. */
-export const saved = (page: Page, text: string) => expect.poll(() => page.evaluate(() => localStorage.getItem("shelf:v1") ?? "")).toContain(text);
+export const saved = (page: Page, text: string) => expect.poll(() => onDisk(page)).toContain(text);
+export const onDisk = (page: Page): Promise<string> =>
+  page.evaluate(
+    () =>
+      new Promise<string>((resolve, reject) => {
+        const opening = indexedDB.open("shelf", 1);
+        opening.onerror = () => reject(opening.error);
+        // Not made yet: leave that to the app.
+        opening.onupgradeneeded = () => opening.transaction!.abort();
+        opening.onsuccess = () => {
+          const reading = opening.result.transaction("kept").objectStore("kept").get("shelf:v1");
+          reading.onsuccess = () => {
+            opening.result.close();
+            resolve((reading.result as string | undefined) ?? "");
+          };
+        };
+      }),
+  );
 
 export async function openSample(page: Page, look: { locale?: Locale; theme?: "light" | "dark" } = {}): Promise<void> {
   const locale = look.locale ?? "en";

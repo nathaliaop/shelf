@@ -10,7 +10,7 @@ import { setLocale } from "@/i18n";
 import { callApi } from "@/services/http";
 import { startSync, useSync } from "@/services/sync/engine";
 import type { Remote } from "@/services/sync/remote";
-import { exportBackup, parseBackup, readSaved } from "@/store/persistence";
+import { exportBackup, loadSaved, parseBackup, writeLast, writeSaved } from "@/store/persistence";
 import { fromHash, makeRoute, SECTION_NAMES, tabsOf } from "@/store/routes";
 import {
   addPlan, connectStorage, editItem, editSettings, eraseDiary, loadBackup, movePlan, putItems, removeItem, rollYear, speakSample, startDemo, useShelf } from "@/store/shelfStore";
@@ -18,11 +18,28 @@ import { useToast } from "@/store/toastStore";
 import { closeDialog, connectHash, go, openArchive, openItem, setYear, openSide, useUi } from "@/store/uiStore";
 import { z } from "zod";
 
+const cupboard = vi.hoisted(() => ({ kept: new Map<string, string>(), works: false }));
+vi.mock("@/store/bigStore", () => {
+  const ask = async <T>(work: () => T): Promise<T> => {
+    if (!cupboard.works) throw new Error("no IndexedDB");
+    return work();
+  };
+  return { readBig: (k: string) => ask(() => cupboard.kept.get(k) ?? null), writeBig: (k: string, v: string) => ask(() => void cupboard.kept.set(k, v)) };
+});
+const opened = async (): Promise<() => void> => {
+  useShelf.setState({ ready: false });
+  const stop = connectStorage(false);
+  await vi.waitFor(() => expect(useShelf.getState().ready).toBe(true));
+  return stop;
+};
+
 const lib = (): Library => useShelf.getState().library;
 const book = (title = "Kindred") => makeItem({ kind: "book_fiction", title });
 
 beforeEach(() => {
   localStorage.clear();
+  cupboard.kept.clear();
+  cupboard.works = false;
   vi.useFakeTimers();
   useShelf.setState({ library: emptyLibrary(), demo: false, welcomed: true, ready: false });
 });
@@ -94,37 +111,77 @@ describe("the sample diary", () => {
 });
 
 describe("this device", () => {
-  it("remembers the diary, its paper and its language", () => {
-    const stop = connectStorage(false);
+  it("remembers the diary, its paper and its language", async () => {
+    const stop = await opened();
     putItems([book()]);
     editSettings({ theme: "dark", language: "pt" });
     stop();
     useShelf.setState({ library: emptyLibrary() });
-    connectStorage(false)();
+    (await opened())();
     expect(lib().items).toHaveLength(1);
     expect(lib().settings).toMatchObject({ theme: "dark", language: "pt" });
   });
-  it("opens a diary saved before there were languages", () => {
+  it("opens a diary saved before there were languages", async () => {
     const { language: _none, ...settings } = { ...lib().settings, theme: "light" as const };
     localStorage.setItem("shelf:v1", JSON.stringify({ library: { ...lib(), settings, items: [book()] }, demo: false, welcomed: true }));
-    expect(readSaved()?.library.settings).toMatchObject({ theme: "light", language: "auto" });
+    expect((await loadSaved()).saved?.library.settings).toMatchObject({ theme: "light", language: "auto" });
   });
-  it("keeps a copy of a file it cannot read", () => {
+  it("keeps a copy of a file it cannot read", async () => {
     localStorage.setItem("shelf:v1", "broken");
-    expect(readSaved()).toBeNull();
+    expect((await loadSaved()).saved).toBeNull();
     expect(localStorage.getItem("shelf:v1:unreadable")).toBe("broken");
   });
-  it("takes in what another tab saved", () => {
-    const stop = connectStorage(false);
+  it("takes in what another tab saved", async () => {
+    const stop = await opened();
     const other = { library: { ...lib(), items: [book("From the other tab")] }, demo: false, welcomed: true };
     window.dispatchEvent(new StorageEvent("storage", { key: "shelf:v1", newValue: JSON.stringify(other) }));
     expect(lib().items[0]?.title).toBe("From the other tab");
     stop();
   });
-  it("reads PC and Xbox from older diaries as Other", () => {
+  it("reads PC and Xbox from older diaries as Other", async () => {
     const game = { ...book(), kind: "game", platform: "PC" };
     localStorage.setItem("shelf:v1", JSON.stringify({ library: { ...lib(), items: [game] }, demo: false, welcomed: true }));
-    expect(readSaved()?.library.items[0]?.platform).toBe("Other");
+    expect((await loadSaved()).saved?.library.items[0]?.platform).toBe("Other");
+  });
+  const savedWith = (...items: ReturnType<typeof book>[]) => ({ library: { ...emptyLibrary(), items }, demo: false, welcomed: true });
+  const inSmall = (): string | null => localStorage.getItem("shelf:v1");
+  it("moves the diary to the bigger place, and empties the old one only then", async () => {
+    localStorage.setItem("shelf:v1", JSON.stringify(savedWith(book("From before"))));
+    (await opened())();
+    expect(inSmall()).toContain("From before");
+    cupboard.works = true;
+    const stop = await opened();
+    await vi.waitFor(() => expect(inSmall()).toBeNull());
+    expect(cupboard.kept.get("shelf:v1")).toContain("From before");
+    stop();
+    useShelf.setState({ library: emptyLibrary() });
+    (await opened())();
+    expect(lib().items).toHaveLength(1);
+  });
+  it("puts what was written while closing together with the rest", async () => {
+    cupboard.works = true;
+    const [first, last] = [book("First"), book("Last second")];
+    await writeSaved(savedWith(first));
+    writeLast(savedWith(first, last));
+    expect((await loadSaved()).saved?.library.items.map((i) => i.title).sort()).toEqual(["First", "Last second"]);
+  });
+  it("never trades a diary for the sample, nor empties what it did not take in", async () => {
+    cupboard.works = true;
+    await writeSaved(savedWith(book("Mine")));
+    localStorage.setItem("shelf:v1", JSON.stringify({ ...savedWith(book("Sample")), demo: true }));
+    await writeSaved(savedWith(book("Mine")));
+    expect(inSmall()).toContain("Sample");
+    expect((await loadSaved()).saved).toMatchObject({ demo: false, library: { items: [{ title: "Mine" }] } });
+  });
+  it("does not write over a place it could not read", async () => {
+    cupboard.works = true;
+    await writeSaved(savedWith(book("Safe")));
+    cupboard.works = false;
+    await loadSaved();
+    cupboard.works = true;
+    await writeSaved(savedWith(book("Meanwhile")));
+    expect(cupboard.kept.get("shelf:v1")).toContain("Safe");
+    expect((await loadSaved()).saved?.library.items).toHaveLength(2);
   });
   it("does not let choices on the welcome page win over an account's settings", () => {
     useShelf.setState({ welcomed: false });

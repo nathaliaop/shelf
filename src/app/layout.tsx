@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#fafcff" };
 
 /** Picks the saved paper before the first paint, so a dark diary never flashes white. The app takes over from there. */
-const EARLY_PAPER = `try{var t=JSON.parse(localStorage.getItem("shelf:v1")).library.settings.theme}catch(e){}
+const EARLY_PAPER = `try{var t=localStorage.getItem("shelf:theme")||JSON.parse(localStorage.getItem("shelf:v1")).library.settings.theme}catch(e){}
 document.documentElement.dataset.paper=t==="light"||t==="dark"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {

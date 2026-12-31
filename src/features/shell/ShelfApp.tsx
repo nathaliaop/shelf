@@ -57,9 +57,12 @@ export function ShelfApp({ openDemo = false, connect }: Props) {
   const wide = useWide();
 
   useEffect(() => {
-    const stops = [connectStorage(openDemo), connectHash(), connect?.()];
-    return () => stops.forEach((stop) => stop?.());
-  }, [openDemo, connect]);
+    const stops = [connectStorage(openDemo), connectHash()];
+    return () => stops.forEach((stop) => stop());
+  }, [openDemo]);
+
+  // Only once the diary is open, so what is elsewhere joins it.
+  useEffect(() => (ready ? connect?.() : undefined), [ready, connect]);
 
   useEffect(() => setYear(demo ? SAMPLE_YEAR : yearOf(today())), [demo]);
 

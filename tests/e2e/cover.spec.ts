@@ -1,4 +1,4 @@
-import { choose, expect, goTo, openSample, row, test } from "./helpers";
+import { saved, choose, expect, goTo, openSample, row, test } from "./helpers";
 
 test("a course typed by hand can have a cover from the device", async ({ page }) => {
   await page.route("**/api/search?**", (r) => r.fulfill({ json: { hits: [] } }));
@@ -27,8 +27,7 @@ test("a course typed by hand can have a cover from the device", async ({ page })
   await page.keyboard.type("Paper");
   await page.getByRole("button", { name: "Watching", exact: true }).click();
   await page.reload();
-  const saved = await page.evaluate(() => localStorage.getItem("shelf:v1") ?? "");
-  expect(saved).toContain("data:image/jpeg");
+  await saved(page, "data:image/jpeg");
   await goTo(page, "watch", "next");
   await choose(page, "Up Next", /Courses/);
   await row(page, "Watercolour basics").getByRole("heading").getByRole("button").click();

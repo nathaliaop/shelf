@@ -1,6 +1,6 @@
 import { CATEGORIES } from "@/domain/kinds";
 import { LOCALES } from "@/i18n";
-import { choose, expect, goTo, nav, openSample, row, saved, tab, test } from "./helpers";
+import { onDisk, choose, expect, goTo, nav, openSample, row, saved, tab, test } from "./helpers";
 
 const KIND = { books: "book_fiction", manga: "manga", tv: "tv", movies: "movie", anime: "anime_tv", courses: "course", games: "game" } as const;
 for (const locale of ["en", "pt"] as const) {
@@ -372,12 +372,13 @@ test("a show can wait: put out of the way on its own page, back with one tap", a
 test("many shows in line: a phone shows the first few, and the rest on request", async ({ page }) => {
   await openSample(page);
   await saved(page, "Severance");
-  await page.evaluate(() => {
-    const saved = JSON.parse(localStorage.getItem("shelf:v1")!);
+  await page.evaluate((disk) => {
+    const saved = JSON.parse(disk);
     const show = saved.library.items.find((i: { title: string }) => i.title === "Severance");
     for (let n = 0; n < 9; n++) saved.library.items.push({ ...show, id: `many-${n}`, externalId: null, source: "manual", title: `Many ${n}`, runs: [{ ...show.runs[0], id: `many-run-${n}` }] });
+    // Where the diary was kept before. It is taken in from there.
     localStorage.setItem("shelf:v1", JSON.stringify(saved));
-  });
+  }, await onDisk(page));
   await page.reload();
   await goTo(page, "watch", "next");
   const rows = page.getByRole("main").getByRole("article").filter({ hasText: "S2 E05" });
@@ -387,6 +388,12 @@ test("many shows in line: a phone shows the first few, and the rest on request",
     await more.click();
   }
   await expect(rows).toHaveCount(10);
+  // Moved, and the old place is left empty.
+  await saved(page, "Many 8");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("shelf:v1"))).toBeNull();
+  await page.reload();
+  await expect(page.getByRole("main").getByRole("article").first()).toBeVisible();
+  expect(await onDisk(page)).toContain("Many 8");
 });
 
 test("Steam: a wrong guess is corrected in the list, before it comes", async ({ page }) => {

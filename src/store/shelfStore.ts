@@ -9,7 +9,7 @@ import { makePlanItem, rollOver, type RollChoice } from "@/domain/plan";
 import type { Library, MediaItem, PlanItem, Settings } from "@/domain/types";
 import { locale, t, type Locale } from "@/i18n";
 import { translateSample } from "@/data/samplePt";
-import { onOtherTab, readSaved, writeSaved } from "./persistence";
+import { loadSaved, onOtherTab, writeLast, writeSaved } from "./persistence";
 import { notify } from "./toastStore";
 
 interface ShelfState {
@@ -144,30 +144,52 @@ export function loadBackup(library: Library): void {
 
 /** Loads what this device has and keeps it saved from then on. Returns the clean-up. */
 export function connectStorage(openDemo: boolean): () => void {
-  const saved = readSaved();
-  if (saved) useShelf.setState({ ...saved, library: saved.demo ? placeSample(saved.library, today()) : saved.library, ready: true });
-  else if (openDemo) {
-    startDemo();
+  let stop: (() => void) | undefined;
+  let cancelled = false;
+  void loadSaved().then(({ saved, toMove }) => {
+    if (cancelled) return;
+    if (saved) useShelf.setState({ ...saved, library: saved.demo ? placeSample(saved.library, today()) : saved.library });
+    else if (openDemo) startDemo();
+    stop = keepSaved(toMove);
     useShelf.setState({ ready: true });
-  } else useShelf.setState({ ready: true });
+  });
+  return () => {
+    cancelled = true;
+    stop?.();
+  };
+}
 
+function keepSaved(now: boolean): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let writing = 0;
   let warned = false;
-  const save = (): void => {
+  const current = () => {
+    const { library, demo, welcomed } = useShelf.getState();
+    return { library, demo, welcomed };
+  };
+  const save = async (): Promise<void> => {
     clearTimeout(timer);
     timer = undefined;
-    const { library, demo, welcomed } = useShelf.getState();
-    if (!writeSaved({ library, demo, welcomed }) && !warned) {
-      warned = true;
-      notify(t().settings.cannotSave);
-    }
+    writing++;
+    const kept = await writeSaved(current());
+    writing--;
+    if (kept || warned) return;
+    warned = true;
+    notify(t().settings.cannotSave);
   };
   const flush = (): void => {
-    if (timer) save();
-  };
-  const stopSaving = useShelf.subscribe(() => {
+    if (!timer && !writing) return;
     clearTimeout(timer);
-    timer = setTimeout(save, 150);
+    timer = undefined;
+    writeLast(current());
+    // The page may yet come back, from the browser's own memory.
+    void save();
+  };
+  if (now) void save();
+  const stopSaving = useShelf.subscribe((state, before) => {
+    if (state.library === before.library && state.demo === before.demo && state.welcomed === before.welcomed) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => void save(), 150);
   });
   const stopListening = onOtherTab((other) => {
     const mine = useShelf.getState();
