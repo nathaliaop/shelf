@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { create } from "zustand";
-import { checkDlcs, dlcsToCheck, guessDlcs, keepDlc, needsGuess, toggleDlc } from "@/domain/dlc";
+import { checkDlcs, dlcsChecked, dlcsToCheck, guessDlcs, keepDlc, needsGuess, toggleDlc } from "@/domain/dlc";
 import { isGame } from "@/domain/kinds";
 import type { MediaItem } from "@/domain/types";
 import { useLibrary } from "@/features/shared/hooks";
@@ -61,6 +61,8 @@ export function useDlcLook(): void {
 
 interface ToCheck {
   games: MediaItem[];
+  /** Gone through already. They stay at hand, folded, for when a tick went wrong. */
+  checked: MediaItem[];
   looking: Looking;
   onTick: (id: string) => void;
   onDone: () => void;
@@ -70,11 +72,41 @@ export function useDlcsToCheck(): ToCheck {
   const [ticked, setTicked] = useState<string[]>([]);
   useEffect(() => void lookThrough(), []);
   const looking = useLook((s) => s.looking);
-  return { games: dlcsToCheck(useLibrary().items, ticked), looking, onTick: (id) => setTicked((ids) => [...ids, id]), onDone: () => setTicked([]) };
+  const { items } = useLibrary();
+  return { games: dlcsToCheck(items, ticked), checked: dlcsChecked(items, ticked), looking, onTick: (id) => setTicked((ids) => [...ids, id]), onDone: () => setTicked([]) };
+}
+
+function Games({ games, onTick }: { games: MediaItem[]; onTick?: (id: string) => void }) {
+  return (
+    <>
+      {games.map((game) => (
+        <section key={game.id} aria-label={game.title}>
+          <button type="button" className={css.game} onClick={() => openItem(game.id)}>
+            {game.title}
+          </button>
+          <ul>
+            {game.dlcs.map((dlc) => (
+              <li key={dlc.id}>
+                <button type="button" className={css.dlc} aria-pressed={dlc.played} onClick={() => {
+                    onTick?.(game.id);
+                    editItem(game.id, toggleDlc(dlc.id));
+                  }}>
+                  <span className={css.tick} aria-hidden="true">
+                    {dlc.played && <Icon name="check" size={16} />}
+                  </span>
+                  {dlc.title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </>
+  );
 }
 
 /** The ones of games you played come ticked. One button at the end closes the list, and what has no tick was not played. */
-export function DlcCheck({ games, looking, onTick, onDone }: ToCheck) {
+export function DlcCheck({ games, checked, looking, onTick, onDone }: ToCheck) {
   return (
     <>
       {looking && <p role="status">{t().gaps.dlcsLooking(looking.done, looking.total)}</p>}
@@ -84,34 +116,21 @@ export function DlcCheck({ games, looking, onTick, onDone }: ToCheck) {
             {t().gaps.dlcs} · {games.length}
           </summary>
           <p>{t().gaps.dlcsHint}</p>
-          {games.map((game) => (
-            <section key={game.id} aria-label={game.title}>
-              <button type="button" className={css.game} onClick={() => openItem(game.id)}>
-                {game.title}
-              </button>
-              <ul>
-                {game.dlcs.map((dlc) => (
-                  <li key={dlc.id}>
-                    <button type="button" className={css.dlc} aria-pressed={dlc.played} onClick={() => {
-                        onTick(game.id);
-                        editItem(game.id, toggleDlc(dlc.id));
-                      }}>
-                      <span className={css.tick} aria-hidden="true">
-                        {dlc.played && <Icon name="check" size={16} />}
-                      </span>
-                      {dlc.title}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+          <Games games={games} onTick={onTick} />
           <button type="button" className={css.done} onClick={() => {
               for (const game of games) editItem(game.id, checkDlcs);
               onDone();
             }}>
             {t().quotes.done}
           </button>
+        </details>
+      )}
+      {checked.length > 0 && (
+        <details className={css.check}>
+          <summary>
+            {t().gaps.dlcsChecked} · {checked.length}
+          </summary>
+          <Games games={checked} />
         </details>
       )}
     </>

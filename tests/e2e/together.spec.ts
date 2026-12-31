@@ -137,6 +137,11 @@ test("the DLCs of every game are looked for at once, and checked in one list tha
   await expect(game.getByRole("button", { name: "Wild West" })).toHaveAttribute("aria-pressed", "false");
   await sheet.getByRole("button", { name: "Done", exact: true }).click();
   await expect(sheet.getByText(/DLCs to check/)).toHaveCount(0);
+  // Still at hand, to put a tick right.
+  await sheet.getByText("Checked DLCs · 1").click();
+  await game.getByRole("button", { name: "Magic" }).click();
+  await expect(game.getByRole("button", { name: "Magic" })).toHaveAttribute("aria-pressed", "false");
+  await game.getByRole("button", { name: "Magic" }).click();
   await page.keyboard.press("Escape");
   await goTo(page, "play", "playing");
   await row(page, "Metaphor: ReFantazio").getByRole("button", { name: "Metaphor: ReFantazio", exact: true }).click();
