@@ -74,6 +74,7 @@ export function makeItem(patch: Pick<MediaItem, "kind" | "title"> & Partial<Medi
     achievements: [],
     achievementTotals: null,
     checklist: [],
+    dlcs: [],
     removedQuotes: [],
     completedAt: null,
     goal100: null,

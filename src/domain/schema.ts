@@ -142,6 +142,9 @@ export const deckReportSchema = z.object({
 });
 export type DeckReport = z.infer<typeof deckReportSchema>;
 
+/** A DLC you have. The store lists the others when asked. */
+export const dlcSchema = z.object({ id: z.string(), title: z.string(), coverUrl: z.string().nullable(), played: z.boolean() });
+
 export const mediaItemSchema = z.object({
   id: z.string(),
   kind: z.enum(MEDIA_KINDS),
@@ -196,6 +199,7 @@ export const mediaItemSchema = z.object({
   /** Totals reported by the platform when the detailed list is partial. */
   achievementTotals: z.object({ unlocked: count, total: count }).nullable(),
   checklist: z.array(checklistEntrySchema),
+  dlcs: z.array(dlcSchema).default([]),
   completedAt: isoDate.nullable(),
   /** Games only: on the 100% page, because you put it there. */
   goal100: z.boolean().nullable().default(null),

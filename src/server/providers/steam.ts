@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { toIso } from "@/domain/dates";
+import { dlcName, type KnownDlc } from "@/domain/dlc";
 import type { Locale } from "@/i18n";
 import type { SteamAchievements, SteamGame } from "@/services/imports/steam";
 import { getJson, HttpError, requireKey } from "../http";
@@ -27,6 +28,9 @@ const storeSchema = z.object({
         z.object({
           appid: z.number().optional(),
           type: z.number().optional(),
+          name: z.string().optional(),
+          is_free: z.boolean().optional(),
+          release: z.object({ is_coming_soon: z.boolean().optional() }).optional(),
           assets: z.object({ asset_url_format: z.string().optional(), library_capsule: z.string().optional(), header: z.string().optional() }).optional(),
         }),
       )
@@ -39,22 +43,23 @@ const PROGRAM = 6;
 const IDS_AT_ONCE = 100;
 
 /** What the store says of these. It not answering is no reason to hold back the games. */
-async function storeItems(appIds: number[]): Promise<Map<number, StoreItem>> {
+async function storeItems(appIds: number[], lang: Locale = "en"): Promise<Map<number, StoreItem>> {
   const parts = Array.from({ length: Math.ceil(appIds.length / IDS_AT_ONCE) }, (_, i) => appIds.slice(i * IDS_AT_ONCE, (i + 1) * IDS_AT_ONCE));
   const found = await Promise.all(
     parts.map((part) => {
-      const input = { ids: part.map((appid) => ({ appid })), context: { language: "english", country_code: "US" }, data_request: { include_assets: true } };
+      const input = { ids: part.map((appid) => ({ appid })), context: { language: STEAM_LANGUAGE[lang], country_code: "US" }, data_request: { include_assets: true, include_release: true } };
       return getJson("Steam", address("/IStoreBrowseService/GetItems/v1/", { input_json: JSON.stringify(input) }, false), storeSchema).catch(() => null);
     }),
   );
   return new Map(found.flatMap((f) => f?.response.store_items ?? []).flatMap((i) => (i.appid ? [[i.appid, i] as const] : [])));
 }
-/** The upright picture, or the wide one of a game that never had it. */
-function coverOf(item: StoreItem | undefined): string | null {
-  const file = item?.assets?.library_capsule || item?.assets?.header;
+function pictureOf(item: StoreItem | undefined, file: string | undefined): string | null {
   const format = item?.assets?.asset_url_format?.split("?")[0];
   return file && format ? `https://shared.akamai.steamstatic.com/store_item_assets/${format.replace("${FILENAME}", file)}` : null;
 }
+const wideOf = (item: StoreItem): string | null => pictureOf(item, item.assets?.header);
+/** The upright picture, or the wide one of a game that never had it. */
+const coverOf = (item: StoreItem | undefined): string | null => pictureOf(item, item?.assets?.library_capsule || item?.assets?.header);
 
 const aboutSchema = z.object({ response: z.object({ store_items: z.array(z.object({ basic_info: z.object({ short_description: z.string().optional() }).optional() })).default([]) }) });
 /** The few lines at the top of its store page, in that language when the store has them. */
@@ -62,6 +67,20 @@ export async function steamAbout(appId: string, lang: Locale): Promise<string> {
   const input = { ids: [{ appid: Number(appId) }], context: { language: STEAM_LANGUAGE[lang], country_code: "US" }, data_request: { include_basic_info: true } };
   const { response } = await getJson("Steam", address("/IStoreBrowseService/GetItems/v1/", { input_json: JSON.stringify(input) }, false), aboutSchema);
   return response.store_items[0]?.basic_info?.short_description?.trim() ?? "";
+}
+
+const dlcIdsSchema = z.record(z.string(), z.object({ data: z.object({ dlc: z.array(z.number()).default([]) }).optional() }));
+/** What the store calls a DLC. Soundtracks have a number of their own. */
+const DLC = 4;
+const NOT_PLAYED = /\b(soundtrack|art ?book|supporter pack|bundle|wallpapers?)\b/i;
+/** The paid ones that are out, in the order they came. */
+export async function steamDlcs(appId: string, title: string, lang: Locale): Promise<KnownDlc[]> {
+  const page = await getJson("Steam", `https://store.steampowered.com/api/appdetails?appids=${appId}&filters=basic&cc=US`, dlcIdsSchema);
+  const items = await storeItems((page[appId]?.data?.dlc ?? []).slice(0, IDS_AT_ONCE), lang);
+  return [...items.values()]
+    .filter((i) => i.type === DLC && !i.is_free && !i.release?.is_coming_soon && i.name && !NOT_PLAYED.test(i.name))
+    .sort((a, b) => a.appid! - b.appid!)
+    .map((i) => ({ id: String(i.appid), title: dlcName(i.name!, title), coverUrl: wideOf(i) }));
 }
 
 export async function steamGames(steamId: string): Promise<SteamGame[]> {

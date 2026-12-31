@@ -12,10 +12,10 @@ interface KindInfo {
 }
 
 export const KINDS: Record<MediaKind, KindInfo> = {
-  book_fiction: { medium: "read", category: "books", unit: { name: "pages", step: null, mins: 2 } },
-  book_nonfiction: { medium: "read", category: "books", unit: { name: "pages", step: null, mins: 2 } },
+  book_fiction: { medium: "read", category: "books", unit: { name: "pages", step: null, mins: 1.5 } },
+  book_nonfiction: { medium: "read", category: "books", unit: { name: "pages", step: null, mins: 1.5 } },
   /** Read to learn something for life: money, habits, work. */
-  book_growth: { medium: "read", category: "books", unit: { name: "pages", step: null, mins: 2 } },
+  book_growth: { medium: "read", category: "books", unit: { name: "pages", step: null, mins: 1.5 } },
   book_technical: { medium: "read", category: "books", unit: { name: "pages", step: null, mins: 3 } },
   manga: { medium: "read", category: "manga", unit: { name: "chapters", step: 1, mins: 7 } },
   tv: { medium: "watch", category: "tv" },

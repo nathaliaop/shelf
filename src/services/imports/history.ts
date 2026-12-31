@@ -79,6 +79,7 @@ const COLUMNS = {
   started: ["date_started", "started_at", "data_de_inicio", "data_inicio", "inicio"],
   notes: ["my_review", "review", "resenha", "minha_resenha"],
   favorite: ["favorite", "is_favorite", "favorited", "favorito"],
+  cover: ["cover", "cover_url", "capa"],
   country: ["country", "pais", "author_country", "pais_do_autor"],
   tmdb: ["tmdb_id", "show_tmdb_id", "movie_tmdb_id", "series_tmdb_id", "tmdb"],
   tvdb: ["s_id", "tvdb_id", "show_tvdb_id", "series_tvdb_id", "tv_show_id", "tvdb"],
@@ -139,6 +140,7 @@ class Shelf {
       year,
       isbn: get(row, "isbn").replace(/[^\dA-Za-z]/g, ""),
       pages: wholeNumber(get(row, "pages")) || null,
+      coverUrl: /^https:\/\/\S+$/.test(get(row, "cover")) ? get(row, "cover") : null,
       country: countryCode.safeParse(get(row, "country").toUpperCase()).data ?? null,
     };
     past.year ??= year;

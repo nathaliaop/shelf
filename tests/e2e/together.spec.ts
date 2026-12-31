@@ -37,3 +37,25 @@ test("a game has everything on one page", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(row(page, "Metaphor: ReFantazio")).toContainText("The library");
 });
+
+test("a game with DLCs has a tab for the ones you have, and the others stay folded", async ({ page }) => {
+  const dlcs = ["Magic", "Wild West", "Steampunk"].map((title, i) => ({ id: String(i + 1), title, coverUrl: null }));
+  await page.route("**/api/about/dlc?*", (r) => r.fulfill({ json: { dlcs: r.request().url().includes("Metaphor") ? dlcs : [] } }));
+  await openSample(page);
+  await goTo(page, "play", "playing");
+  await row(page, "Metaphor: ReFantazio").getByRole("button", { name: "Metaphor: ReFantazio", exact: true }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "DLCs", exact: true }).click();
+  await sheet.getByRole("button", { name: "Magic", exact: true }).click();
+  await expect(sheet.getByText("0 of 1 played")).toBeVisible();
+  // Still open, to pick the next one.
+  await expect(sheet.getByRole("button", { name: "Steampunk", exact: true })).toBeVisible();
+  await sheet.getByRole("button", { name: "Magic", exact: true }).click();
+  await expect(sheet.getByText("1 of 1 played")).toBeVisible();
+  await sheet.getByText("2 others in the store").click();
+  await expect(sheet.getByRole("button", { name: "Steampunk", exact: true })).toBeHidden();
+  await sheet.getByText("2 others in the store").click();
+  await expect(sheet.getByRole("button", { name: "Steampunk", exact: true })).toBeVisible();
+  await sheet.getByRole("button", { name: "I do not have Magic" }).click();
+  await expect(sheet.getByText("Tap the ones you have.")).toBeVisible();
+});

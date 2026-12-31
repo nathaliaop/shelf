@@ -24,12 +24,14 @@ import { Achievements, Completion, hasAchievements } from "./Completion";
 import { EditForm, TitleTools } from "./Details";
 import { Episodes } from "./Episodes";
 import css from "./ItemSheet.module.css";
+import { Dlcs } from "./Dlcs";
+import { useDlcs } from "@/services/about";
 import { Lessons } from "./Lessons";
 import { PlanLine } from "./PlanLine";
 import { ReadingProgress } from "./ReadingProgress";
 import { Runs, Viewings } from "./Runs";
 
-type Pane = "main" | "achievements" | "runs" | "quotes" | "lookups";
+type Pane = "main" | "achievements" | "dlcs" | "runs" | "quotes" | "lookups";
 const mainLabel = (item: MediaItem): string => {
   if (isSeries(item)) return t().detail.episodes;
   return item.kind === "course" ? t().detail.lessons : t().detail.overview;
@@ -91,6 +93,7 @@ export function ItemSheet({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const now = useToday();
   const wide = useWide();
+  const dlcs = useDlcs(item);
   if (!item) return null;
   /** What you think now: the latest time you wrote something. On one page with the log it is there already. */
   const notes = onePage(item) ? undefined : item.runs.findLast((run) => run.notes)?.notes;
@@ -119,6 +122,7 @@ export function ItemSheet({ id }: { id: string }) {
   const panes: { value: Pane; label: string }[] = [
     ...(isMovie(item) ? [] : [{ value: "main" as const, label: mainLabel(item) }]),
     ...(hasAchievements(item) ? [{ value: "achievements" as const, label: t().detail.achievements }] : []),
+    ...(isGame(item) && (item.dlcs.length > 0 || dlcs.length > 0) ? [{ value: "dlcs" as const, label: t().detail.dlcs }] : []),
     ...(onePage(item) ? [] : [{ value: "runs" as const, label: runsLabel(item) }]),
     ...(mediumOf(item) === "read" ? [{ value: "quotes" as const, label: t().quotes.tab }] : []),
     ...(item.highlights.some((h) => h.kind === "lookup") ? [{ value: "lookups" as const, label: t().quotes.lookups }] : []),
@@ -169,6 +173,7 @@ export function ItemSheet({ id }: { id: string }) {
       }} />
       {shown === "main" && !editing && <MainPane item={item} onAchievements={() => setPane("achievements")} />}
       {shown === "achievements" && <Achievements item={item} />}
+      {shown === "dlcs" && <Dlcs item={item} known={dlcs} />}
       {shown === "runs" && !editing && (isMovie(item) ? <Viewings item={item} logging={logging} onLogged={() => setLogging(false)} /> : <Runs item={item} logging={logging} onLogged={() => setLogging(false)} />)}
       {shown === "quotes" && <BookQuotes key="quotes" item={item} kind="quote" />}
       {shown === "lookups" && <BookQuotes key="lookups" item={item} kind="lookup" />}

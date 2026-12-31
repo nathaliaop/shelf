@@ -24,7 +24,7 @@ const FEW = 30;
 /** Brings in years of shows, movies and books from the apps they were kept in. */
 export function HistorySheet() {
   const now = useToday();
-  const [step, setStep] = useState<{ done: number; total: number } | null>(null);
+  const [step, setStep] = useState<{ done: number; total: number; books: boolean } | null>(null);
   const [asking, setAsking] = useState<Past[] | null>(null);
   const [said, setSaid] = useState("");
   /** Titles no catalogue had. */
@@ -56,10 +56,11 @@ export function HistorySheet() {
       const news = listed.filter((_, i) => !known[i]);
       const covers = listed.filter(hasIsbn).length;
       const total = news.length + covers;
-      setStep({ done: 0, total });
-      const answers = await lookUpAll(news, settings.homeCountry, (done) => setStep({ done, total }));
+      const books = listed.every((past) => past.kind === "book");
+      setStep({ done: 0, total, books });
+      const answers = await lookUpAll(news, settings.homeCountry, (done) => setStep({ done, total, books }));
       let done = news.length;
-      const all = await withIsbnCovers(listed, () => setStep({ done: ++done, total }));
+      const all = await withIsbnCovers(listed, () => setStep({ done: ++done, total, books }));
       const found = all.map((_, i) => known[i] ?? answers[news.indexOf(listed[i]!)] ?? null);
       if (!useShelf.getState().welcomed) startBlank();
       const changed = bringAll(all, found, useShelf.getState().library.items, now);
@@ -81,7 +82,7 @@ export function HistorySheet() {
     <Sheet title={t().imports.historyTitle} onClose={closeDialog}>
       {step ? (
         <>
-          <p role="status">{t().imports.historyLooking(step.done, step.total)}</p>
+          <p role="status">{(step.books ? t().imports.historyBooks : t().imports.historyLooking)(step.done, step.total)}</p>
           <progress className={css.progress} value={step.done} max={step.total} aria-label={t().imports.historyTitle} />
           <p>{t().imports.historyStay}</p>
         </>

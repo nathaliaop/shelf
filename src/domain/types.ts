@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type {
   achievementSchema,
+  dlcSchema,
   BOOK_FORMATS,
   checklistEntrySchema,
   episodeSchema,
@@ -34,6 +35,7 @@ export type Motif = (typeof MOTIFS)[number];
 export type Episode = z.infer<typeof episodeSchema>;
 export type Run = z.infer<typeof runSchema>;
 export type Achievement = z.infer<typeof achievementSchema>;
+export type Dlc = z.infer<typeof dlcSchema>;
 export type ChecklistEntry = z.infer<typeof checklistEntrySchema>;
 export type MediaItem = z.infer<typeof mediaItemSchema>;
 export type PlanItem = z.infer<typeof planItemSchema>;

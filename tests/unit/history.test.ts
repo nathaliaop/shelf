@@ -261,3 +261,8 @@ it("a country written in the file fills the book, and wins over a guess", () => 
   const silent = only("s.csv", "Title,Author,Country\nDuna,Frank Herbert,");
   expect(bringIn(silent, null, { ...bringIn(past, null, null, NOW), country: "AL" }, NOW).country).toBe("AL");
 });
+
+it("a cover written in the file is used, when it is an address", () => {
+  const read = (cover: string) => bringIn(only("s.csv", `Title,Author,Cover\nDuna,Frank Herbert,${cover}`), null, null, NOW).coverUrl;
+  expect([read("https://shop/duna.jpg"), read("duna.jpg")]).toEqual(["https://shop/duna.jpg", null]);
+});

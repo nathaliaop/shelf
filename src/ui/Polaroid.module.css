@@ -54,7 +54,8 @@
   align-items: center;
   gap: 5px;
   padding: 3px 13px 4px;
-  background: color-mix(in srgb, var(--tape) 75%, #fff);
+  /* The same stripes as the plain tape, soft enough to read over. */
+  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--tape) 75%, #fff) 0 6px, color-mix(in srgb, var(--tape) 58%, #fff) 6px 9px);
   clip-path: polygon(0 0, 4px 17%, 0 33%, 4px 50%, 0 67%, 4px 83%, 0 100%, 100% 100%, calc(100% - 4px) 83%, 100% 67%, calc(100% - 4px) 50%, 100% 33%, calc(100% - 4px) 17%, 100% 0);
   font-size: 18px;
   line-height: 1.15;
