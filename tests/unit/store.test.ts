@@ -261,6 +261,21 @@ describe("sync", () => {
     expect(lib().items.map((i) => i.audioMins)).toEqual([970, 60, null]);
     expect(remote.held?.items[2]).toMatchObject({ country: "CA", deck: { valve: "verified", players: null } });
   });
+  it("finds an author's country once and gives it to all their books, however the name is written", async () => {
+    const by = (title: string, creator: string, country: string | null = null) => ({ ...book(title), creator, country });
+    const remote = shared({ ...emptyLibrary(), items: [by("One", "ANA DA SILVA"), by("Two", "Bia Reis, Caio Luz"), by("Three", "Davi Sá", "PT"), by("Four", "davi sá")] });
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      const authors = new URL(url, "http://x").searchParams.get("authors");
+      if (authors) asked.push(authors);
+      return Response.json({ steam: {}, titles: {}, authors: { "Ana da Silva": "BR", "Caio Luz": "AO" }, movies: {}, hits: [] });
+    });
+    const stop = startSync(remote, { demo: "discard" });
+    await vi.advanceTimersByTimeAsync(5000);
+    stop();
+    expect(asked).toEqual(["Ana da Silva\nBia Reis\nCaio Luz"]);
+    expect(lib().items.map((i) => i.country)).toEqual(["BR", "AO", "PT", "PT"]);
+  });
   it("takes in what the e-reader said, sends it on, and asks only for news after that", async () => {
     const remote = shared({ ...emptyLibrary(), items: [book()] });
     vi.stubGlobal("fetch", async () => Response.json({ hits: [] }));

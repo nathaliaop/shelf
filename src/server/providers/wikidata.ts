@@ -15,35 +15,51 @@ async function ask<T extends z.ZodType>(query: string, schema: T): Promise<z.inf
 
 /** Where people are from: the latest citizenship, or the birthplace when that country is gone or not told. `find` ties ?key to ?who. */
 async function peopleFrom(find: string): Promise<Map<string, Set<string>>> {
+  return new Map([...(await everyoneFrom(find))].map(([key, people]) => [key, new Set(people.map((p) => p.country))]));
+}
+interface Person {
+  country: string;
+  /** In how many languages there is a page about them. */
+  pages: number;
+}
+async function everyoneFrom(find: string): Promise<Map<string, Person[]>> {
   const { results } = await ask(
-    `SELECT DISTINCT ?key ?who ?code ?from ?to ?born WHERE { ${find} OPTIONAL { ?who p:P27 ?s. ?s ps:P27/wdt:P297 ?code. OPTIONAL { ?s pq:P580 ?from } OPTIONAL { ?s pq:P582 ?to } } OPTIONAL { ?who wdt:P19/wdt:P17/wdt:P297 ?born } }`,
-    answer({ key: value, who: value, code: value.optional(), from: value.optional(), to: value.optional(), born: value.optional() }),
+    `SELECT DISTINCT ?key ?who ?code ?from ?to ?born ?pages WHERE { ${find} OPTIONAL { ?who wikibase:sitelinks ?pages } OPTIONAL { ?who p:P27 ?s. ?s ps:P27/wdt:P297 ?code. OPTIONAL { ?s pq:P580 ?from } OPTIONAL { ?s pq:P582 ?to } } OPTIONAL { ?who wdt:P19/wdt:P17/wdt:P297 ?born } }`,
+    answer({ key: value, who: value, code: value.optional(), from: value.optional(), to: value.optional(), born: value.optional(), pages: value.optional() }),
   );
   // Citizenship first, and of those the one still held.
   const rows = [...results.bindings].sort((a, b) => Number(!a.code) - Number(!b.code) || Number(!!a.to) - Number(!!b.to) || (b.from?.value ?? "").localeCompare(a.from?.value ?? ""));
   const seen = new Set<string>();
-  const found = new Map<string, Set<string>>();
-  for (const { key, who, code, born } of rows) {
+  const found = new Map<string, Person[]>();
+  for (const { key, who, code, born, pages } of rows) {
     const from = countryCode.safeParse(code?.value ?? born?.value);
     const person = `${key.value} ${who.value}`;
     if (!from.success || seen.has(person)) continue;
     seen.add(person);
-    found.set(key.value, (found.get(key.value) ?? new Set()).add(from.data));
+    found.set(key.value, [...(found.get(key.value) ?? []), { country: from.data, pages: Number(pages?.value ?? 0) }]);
   }
   return found;
 }
 /** Two countries for one name is two people, or a guess: better no answer. */
 const sure = (found: Map<string, Set<string>>): Record<string, string> => Object.fromEntries([...found].flatMap(([key, codes]) => (codes.size === 1 ? [[key, [...codes][0]!]] : [])));
 
+/** Of several people with one name, the one far better known than the others is who you read. */
+const FAR = 4;
+const famous = (people: Person[]): Person[] => {
+  const [first, second] = [...people].sort((a, b) => b.pages - a.pages);
+  return first && second && first.pages >= FAR * Math.max(1, second.pages) ? [first] : people;
+};
+
 /** Where an author is from. Wikidata knows authors by their Open Library id. */
 export async function authorCountry(openLibraryId: string): Promise<string | null> {
   return sure(await peopleFrom(`VALUES ?key { ${JSON.stringify(openLibraryId)} } ?who wdt:P648 ?key.`))[openLibraryId] ?? null;
 }
-/** The same by name, for books that came from a list and not from a search. */
+/** The same by name, for books that came from a list and not from a search. Many authors have no Open Library id there, so being a writer counts too: any other person of that name does not. */
 export async function authorCountries(names: string[]): Promise<Record<string, string>> {
   if (!names.length) return {};
   const labels = names.flatMap((name) => ["en", "pt", "mul"].map((lang) => `${JSON.stringify(name)}@${lang}`)).join(" ");
-  return sure(await peopleFrom(`VALUES ?name { ${labels} } ?who rdfs:label|skos:altLabel ?name; wdt:P31 wd:Q5; wdt:P648 []. BIND(STR(?name) AS ?key)`));
+  const found = await everyoneFrom(`VALUES ?name { ${labels} } ?who rdfs:label|skos:altLabel ?name; wdt:P31 wd:Q5. FILTER(EXISTS { ?who wdt:P648 [] } || EXISTS { ?who wdt:P106/wdt:P279* wd:Q36180 } || EXISTS { [] wdt:P50 ?who }) BIND(STR(?name) AS ?key)`);
+  return sure(new Map([...found].map(([key, people]) => [key, new Set(famous(people).map((p) => p.country))])));
 }
 /** Where whoever directed a movie is from, by its TMDB id. */
 export async function directorCountries(tmdbId: string): Promise<string[]> {

@@ -128,10 +128,10 @@ describe("details", () => {
     expect((await call(countries, "steam=7;drop")).status).toBe(400);
   });
   it("finds where authors are from by name, by birthplace when their country is gone, and not between two people", async () => {
-    const row = (key: string, who: string, code?: string, born?: string) => ({ key: { value: key }, who: { value: who }, ...(code && { code: { value: code } }), ...(born && { born: { value: born } }) });
-    wire({ wikidata: { results: { bindings: [row("Clarice Lispector", "1", "BR", "UA"), row("Lewis Carroll", "2", undefined, "GB"), row("Michael Grant", "3", "US"), row("Michael Grant", "4", "GB")] } } });
+    const row = (key: string, who: string, code?: string, born?: string, pages?: string) => ({ key: { value: key }, ...(pages && { pages: { value: pages } }), who: { value: who }, ...(code && { code: { value: code } }), ...(born && { born: { value: born } }) });
+    wire({ wikidata: { results: { bindings: [row("Clarice Lispector", "1", "BR", "UA"), row("Lewis Carroll", "2", undefined, "GB"), row("Michael Grant", "3", "US"), row("Michael Grant", "4", "GB"), row("Stephen King", "5", "GB", undefined, "2"), row("Stephen King", "6", "US", undefined, "150")] } } });
     const { body } = await call(countries, new URLSearchParams({ authors: "Clarice Lispector\nLewis Carroll\nMichael Grant" }).toString());
-    expect(body).toMatchObject({ steam: {}, titles: {}, authors: { "Clarice Lispector": "BR", "Lewis Carroll": "GB" }, movies: {} });
+    expect(body).toMatchObject({ steam: {}, titles: {}, authors: { "Clarice Lispector": "BR", "Lewis Carroll": "GB", "Stephen King": "US" }, movies: {} });
     expect(body.authors).not.toHaveProperty("Michael Grant");
   });
   it("gives a co-production to who made most of it, or to the director's country", async () => {
