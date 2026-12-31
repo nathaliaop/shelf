@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import { monthOf, yearOf } from "@/domain/dates";
+import { BOOK_KINDS } from "@/domain/kinds";
 import type { YearStats } from "@/domain/stats";
 import { sumMins } from "@/domain/time";
-import type { Medium } from "@/domain/types";
+import type { MediaKind, Medium } from "@/domain/types";
 import { t } from "@/i18n";
 import { hours } from "@/i18n/format";
 import { useToday } from "@/features/shared/hooks";
+import { openArchive } from "@/store/uiStore";
 import { Filters } from "@/ui/controls";
 import { cx } from "@/ui/cx";
 import { crayon, Paper, TONE_OF } from "@/ui/marks";
@@ -16,8 +18,13 @@ import css from "./MonthChart.module.css";
 
 const MEDIA = ["read", "watch", "play"] as const;
 const VIEWS = ["all", ...MEDIA] as const;
+const MEDIUM_KINDS: Record<Medium, MediaKind[]> = {
+  read: [...BOOK_KINDS, "manga"],
+  watch: ["tv", "movie", "anime_tv", "anime_movie", "course"],
+  play: ["game"],
+};
 
-/** Hours each month, in crayon, one colour for each way to spend them. Tap or hover a month for its exact hours. */
+/** Hours each month, in crayon, one colour for each way to spend them. Hover for exact hours, or tap a month to open its archive. */
 export function MonthChart({ stats, year }: { stats: YearStats; year: number }) {
   const now = useToday();
   const [view, setView] = useState<Medium | "all">("all");
@@ -48,7 +55,7 @@ export function MonthChart({ stats, year }: { stats: YearStats; year: number }) 
             onPointerEnter={() => setPicked(i)}
             onFocus={() => setPicked(i)}
             onBlur={() => setPicked(null)}
-            onClick={() => setPicked(i)}
+            onClick={() => openArchive({ month: i, ...(view === "all" ? {} : { kinds: MEDIUM_KINDS[view] }) })}
           >
             <span className={css.column}>
               <span className={cx(css.bar, i === picked && css.picked)} style={{ height: `${(mins / peak) * 100}%` }}>

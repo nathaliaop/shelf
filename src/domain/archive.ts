@@ -1,4 +1,4 @@
-import { yearOf } from "./dates";
+import { monthOf, yearOf } from "./dates";
 import { categoryOf } from "./kinds";
 import { isComplete100, isIn, isOn } from "./progress";
 import type { Category, IsoDate, Library, MediaItem, MediaKind, Platform, Run } from "./types";
@@ -14,6 +14,8 @@ export interface ArchiveFilter {
   favorites: boolean;
   /** Extra narrowing that Stats adds when you tap a number. */
   kinds?: MediaKind[];
+  /** 0-based month (0 = January) when tapped from the monthly chart. */
+  month?: number;
   location?: "theater" | "home";
   format?: MediaItem["format"];
   platform?: Platform;
@@ -40,9 +42,10 @@ export const perfectIn = (library: Library, year: number): ArchiveEntry[] =>
 
 export const matches =
   (f: ArchiveFilter) =>
-  ({ item, run }: ArchiveEntry): boolean =>
+  ({ item, run, date }: ArchiveEntry): boolean =>
     (f.category === "all" || categoryOf(item) === f.category) &&
     (!f.kinds || f.kinds.includes(item.kind)) &&
+    (f.month === undefined || monthOf(date) === f.month) &&
     (!f.favorites || item.favorite) &&
     (!f.location || run.location === f.location) &&
     (!f.format || isIn(item, f.format)) &&

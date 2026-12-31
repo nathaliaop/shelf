@@ -79,7 +79,8 @@
     align-items: start;
     width: 100%;
   }
-  .card:first-child {
-    grid-row: span 2;
+  .dataCard {
+    grid-column: 2;
+    grid-row: 1 / span 2;
   }
 }

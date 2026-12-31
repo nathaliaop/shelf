@@ -63,6 +63,13 @@ export function About() {
   return (
     <div className={css.page}>
       <Paper className={css.card}>
+        <h2>{words.deckTitle}</h2>
+        <p>{words.deckValve}</p>
+        <Marks of={DECK_VALVE.map((v) => ({ mark: <DeckMark valve={v} />, words: t().detail.valve[v]! }))} />
+        <p>{words.deckPlayers}</p>
+        <Marks of={DECK_PLAYERS.map((v) => ({ mark: <Medal tier={v} />, words: t().detail.players[v]! }))} />
+      </Paper>
+      <Paper className={`${css.card} ${css.dataCard}`}>
         <h2>{words.dataTitle}</h2>
         {demo && <p>{words.demo}</p>}
         <dl className={css.sources}>
@@ -82,13 +89,6 @@ export function About() {
             </div>
           ))}
         </dl>
-      </Paper>
-      <Paper className={css.card}>
-        <h2>{words.deckTitle}</h2>
-        <p>{words.deckValve}</p>
-        <Marks of={DECK_VALVE.map((v) => ({ mark: <DeckMark valve={v} />, words: t().detail.valve[v]! }))} />
-        <p>{words.deckPlayers}</p>
-        <Marks of={DECK_PLAYERS.map((v) => ({ mark: <Medal tier={v} />, words: t().detail.players[v]! }))} />
       </Paper>
       <div className={css.credit}>
         {/* eslint-disable-next-line @next/next/no-img-element */}

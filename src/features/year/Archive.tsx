@@ -24,6 +24,7 @@ const kindNames = (kinds: MediaKind[]): string => (BOOK_KINDS.every((k) => kinds
 /** The narrowing Stats brought along, in words. */
 function facetOf(f: ArchiveFilter): string {
   return joined(
+    f.month !== undefined && monthTitle(`2000-${String(f.month + 1).padStart(2, "0")}`),
     f.perfect && "100%",
     f.kinds && kindNames(f.kinds),
     f.location && (f.location === "theater" ? t().archive.inTheater : t().archive.atHome),
