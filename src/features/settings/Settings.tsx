@@ -180,6 +180,9 @@ export function Settings() {
         <Button tone="plain" onClick={() => openDialog({ type: "history" })}>
           {t().imports.historyApps}
         </Button>
+        <Button tone="plain" onClick={() => openDialog({ type: "gaps" })}>
+          {t().gaps.title}
+        </Button>
       </Group>
       <Group title={t().settings.elsewhere}>
         {!STANDALONE && (

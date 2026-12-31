@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizeTitle } from "@/domain/text";
+import { normalizeTitle, opening } from "@/domain/text";
 import type { EditionCover } from "@/services/editionCovers";
 import type { Details, SearchHit } from "@/services/search/types";
 import { getJson } from "../http";
@@ -97,4 +97,22 @@ export async function editionCovers(work: string, lang: "en" | "pt"): Promise<Ed
     .sort((a, b) => a.rank - b.rank || (b.year ?? 0) - (a.year ?? 0))
     .slice(0, MOST)
     .map(({ url, title, edition, year }) => ({ url, title, edition, year }));
+}
+
+const aboutSchema = z.object({ description: z.union([z.string(), z.object({ value: z.string() })]).nullish() });
+/** The work's own words, in whatever language somebody wrote them. */
+export async function bookAbout(work: string | null, title: string, author: string): Promise<string> {
+  const same = work ?? (await searchOpenLibraryWork(title, author));
+  if (!same) return "";
+  const { description } = await getJson("Open Library", `https://openlibrary.org${same}.json`, aboutSchema);
+  return opening(typeof description === "string" ? description : (description?.value ?? ""));
+}
+const workOfSchema = z.object({ docs: z.array(z.object({ key: z.string(), title: z.string(), author_name: z.array(z.string()).optional() })) });
+/** Same name and same author, or none: another book's story is worse than no story. */
+async function searchOpenLibraryWork(title: string, author: string): Promise<string | null> {
+  const url = new URL("https://openlibrary.org/search.json");
+  url.search = new URLSearchParams({ q: `${title} ${author}`.trim(), limit: "5", fields: "key,title,author_name" }).toString();
+  const { docs } = await getJson("Open Library", url, workOfSchema);
+  const surname = normalizeTitle(author.split(/ & |, |; /)[0]?.split(" ").at(-1) ?? "");
+  return docs.find((d) => normalizeTitle(d.title) === normalizeTitle(title) && (!surname || d.author_name?.some((name) => normalizeTitle(name).includes(surname))))?.key ?? null;
 }

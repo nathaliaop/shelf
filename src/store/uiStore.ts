@@ -11,6 +11,7 @@ export type Dialog =
   | { type: "nx"; code?: string }
   | { type: "steam" }
   | { type: "history" }
+  | { type: "gaps" }
   | { type: "done"; id: string }
   | { type: "rollover"; year: number };
 

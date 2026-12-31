@@ -13,6 +13,7 @@ import { copyName } from "@/features/shared/describe";
 import { editReading } from "@/features/shared/editReading";
 import { PlaceButton } from "@/features/shared/PlaceButton";
 import { ProgressLine } from "@/features/shared/ProgressLine";
+import { useBookAbout } from "@/services/about";
 import { editItem } from "@/store/shelfStore";
 import { Button } from "@/ui/Button";
 import { Fields, NumberField } from "@/ui/controls";
@@ -67,6 +68,7 @@ export function ReadingProgress({ item }: { item: MediaItem }) {
   const run = currentRun(item);
   const quote = favoriteQuote(item);
   const copies = copiesOf(item);
+  const about = useBookAbout(item);
   if (!unit) return null;
   return (
     <div className={css.stack}>
@@ -75,6 +77,7 @@ export function ReadingProgress({ item }: { item: MediaItem }) {
           <span className={quoteCss.favorite}>“{quote.text}”</span>
         </StickyNote>
       )}
+      {about && <p>{about}</p>}
       <ProgressLine progress={progressOf(item)} mins={totalMins(item)} title={item.title} />
       {item.status === "active" && unit.step && (
         <div className={css.row}>

@@ -5,7 +5,7 @@ import { t } from "@/i18n";
 import { errorText } from "@/i18n/errors";
 import { useToday } from "@/features/shared/hooks";
 import { STANDALONE } from "@/services/capabilities";
-import { alreadyHere, bringAll } from "@/services/imports/bringIn";
+import { alreadyHere, bringAll, findOwn } from "@/services/imports/bringIn";
 import { isUnstarted, parseHistory, type Past } from "@/services/imports/history";
 import { hasIsbn, withIsbnCovers } from "@/services/imports/isbnCovers";
 import { lookUpAll } from "@/services/imports/lookUp";
@@ -16,6 +16,7 @@ import { closeDialog } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
 import { Sheet } from "@/ui/Sheet";
 import { DropBox } from "./DropBox";
+import { Gaps } from "./Gaps";
 import css from "./Imports.module.css";
 
 /** Up to here, titles never started just go to the queue. A longer list is worth a question. */
@@ -27,14 +28,14 @@ export function HistorySheet() {
   const [step, setStep] = useState<{ done: number; total: number; books: boolean } | null>(null);
   const [asking, setAsking] = useState<Past[] | null>(null);
   const [said, setSaid] = useState("");
-  /** Titles no catalogue had. */
-  const [missing, setMissing] = useState<string[]>([]);
+  /** Those of the file, by their ids here. */
+  const [came, setCame] = useState<Set<string> | null>(null);
   const [finished, setFinished] = useState(false);
 
   const read = async (files: File[]): Promise<void> => {
     if (!files.length) return;
     setSaid("");
-    setMissing([]);
+    setCame(null);
     try {
       const texts = await readTexts(files);
       const notes = parseNotes(texts.filter((f) => /\.md$/i.test(f.name)));
@@ -64,12 +65,12 @@ export function HistorySheet() {
       const found = all.map((_, i) => known[i] ?? answers[news.indexOf(listed[i]!)] ?? null);
       if (!useShelf.getState().welcomed) startBlank();
       const changed = bringAll(all, found, useShelf.getState().library.items, now);
-      const bare = STANDALONE ? [] : all.filter((_, i) => !found[i]).map((past) => past.title);
-      setMissing(bare);
+      if (changed.length) putItems(changed);
+      const shelf = useShelf.getState().library.items;
+      setCame(new Set(all.flatMap((past, i) => findOwn(past, found[i] ?? null, shelf)?.id ?? [])));
       if (!changed.length) return setSaid(t().imports.upToDate);
-      putItems(changed);
       setFinished(true);
-      setSaid([t().imports.historyDone(changed.length), bare.length > 0 && t().imports.historyBare(bare.length)].filter(Boolean).join(". "));
+      setSaid(t().imports.historyDone(changed.length));
     } catch (e) {
       setSaid(errorText(e, t().common.fileUnreadable));
     } finally {
@@ -110,13 +111,7 @@ export function HistorySheet() {
         )
       )}
       {said && <p role={finished ? "status" : "alert"}>{said}</p>}
-      {missing.length > 0 && (
-        <ul>
-          {missing.map((title, i) => (
-            <li key={i}>{title}</li>
-          ))}
-        </ul>
-      )}
+      {came && !STANDALONE && <Gaps ids={came} />}
       {finished && <Button onClick={closeDialog}>{t().common.close}</Button>}
     </Sheet>
   );

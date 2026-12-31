@@ -87,7 +87,11 @@ const COLUMNS = {
 } as const;
 
 const get = (row: Row, what: keyof typeof COLUMNS): string => {
-  for (const name of COLUMNS[what]) if (row[name]) return row[name];
+  for (const name of COLUMNS[what]) {
+    // Some lists write numbers as ="123", so a spreadsheet leaves them alone, and an empty one as ="".
+    const value = (row[name] ?? "").replace(/^="(.*)"$/, "$1");
+    if (value) return value;
+  }
   return "";
 };
 const has = (rows: Row[], what: keyof typeof COLUMNS): boolean => COLUMNS[what].some((name) => name in (rows[0] ?? {}));

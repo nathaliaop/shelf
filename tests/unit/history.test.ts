@@ -151,7 +151,7 @@ describe("books", () => {
     const rows = ['1,Gatos \\u0026 Cães (Coleção Leste),Ana,"=""8532508731""","=""9788532508737""",0,191,1998,,2026/12/30,skoob-favoritos,,0', '2,Mar (Onda #1),Bia,"=""B00AICQ95A""","=""""",0,90,2012,2026/10/09,2026/12/30,,read,1'];
     expect(parseHistory([{ name: "livrim.csv", text: [head, ...rows].join("\n") }])).toMatchObject([
       { title: "Gatos & Cães", isbn: "9788532508737", pages: 191, state: "finished", favorite: true, finishedAt: null },
-      { title: "Mar", isbn: "", pages: 90, state: "finished", favorite: false, finishedAt: "2026-10-09" },
+      { title: "Mar", isbn: "B00AICQ95A", pages: 90, state: "finished", favorite: false, finishedAt: "2026-10-09" },
     ]);
   });
   it("reads the file of the Skoob extension, which leaves a favourite without a state", () => {

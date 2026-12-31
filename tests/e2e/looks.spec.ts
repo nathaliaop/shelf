@@ -92,7 +92,7 @@ for (const locale of ["en", "pt"] as const) {
       });
       await goTo(page, "play", "playing");
       const first = () => page.getByRole("article").first().getByRole("heading").getByRole("button").click();
-      const { runs, viewings, achievements } = words.detail;
+      const { runs, achievements } = words.detail;
       await sheet("game", first, [achievements]);
       await goTo(page, "read", "reading");
       await sheet("book", first, [words.quotes.tab]);
@@ -101,7 +101,12 @@ for (const locale of ["en", "pt"] as const) {
       await choose(page, words.tabs.next, words.categories.courses);
       await sheet("course", first);
       await goTo(page, "watch", "movies");
-      await sheet("movie", first, [viewings]);
+      // Only one page, so there are no tabs.
+      await sheet("movie", first);
+      await sheet("what is missing", async () => {
+        await page.getByRole("button", { name: words.nav.settings, exact: true }).click();
+        await page.getByRole("button", { name: words.gaps.title }).click();
+      });
     });
   }
 }

@@ -54,12 +54,15 @@ const famous = (people: Person[]): Person[] => {
 export async function authorCountry(openLibraryId: string): Promise<string | null> {
   return sure(await peopleFrom(`VALUES ?key { ${JSON.stringify(openLibraryId)} } ?who wdt:P648 ?key.`))[openLibraryId] ?? null;
 }
-/** The same by name, for books that came from a list and not from a search. Many authors have no Open Library id there, so being a writer counts too: any other person of that name does not. */
+const labelsOf = (names: string[]): string => names.flatMap((name) => ["en", "pt", "mul"].map((lang) => `${JSON.stringify(name)}@${lang}`)).join(" ");
+/** The same by name, for books that came from a list and not from a search. Many authors have no Open Library id there, so being a writer counts too. Any other person only answers when nobody else has that name, like an economist with one book. */
 export async function authorCountries(names: string[]): Promise<Record<string, string>> {
   if (!names.length) return {};
-  const labels = names.flatMap((name) => ["en", "pt", "mul"].map((lang) => `${JSON.stringify(name)}@${lang}`)).join(" ");
-  const found = await everyoneFrom(`VALUES ?name { ${labels} } ?who rdfs:label|skos:altLabel ?name; wdt:P31 wd:Q5. FILTER(EXISTS { ?who wdt:P648 [] } || EXISTS { ?who wdt:P106/wdt:P279* wd:Q36180 } || EXISTS { [] wdt:P50 ?who }) BIND(STR(?name) AS ?key)`);
-  return sure(new Map([...found].map(([key, people]) => [key, new Set(famous(people).map((p) => p.country))])));
+  const named = (labels: string, more = "") => everyoneFrom(`VALUES ?name { ${labels} } ?who rdfs:label|skos:altLabel ?name; wdt:P31 wd:Q5. ${more} BIND(STR(?name) AS ?key)`);
+  const writers = await named(labelsOf(names), "FILTER(EXISTS { ?who wdt:P648 [] } || EXISTS { ?who wdt:P106/wdt:P279* wd:Q36180 } || EXISTS { [] wdt:P50 ?who })");
+  const left = names.filter((name) => !writers.has(name));
+  const alone = left.length ? [...(await named(labelsOf(left)))].filter(([, people]) => people.length === 1) : [];
+  return sure(new Map([...writers, ...alone].map(([key, people]) => [key, new Set(famous(people).map((p) => p.country))])));
 }
 /** Where whoever directed a movie is from, by its TMDB id. */
 export async function directorCountries(tmdbId: string): Promise<string[]> {

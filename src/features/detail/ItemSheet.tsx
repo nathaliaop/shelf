@@ -167,10 +167,10 @@ export function ItemSheet({ id }: { id: string }) {
       }
     >
       {!wide && status}
-      <Tabs label={t().detail.about} options={panes} value={shown} onChange={(next) => {
+      {panes.length > 1 && <Tabs label={t().detail.about} options={panes} value={shown} onChange={(next) => {
         setPane(next);
         setEditing(false);
-      }} />
+      }} />}
       {shown === "main" && !editing && <MainPane item={item} onAchievements={() => setPane("achievements")} />}
       {shown === "achievements" && <Achievements item={item} />}
       {shown === "dlcs" && <Dlcs item={item} known={dlcs} />}

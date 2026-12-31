@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { useEffect, useState } from "react";
 import type { KnownDlc } from "@/domain/dlc";
-import { isGame } from "@/domain/kinds";
+import { isBook, isGame } from "@/domain/kinds";
 import { dlcSchema } from "@/domain/schema";
 import type { MediaItem } from "@/domain/types";
 import { locale } from "@/i18n";
@@ -46,6 +46,12 @@ const inStore = (item: MediaItem, what = ""): string | null => {
 
 /** What a game is about. */
 export const useAbout = (item: MediaItem): string => useAsked(inStore(item)).about;
+/** What a book is about. Manga have their own catalogue. */
+export function useBookAbout(item: MediaItem): string {
+  const work = item.source === "openlibrary" ? item.externalId : null;
+  const title = cleanTitle(item.title).slice(0, 200);
+  return useAsked(isBook(item) && title ? `/api/about/book?${new URLSearchParams({ title, author: item.creator.slice(0, 200), ...(work && { work }) })}` : null).about;
+}
 /** The paid DLCs of a game. */
 export const useDlcs = (item: MediaItem | undefined): KnownDlc[] => useAsked(item && isGame(item) ? inStore(item, "/dlc") : null).dlcs;
 

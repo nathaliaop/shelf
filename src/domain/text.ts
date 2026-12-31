@@ -52,3 +52,18 @@ export function markMatches(text: string, words: string[]): Piece[] {
   });
   return pieces;
 }
+
+const ENOUGH = 600;
+/** The start of a long text, up to the end of a sentence, without the marks of a web page. */
+export function opening(text: string): string {
+  const [first = ""] = text
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .split(/\n\s*-{3,}|\(\[?source/i);
+  const plain = first.replace(/^#+ /gm, "").replace(/[*_]+/g, "").replace(/\s+/g, " ").trim();
+  if (plain.length <= ENOUGH) return plain;
+  const cut = plain.slice(0, ENOUGH);
+  // A short word before the dot is "Dr." or "J.", not the end of anything.
+  const end = [...cut.matchAll(/(?:\p{L}{3}|["”)\d])[.!?]["”)]?(?= )/gu)].at(-1);
+  return end && end.index > ENOUGH / 3 ? cut.slice(0, end.index + end[0].length) : `${cut.slice(0, cut.lastIndexOf(" "))}…`;
+}

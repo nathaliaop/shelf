@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeTitle, opening } from "@/domain/text";
 import type { SearchHit } from "@/services/search/types";
 import { getJson, requireKey } from "../http";
 
@@ -24,4 +25,14 @@ export async function searchRawg(query: string): Promise<SearchHit[]> {
     coverUrl: g.background_image ?? null,
     wellKnown: (g.added ?? 0) >= WELL_KNOWN,
   }));
+}
+
+/** What a game is about, for those the Steam store does not sell. Only in English. */
+export async function rawgAbout(title: string): Promise<string> {
+  const same = (await searchRawg(title)).find((hit) => normalizeTitle(hit.title) === normalizeTitle(title));
+  if (!same) return "";
+  const url = new URL(`https://api.rawg.io/api/games/${same.externalId}`);
+  url.search = new URLSearchParams({ key: requireKey("RAWG", "RAWG_API_KEY") }).toString();
+  const { description_raw } = await getJson("RAWG", url, z.object({ description_raw: z.string().nullish() }));
+  return opening(description_raw ?? "");
 }

@@ -159,8 +159,10 @@ test("years of shows, movies and books come in from one file each, and only once
   const dialog = page.getByRole("dialog");
   await page.getByRole("button", { name: "Bingers, Skoob, Obsidian" }).click();
   await dialog.locator("input[type=file]").setInputFiles(files);
-  await expect(dialog.getByRole("status")).toContainText("2 titles brought in. 1 title came without a cover");
-  await expect(dialog.getByRole("listitem")).toHaveText(["Torto Arado"]);
+  await expect(dialog.getByRole("status")).toContainText("2 titles brought in");
+  // Each thing nobody found, with the titles that lack it.
+  await dialog.getByText("No country · 1").click();
+  await expect(dialog.getByRole("button", { name: "Torto Arado" })).toBeVisible();
   await dialog.getByRole("button", { name: "Close" }).last().click();
   await saved(page, "Torto Arado");
   await saved(page, "70523");
@@ -170,7 +172,7 @@ test("years of shows, movies and books come in from one file each, and only once
   await page.getByRole("button", { name: "Bingers, Skoob, Obsidian" }).click();
   await dialog.locator("input[type=file]").setInputFiles(files);
   await expect(dialog.getByRole("alert")).toContainText("Nothing new");
-  await expect(dialog.getByRole("listitem").filter({ hasText: "Torto Arado" })).toHaveCount(1);
+  await expect(dialog.getByText("No country · 1")).toBeVisible();
   expect(asked).toEqual([]);
 });
 

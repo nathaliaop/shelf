@@ -1,6 +1,7 @@
 import { AddSheet } from "@/features/add/AddSheet";
 import { DoneSheet } from "@/features/detail/DoneSheet";
 import { ItemSheet } from "@/features/detail/ItemSheet";
+import { GapsSheet } from "@/features/imports/Gaps";
 import { HistorySheet } from "@/features/imports/HistorySheet";
 import { NxSheet } from "@/features/imports/NxSheet";
 import { SteamSheet } from "@/features/imports/SteamSheet";
@@ -18,6 +19,8 @@ export function DialogHost() {
       return <NxSheet key={dialog.code} code={dialog.code} />;
     case "history":
       return <HistorySheet />;
+    case "gaps":
+      return <GapsSheet />;
     case "steam":
       return <SteamSheet />;
     case "done":

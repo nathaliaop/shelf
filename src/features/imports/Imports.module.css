@@ -67,3 +67,23 @@
   border-top: 2px dashed var(--tab);
   background: var(--paper);
 }
+.gap summary {
+  min-height: 44px;
+  padding-top: 10px;
+  font: 400 20px/1.2 var(--hand);
+  cursor: pointer;
+}
+.gap li {
+  border-bottom: 2px dashed var(--tab);
+}
+.gap li button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
