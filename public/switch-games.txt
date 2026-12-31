@@ -2981,6 +2981,7 @@
 2550129F0Effie
 25501424CPixel Game Maker Series Remote Bomber
 25501CB864x4 Offroad Car Exploration
+25601988AHow to Be a Master Detective: A Yakou Furio Case
 256019A88Arcane Vale
 25601A0E2Mr. Sun's Hatbox
 25601B3DESo Much Stuff Collector's Edition
@@ -4542,6 +4543,7 @@
 38E0137A8Curling
 38E016264Mega Man Battle Network Legacy Collection Vol. 1
 38E01A582Vaccine Rebirth
+38E0228B0The Hundred Line -Last Defense Academy- Former Lives of Hiruko Shizuhara
 38E024AFAStreet Racer Collection (QUByte Classics)
 38F00AFA0ACA NEOGEO Money Puzzle Exchanger
 38F00ED14Ball Attraction
@@ -5752,6 +5754,7 @@
 48000F946Masky
 4800160C8My Last First Kiss
 4800176A2Retro Pixel Racers
+4800197F0Master Detective Archives: RAIN CODE
 48001C52EANGEL WHISPER - The Suspense Visual Novel Left Behind by a Game Creator.
 48001DF2Erevive of the moon
 480020354Hood Story: Kaito Yamazaki
@@ -11635,6 +11638,7 @@
 93C01E65AI want to eat umaibo !
 93C01F256MOBILE SUIT GUNDAM SEED BATTLE DESTINY REMASTERED
 93C021152Pool Fever
+93C0215B4The Hundred Line -Last Defense Academy-
 93C02406EEGGCONSOLE ARAMO MSX
 93C0275EAThe Day I Became a Bird
 93C02A8A6Beat Tokyo with Jimotoism
@@ -14198,6 +14202,7 @@ B44015F1CDojoran
 B440168CESlipstream
 B4401F1BAOnce Again
 B4401FD64Samurai Kento
+B4500F7AEFamicom Detective Club: The Missing Heir
 B45010E9CSmelter
 B450130FCOutbreak: The New Nightmare
 B4501CD24Word Space
@@ -16411,6 +16416,7 @@ D0D023276Tiny Titans - Card Rumble
 D0D026162Musician Simulator
 D0E00E51EHotline Miami Collection
 D0E0139A0Ryan's Rescue Squad
+D0E01618CDanganronpa S: Ultimate Summer Camp
 D0E01D95AThe Vale: Shadow of the Crown
 D0F01D938MazM: Pechka
 D0F0277D0Sprunki Hell Towers

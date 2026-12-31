@@ -63,7 +63,7 @@ export async function receiveSwitch(request: Request): Promise<{ ok: true; updat
   const titles = switchTitles([...byId.values()], names);
   const before = await readDiary(userId);
   const current = before ?? emptyLibrary();
-  const matches = matchNxTitles(titles, current).filter((m) => m.addedMins > 0);
+  const matches = matchNxTitles(titles, current).filter((m) => m.addedMins > 0 || (m.item !== null && /^Switch game [0-9A-F]{16}$/i.test(m.item.title) && m.title.name !== m.item.title));
   if (!matches.length) return { ok: true, updated: 0 };
 
   const date = today();
