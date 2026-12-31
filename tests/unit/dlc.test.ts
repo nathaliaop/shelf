@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { checkDlcs, dlcName, dlcsChecked, dlcsToCheck, dropDlc, guessDlcs, keepDlc, needsGuess, otherDlcs, toggleDlc } from "@/domain/dlc";
+import { checkDlcs, dlcName, dlcsToCheck, dropDlc, guessDlcs, keepDlc, needsGuess, otherDlcs, toggleDlc } from "@/domain/dlc";
 import { emptyLibrary, makeItem, makeRun } from "@/domain/factory";
 import { mergeLibraries } from "@/domain/merge";
 import { toRows } from "@/services/sync/rows";
@@ -34,8 +34,6 @@ it("asks about each DLC once: a game leaves the list when you say so, and comes 
   expect(dlcsToCheck([keepDlc(west)(done)])).toHaveLength(1);
   // Still in the list while you go through it.
   expect(dlcsToCheck([done], [done.id])).toEqual([done]);
-  // Then apart, to put a wrong tick right.
-  expect([dlcsChecked([done, other, never]), dlcsChecked([done], [done.id])]).toEqual([[done], []]);
 });
 
 it("ticks the DLCs of a game you really played, and leaves the rest for you", () => {

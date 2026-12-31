@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { create } from "zustand";
-import { checkDlcs, dlcsChecked, dlcsToCheck, guessDlcs, keepDlc, needsGuess, toggleDlc } from "@/domain/dlc";
+import { checkDlcs, dlcsToCheck, guessDlcs, keepDlc, needsGuess, toggleDlc } from "@/domain/dlc";
 import { isGame } from "@/domain/kinds";
 import type { MediaItem } from "@/domain/types";
 import { useLibrary } from "@/features/shared/hooks";
@@ -61,8 +61,6 @@ export function useDlcLook(): void {
 
 interface ToCheck {
   games: MediaItem[];
-  /** Gone through already. They stay at hand, folded, for when a tick went wrong. */
-  checked: MediaItem[];
   looking: Looking;
   onTick: (id: string) => void;
   onDone: () => void;
@@ -73,10 +71,10 @@ export function useDlcsToCheck(): ToCheck {
   useEffect(() => void lookThrough(), []);
   const looking = useLook((s) => s.looking);
   const { items } = useLibrary();
-  return { games: dlcsToCheck(items, ticked), checked: dlcsChecked(items, ticked), looking, onTick: (id) => setTicked((ids) => [...ids, id]), onDone: () => setTicked([]) };
+  return { games: dlcsToCheck(items, ticked), looking, onTick: (id) => setTicked((ids) => [...ids, id]), onDone: () => setTicked([]) };
 }
 
-function Games({ games, onTick }: { games: MediaItem[]; onTick?: (id: string) => void }) {
+function Games({ games, onTick }: { games: MediaItem[]; onTick: (id: string) => void }) {
   return (
     <>
       {games.map((game) => (
@@ -88,7 +86,7 @@ function Games({ games, onTick }: { games: MediaItem[]; onTick?: (id: string) =>
             {game.dlcs.map((dlc) => (
               <li key={dlc.id}>
                 <button type="button" className={css.dlc} aria-pressed={dlc.played} onClick={() => {
-                    onTick?.(game.id);
+                    onTick(game.id);
                     editItem(game.id, toggleDlc(dlc.id));
                   }}>
                   <span className={css.tick} aria-hidden="true">
@@ -106,7 +104,7 @@ function Games({ games, onTick }: { games: MediaItem[]; onTick?: (id: string) =>
 }
 
 /** The ones of games you played come ticked. One button at the end closes the list, and what has no tick was not played. */
-export function DlcCheck({ games, checked, looking, onTick, onDone }: ToCheck) {
+export function DlcCheck({ games, looking, onTick, onDone }: ToCheck) {
   return (
     <>
       {looking && <p role="status">{t().gaps.dlcsLooking(looking.done, looking.total)}</p>}
@@ -123,14 +121,6 @@ export function DlcCheck({ games, checked, looking, onTick, onDone }: ToCheck) {
             }}>
             {t().quotes.done}
           </button>
-        </details>
-      )}
-      {checked.length > 0 && (
-        <details className={css.check}>
-          <summary>
-            {t().gaps.dlcsChecked} · {checked.length}
-          </summary>
-          <Games games={checked} />
         </details>
       )}
     </>

@@ -38,3 +38,16 @@
   background: none;
   color: var(--ink);
 }
+/* On a wide page it opens where its button was, and the page under it does not move. */
+@media (min-width: 860px) {
+  .field {
+    position: relative;
+    z-index: 1;
+    place-self: start end;
+    width: 420px;
+  }
+  /* Its own height and the space after it. */
+  .over {
+    margin-bottom: -58px;
+  }
+}

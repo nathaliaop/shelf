@@ -51,6 +51,8 @@
   margin-top: 5px;
 }
 .toolbar {
+  /* As tall without its button, so nothing moves when that opens. */
+  min-height: 44px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

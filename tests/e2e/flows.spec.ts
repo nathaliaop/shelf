@@ -258,3 +258,18 @@ test("movies about to come out are offered, and wait among yours once picked", a
   await expect(row(page, "The Far Shore")).toContainText(/out in/i);
   await expect(page.getByRole("button", { name: /The Far Shore/ })).toHaveCount(await row(page, "The Far Shore").getByRole("button", { name: /The Far Shore/ }).count());
 });
+
+test("the search opens where its button is, and the page under it stays put", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "watch");
+  await expect(row(page, "Severance")).toBeVisible();
+  const wide = page.viewportSize()!.width > 860;
+  const button = (await page.getByRole("button", { name: "Search here" }).boundingBox())!;
+  const before = (await row(page, "Severance").boundingBox())!;
+  await page.getByRole("button", { name: "Search here" }).click();
+  await expect(page.getByRole("searchbox")).toBeFocused();
+  if (!wide) return;
+  const field = (await page.getByRole("searchbox").locator("..").boundingBox())!;
+  expect([field.y, field.x + field.width]).toEqual([button.y, button.x + button.width]);
+  expect((await row(page, "Severance").boundingBox())!.y).toBe(before.y);
+});

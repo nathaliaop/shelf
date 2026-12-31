@@ -53,10 +53,6 @@ export const toggleDlc =
 /** You looked through the ones of this game: what has no tick was not played. */
 export const checkDlcs: ItemEdit = (item) => ({ ...item, dlcs: item.dlcs.map((d) => ({ ...d, checked: true })) });
 
-const waits = (item: MediaItem, open: string[]): boolean => open.includes(item.id) || item.dlcs.some((d) => !d.checked);
-const startedWith = (items: MediaItem[]): MediaItem[] => items.filter((i) => i.status !== "queued" && i.dlcs.length > 0).sort((a, b) => a.title.localeCompare(b.title));
-
 /** Games you started with a DLC you never said a word about, and the ones you are still going through. One bought later brings its game back. */
-export const dlcsToCheck = (items: MediaItem[], open: string[] = []): MediaItem[] => startedWith(items).filter((i) => waits(i, open));
-/** The other ones, to look at again. */
-export const dlcsChecked = (items: MediaItem[], open: string[] = []): MediaItem[] => startedWith(items).filter((i) => !waits(i, open));
+export const dlcsToCheck = (items: MediaItem[], open: string[] = []): MediaItem[] =>
+  items.filter((i) => i.status !== "queued" && i.dlcs.length > 0 && (open.includes(i.id) || i.dlcs.some((d) => !d.checked))).sort((a, b) => a.title.localeCompare(b.title));
