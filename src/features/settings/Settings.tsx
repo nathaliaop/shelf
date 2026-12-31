@@ -205,6 +205,7 @@ export function Settings() {
             </div>
           )}
           <div className={css.item}>
+            <span className={css.label}>{t().settings.switch1}</span>
             <Button tone="plain" onClick={() => openDialog({ type: "nx" })}>
               {t().settings.importNx}
             </Button>

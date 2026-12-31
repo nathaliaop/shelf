@@ -609,6 +609,7 @@ export const pt: Messages = {
     elsewhere: "Trazer tempo de jogo",
     steamHint: "17 números, na página da sua conta Steam. Deixe os detalhes dos jogos públicos lá. Depois da primeira vez, horas, conquistas e jogos novos chegam sozinhos.",
     steamWrong: "Um Steam ID tem 17 números",
+    switch1: "Switch 1",
     importNx: "Tempo de jogo do Switch 1",
     nxHint: "Para um Switch 1 com homebrew: um pequeno app no console mostra suas horas em um código que o celular lê. A Nintendo não oferece um jeito de pegá-las.",
     pages: "Suas páginas",

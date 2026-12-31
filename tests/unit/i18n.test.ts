@@ -39,7 +39,7 @@ describe("the two languages", () => {
     const same = leaves(LOCALES.en)
       .filter(([path, phrase]) => typeof phrase === "string" && path.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], LOCALES.pt) === phrase)
       .map(([path]) => path);
-    expect(same.sort()).toEqual(["add.types.anime", "detail.dlcs", "detail.players.bronze.0", "detail.volume", "formats.Digital", "imports.historyApps", "read.hoursBox", "read.minutesBox", "stats.volumes", "tabs.complete", "units.minutes.short", "units.percent.short"]);
+    expect(same.sort()).toEqual(["add.types.anime", "detail.dlcs", "detail.players.bronze.0", "detail.volume", "formats.Digital", "imports.historyApps", "read.hoursBox", "read.minutesBox", "settings.switch1", "stats.volumes", "tabs.complete", "units.minutes.short", "units.percent.short"]);
   });
   it("are picked from the choice, then from the device", () => {
     expect(resolveLocale("auto", "pt-PT")).toBe("pt");

@@ -609,6 +609,7 @@ export const en = {
     elsewhere: "Bring in play time",
     steamHint: "17 digits, from your Steam account page. Make your game details public there. After the first sync, hours, achievements and new games arrive by themselves.",
     steamWrong: "A Steam ID has 17 digits",
+    switch1: "Switch 1",
     importNx: "Switch 1 play time",
     nxHint: "For a Switch 1 with homebrew: a small app on the console shows your hours as a code your phone can read. Nintendo offers no way to get them.",
     pages: "Your pages",
