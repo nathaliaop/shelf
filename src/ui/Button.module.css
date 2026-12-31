@@ -67,7 +67,7 @@
   height: 11px;
   border: 2px solid var(--card-ink);
   border-radius: 50%;
-  background: var(--coral-light);
+  background: var(--notice);
 }
 .icon .dot {
   top: 6px;

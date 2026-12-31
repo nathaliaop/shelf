@@ -304,7 +304,7 @@ test("the shelf stays under the search field until something is typed", async ({
 test("a slip of the finger still finds a title of yours", async ({ page }) => {
   await openSample(page);
   await goTo(page, "play", "playing");
-  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("button", { name: "Search here" }).click();
   const field = page.getByRole("searchbox");
   await field.fill("metafor refantasio");
   await expect(row(page, "Metaphor: ReFantazio")).toBeVisible();
