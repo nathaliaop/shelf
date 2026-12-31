@@ -445,7 +445,7 @@ export const pt: Messages = {
     doNotMissPlaceholder: "O que não dá para fazer depois",
     valve: { verified: ["Verificado", "Roda sem mexer"], playable: ["Jogável", "Com ajustes"], unsupported: ["Não compatível", "Não roda bem"] },
     playersSay: "Jogadores no ProtonDB",
-    players: { native: ["Nativo", "Feito para este sistema"], platinum: ["Platina", "Perfeito sem mexer"], gold: ["Ouro", "Ótimo depois de ajustes"], silver: ["Prata", "Dá para jogar, com pequenos problemas"], bronze: ["Bronze", "Abre, mas trava ou falha muito"], borked: ["Quebrado", "Não abre"] },
+    players: { native: ["Nativo", "Feito para Linux, o sistema do Deck"], platinum: ["Platina", "Perfeito sem mexer"], gold: ["Ouro", "Ótimo depois de ajustes"], silver: ["Prata", "Dá para jogar, com pequenos problemas"], bronze: ["Bronze", "Abre, mas trava ou falha muito"], borked: ["Quebrado", "Não abre"] },
     didEverything: "Fiz tudo o que tinha para fazer",
     season: "Temporada",
     seasonN: (n) => `Temporada ${n}`,

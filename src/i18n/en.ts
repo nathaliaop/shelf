@@ -445,7 +445,7 @@ export const en = {
     doNotMissPlaceholder: "Things that lock you out later",
     valve: { verified: ["Verified", "Plays as it is"], playable: ["Playable", "With adjustments"], unsupported: ["Unsupported", "Does not run well"] },
     playersSay: "ProtonDB players",
-    players: { native: ["Native", "Made for this system"], platinum: ["Platinum", "Perfect as it is"], gold: ["Gold", "Great after adjustments"], silver: ["Silver", "Playable, with minor problems"], bronze: ["Bronze", "Starts, but crashes or fails a lot"], borked: ["Borked", "Does not start"] },
+    players: { native: ["Native", "Made for Linux, which the Deck runs"], platinum: ["Platinum", "Perfect as it is"], gold: ["Gold", "Great after adjustments"], silver: ["Silver", "Playable, with minor problems"], bronze: ["Bronze", "Starts, but crashes or fails a lot"], borked: ["Borked", "Does not start"] },
     didEverything: "I did everything there is to do",
     season: "Season",
     seasonN: (n: number) => `Season ${n}`,
