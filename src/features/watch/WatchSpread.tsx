@@ -9,7 +9,7 @@ import { useItems, useToday } from "@/features/shared/hooks";
 import { TONIGHT } from "@/features/shared/FewRows";
 import { glimpse, Shelf, ShelfTitle, Shelves } from "@/features/shared/Shelf";
 import { FindButton, Rows, Toolbar } from "@/features/shared/TitleRow";
-import { go, goSection } from "@/store/uiStore";
+import { go, openTab } from "@/store/uiStore";
 import { SeriesRow } from "./SeriesRow";
 import { activeSeries, CourseRow, inQueue, RefreshShows, UpNext } from "./UpNext";
 
@@ -43,12 +43,12 @@ export function WatchSpread() {
         </section>
       )}
       <Shelves>
-        <Shelf title={t().tabs.tv} items={glimpse(items.filter((i) => i.kind === "tv"), queue)} onOpen={() => goSection("watch", "tv")} />
-        <Shelf title={t().tabs.anime} items={glimpse(items.filter((i) => i.kind === "anime_tv" || i.kind === "anime_movie"), queue)} onOpen={() => goSection("watch", "anime")} />
+        <Shelf title={t().tabs.tv} items={glimpse(items.filter((i) => i.kind === "tv"), queue)} onOpen={() => openTab("watch", "tv")} />
+        <Shelf title={t().tabs.anime} items={glimpse(items.filter((i) => i.kind === "anime_tv" || i.kind === "anime_movie"), queue)} onOpen={() => openTab("watch", "anime")} />
         <Shelf
           title={t().tabs.movies}
           items={[...coming, ...glimpse(movies.filter((i) => !coming.includes(i)))]}
-          onOpen={() => goSection("watch", "movies")}
+          onOpen={() => openTab("watch", "movies")}
           {...(coming.length ? { note: (i: MediaItem) => (isComing(i, now) ? comesOut(i.releaseDate!, now) : i.creator) } : {})}
         />
         {!studying.length && <Shelf title={t().categories.courses} items={glimpse(courses)} onOpen={openCourses} />}

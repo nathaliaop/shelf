@@ -10,7 +10,7 @@ import { airingText, hours, progressLabel } from "@/i18n/format";
 import { joined } from "@/features/shared/describe";
 import { useLibrary, useToday } from "@/features/shared/hooks";
 import { Toolbar } from "@/features/shared/TitleRow";
-import { goSection, openArchive, openDialog, openItem } from "@/store/uiStore";
+import { openTab, openArchive, openDialog, openItem } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
 import { cx } from "@/ui/cx";
 import { EmptyPage } from "@/ui/marks";
@@ -68,7 +68,7 @@ function SoFar({ stats, year }: { stats: YearStats; year: number }) {
         </button>
       )}
       {watched > 0 && (
-        <button type="button" onClick={() => goSection("year", "stats")}>
+        <button type="button" onClick={() => openTab("year", "stats")}>
           {t().overview.watched(hours(watched))}
           <small>{joined(watches > 0 && t().overview.movies(watches), stats.episodes.tv > 0 && t().overview.tvEpisodes(stats.episodes.tv), stats.episodes.anime > 0 && t().overview.animeEpisodes(stats.episodes.anime))}</small>
         </button>

@@ -7,7 +7,7 @@ import { useItems } from "@/features/shared/hooks";
 import { glimpse, Shelf, ShelfTitle, Shelves } from "@/features/shared/Shelf";
 import { LookUpNote } from "@/features/quotes/LookUps";
 import { Rows } from "@/features/shared/TitleRow";
-import { goSection } from "@/store/uiStore";
+import { openTab } from "@/store/uiStore";
 import { BELONGS, isRead, Read, ReadingRow, useReadFilters } from "./Read";
 
 /** Every shelf of Read on one wide page. */
@@ -22,7 +22,7 @@ export function ReadSpread() {
       <LookUpNote />
       {reading.length > 0 && (
         <section>
-          <ShelfTitle onOpen={() => goSection("read", "reading")}>{t().tabs.reading}</ShelfTitle>
+          <ShelfTitle onOpen={() => openTab("read", "reading")}>{t().tabs.reading}</ShelfTitle>
           <Rows>
             {reading.map((item, i) => (
               <ReadingRow key={item.id} item={item} index={i} canPin={canPin(reading, item)} />
@@ -32,7 +32,7 @@ export function ReadSpread() {
       )}
       <Shelves>
         {(["want", "done"] as const).map((tab) => (
-          <Shelf key={tab} title={t().tabs[tab]} items={glimpse(list.filter(BELONGS[tab]))} onOpen={() => goSection("read", tab)} />
+          <Shelf key={tab} title={t().tabs[tab]} items={glimpse(list.filter(BELONGS[tab]))} onOpen={() => openTab("read", tab)} />
         ))}
       </Shelves>
     </>

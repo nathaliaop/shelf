@@ -47,6 +47,9 @@ test("a game in the backlog says what to change on a Steam Deck, and that it run
   await game.getByRole("heading").getByRole("button").click();
   await page.getByRole("dialog", { name: "Civilization VI" }).getByRole("button", { name: "Steam Deck: with adjustments" }).click();
   await expect(why).toBeVisible();
+  // A plain sheet, with its title over what it says, and not a book half empty.
+  const [title, note] = [await why.getByRole("heading").boundingBox(), await why.getByRole("listitem").first().boundingBox()];
+  expect(note!.y).toBeGreaterThan(title!.y + title!.height);
   await page.keyboard.press("Escape");
   await expect(why).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Civilization VI" })).toBeVisible();
@@ -142,4 +145,29 @@ test("a year to come stays in the plan", async ({ page }) => {
   await choose(page, "Year", "2027");
   await page.getByRole("button", { name: "Back to Year" }).click();
   await expect(page.getByRole("heading", { name: /so far$/ })).toBeVisible();
+});
+
+test("every heading and number leads back to where you were, one step at a time", async ({ page }) => {
+  await openSample(page);
+  await page.setViewportSize({ width: 1280, height: 700 });
+  const top = (): Promise<number> => page.evaluate(() => scrollY);
+  const main = page.getByRole("main");
+  for (const [section, heading] of [["Read", "Finished"], ["Watch", "Movies"], ["Play", "Finished"], ["Year", "Stats"]] as const) {
+    await nav(page, section);
+    const arrow = main.getByRole("heading", { level: 2 }).getByRole("button", { name: heading, exact: true });
+    await arrow.scrollIntoViewIfNeeded();
+    await page.evaluate(() => scrollBy(0, 40));
+    const before = await top();
+    expect(before, section).toBeGreaterThan(0);
+    await arrow.click();
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(heading);
+    if (section === "Year") {
+      await main.getByRole("button", { name: /100%/ }).click();
+      await main.getByRole("button", { name: "Back to Stats" }).click();
+    }
+    // The arrow on the page and the browser's own do the same.
+    if (section === "Watch") await page.goBack();
+    else await main.getByRole("button", { name: `Back to ${section}` }).click();
+    await expect.poll(top, section).toBe(before);
+  }
 });

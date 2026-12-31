@@ -8,7 +8,7 @@ import { t } from "@/i18n";
 import { useItems } from "@/features/shared/hooks";
 import { glimpse, Shelf, ShelfTitle, Shelves } from "@/features/shared/Shelf";
 import { FindButton, Rows, Toolbar } from "@/features/shared/TitleRow";
-import { goSection } from "@/store/uiStore";
+import { openTab } from "@/store/uiStore";
 import { BELONGS, byGoal, percent, Play, PlayingRow } from "./Play";
 
 const onDeck = (game: MediaItem): string => {
@@ -28,7 +28,7 @@ export function PlaySpread() {
       </Toolbar>
       {playing.length > 0 && (
         <section>
-          <ShelfTitle onOpen={() => goSection("play", "playing")}>
+          <ShelfTitle onOpen={() => openTab("play", "playing")}>
             {t().tabs.playing}
           </ShelfTitle>
           <Rows>
@@ -39,9 +39,9 @@ export function PlaySpread() {
         </section>
       )}
       <Shelves>
-        <Shelf title={t().tabs.complete} items={games.filter((g) => BELONGS.complete(g) && !playing.includes(g)).sort(byGoal)} note={(g) => `${percent(g)}%`} onOpen={() => goSection("play", "complete")} />
-        <Shelf title={t().tabs.backlog} items={glimpse(games.filter(BELONGS.backlog))} note={onDeck} onOpen={() => goSection("play", "backlog")} />
-        <Shelf title={t().tabs.finished} items={glimpse(games.filter(BELONGS.finished))} onOpen={() => goSection("play", "finished")} />
+        <Shelf title={t().tabs.complete} items={games.filter((g) => BELONGS.complete(g) && !playing.includes(g)).sort(byGoal)} note={(g) => `${percent(g)}%`} onOpen={() => openTab("play", "complete")} />
+        <Shelf title={t().tabs.backlog} items={glimpse(games.filter(BELONGS.backlog))} note={onDeck} onOpen={() => openTab("play", "backlog")} />
+        <Shelf title={t().tabs.finished} items={glimpse(games.filter(BELONGS.finished))} onOpen={() => openTab("play", "finished")} />
       </Shelves>
     </>
   );

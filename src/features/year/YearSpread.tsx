@@ -8,7 +8,7 @@ import { shortDate } from "@/i18n/format";
 import { useLibrary, useToday } from "@/features/shared/hooks";
 import { Shelf, ShelfTitle, Shelves } from "@/features/shared/Shelf";
 import { SectionTitle } from "@/features/shared/TitleRow";
-import { goSection, openArchive, openDialog } from "@/store/uiStore";
+import { openTab, openArchive, openDialog } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
 import { OriginsCard } from "./OriginsCard";
 import { Overview } from "./Overview";
@@ -35,7 +35,7 @@ export function YearSpread() {
     <>
       <Overview />
       <section>
-        {(quarters.length > 0 || year >= yearOf(now)) && <ShelfTitle onOpen={() => goSection("year", "plan")}>{t().tabs.plan}</ShelfTitle>}
+        {(quarters.length > 0 || year >= yearOf(now)) && <ShelfTitle onOpen={() => openTab("year", "plan")}>{t().tabs.plan}</ShelfTitle>}
         {!quarters.length && year >= yearOf(now) && (
           <>
             <p>{t().plan.empty}</p>
@@ -64,7 +64,7 @@ export function YearSpread() {
       </Shelves>
       {numbers.totalMins > 0 && (
         <section>
-          <ShelfTitle onOpen={() => goSection("year", "stats")}>{t().tabs.stats}</ShelfTitle>
+          <ShelfTitle onOpen={() => openTab("year", "stats")}>{t().tabs.stats}</ShelfTitle>
           <div className={css.pair}>
             <TimeCard />
             <OriginsCard finished={numbers.finished} />

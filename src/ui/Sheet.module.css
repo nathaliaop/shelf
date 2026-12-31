@@ -59,32 +59,33 @@
   }
 }
 @media (min-width: 860px) {
+  /* Only its own page: a sheet opened over this one is a plain sheet. */
   .spread {
     width: min(100% - 48px, 940px);
   }
-  .spread .page {
+  .spread > .page {
     position: relative;
     display: grid;
     grid-template-columns: 290px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     height: min(84dvh, 700px);
   }
-  .spread .header {
+  .spread > .page > .header {
     padding: 24px 22px;
     border-right: 2px dashed var(--tab);
     overflow-y: auto;
   }
-  .spread .close {
+  .spread > .page > .header > .close {
     position: absolute;
     top: 10px;
     right: 10px;
   }
-  .spread .body {
+  .spread > .page > .body {
     align-content: start;
     padding: 24px 26px 28px;
   }
   /* The first line shares its height with the closing button. */
-  .spread .body > :first-child {
+  .spread > .page > .body > :first-child {
     padding-right: 44px;
   }
 }

@@ -14,6 +14,14 @@ export type Dialog =
   | { type: "done"; id: string }
   | { type: "rollover"; year: number };
 
+/** A page, how far down it was, and the one before it. */
+interface CameFrom {
+  route: Route;
+  whole: boolean;
+  y: number;
+  before: CameFrom | null;
+}
+
 interface UiState {
   route: Route;
   /** The section was opened, not one of its tabs. */
@@ -26,8 +34,8 @@ interface UiState {
   archive: ArchiveFilter;
   archiveView: "list" | "grid";
   dialog: Dialog | null;
-  /** The page a number was tapped on, and how far down, to go back to. */
-  cameFrom: { route: Route; whole: boolean; y: number } | null;
+  /** The page you left for this one, to go back to. */
+  cameFrom: CameFrom | null;
   /** What is being looked for on this section's shelves, or null when nothing is. */
   find: string | null;
   /** Just added: its row comes into sight. */
@@ -63,18 +71,23 @@ function show(hash: string): void {
   window.scrollTo?.({ top: 0 });
 }
 
-/** Goes where a number leads, leaving a way back to it. */
+/** Goes where a number or a heading leads, leaving a way back to it. */
 export function follow(route: Route, filter?: string): void {
   const { route: from, whole, cameFrom } = useUi.getState();
   const y = window.scrollY;
   go(route, filter);
   // Narrowing the archive further still leads back to the number.
-  set({ cameFrom: !whole && toHash(from) === toHash(route) ? cameFrom : { route: from, whole, y } });
+  set({ cameFrom: !whole && toHash(from) === toHash(route) ? cameFrom : { route: from, whole, y, before: cameFrom } });
+}
+/** From a heading to its own page. */
+export function openTab(section: Section, tab: string): void {
+  const route = makeRoute(section, tab);
+  if (route) follow(route);
 }
 export function goBack(): void {
   const { cameFrom } = useUi.getState();
   if (!cameFrom) return;
-  set({ route: cameFrom.route, whole: cameFrom.whole, side: null, dialog: null, cameFrom: null });
+  set({ route: cameFrom.route, whole: cameFrom.whole, side: null, dialog: null, cameFrom: cameFrom.before });
   show(addressOf(cameFrom.route, cameFrom.whole));
   comeBackTo(cameFrom.y);
 }
@@ -159,9 +172,10 @@ export function connectHash(): () => void {
     // The browser can report a change late. If it is where we already are, leave what is open alone.
     if (to && (now.side || addressOf(to.route, to.whole) !== addressOf(now.route, now.whole))) {
       const from = now.cameFrom;
-      set({ ...to, side: null, dialog: null, cameFrom: null });
       // The browser's own Back.
-      if (from && addressOf(from.route, from.whole) === addressOf(to.route, to.whole)) comeBackTo(from.y);
+      const isBack = from !== null && addressOf(from.route, from.whole) === addressOf(to.route, to.whole);
+      set({ ...to, side: null, dialog: null, cameFrom: isBack ? from.before : null });
+      if (isBack) comeBackTo(from.y);
     }
   };
   read();
