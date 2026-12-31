@@ -505,6 +505,10 @@ export const en = {
     cover: "No cover",
     date: "Finished, no date",
     country: "No country",
+    dlcs: "DLCs to check",
+    dlcsHint: "Tap the ones you played.",
+    dlcsNone: "Played none",
+    dlcsLooking: (done: number, total: number) => `Finding your DLCs: ${done} of ${total}`,
   },
 
   imports: {

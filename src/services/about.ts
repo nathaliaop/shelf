@@ -17,7 +17,7 @@ import { askWikipedia, type Sought } from "./wikipedia";
 const answer = z.object({
   about: z.string().default(""),
   episodes: z.record(z.string(), z.string()).default({}),
-  dlcs: z.array(dlcSchema.omit({ played: true })).default([]),
+  dlcs: z.array(dlcSchema.omit({ played: true, checked: true })).default([]),
 });
 type About = z.infer<typeof answer>;
 const NOTHING: About = { about: "", episodes: {}, dlcs: [] };
@@ -78,7 +78,12 @@ export function useBookAbout(item: MediaItem): string | null {
   const author = item.creator.slice(0, 200);
   return useInYourLanguage(isBook(item) && title ? `/api/about/book?${new URLSearchParams({ title, author, ...(work && { work }) })}` : null, { kind: "book", title, author });
 }
-/** The paid DLCs of a game. */
+/** The paid DLCs of a game, for when many are asked about in a row. */
+export async function askDlcs(item: MediaItem): Promise<KnownDlc[]> {
+  const path = inStore(item, "/dlc");
+  return path ? (await callApi(path, answer)).dlcs : [];
+}
+/** The paid DLCs of a game, on its page. */
 export const useDlcs = (item: MediaItem | undefined): { dlcs: KnownDlc[]; asking: boolean } => useAsked(item && isGame(item) ? inStore(item, "/dlc") : null);
 
 const onTmdb = (item: MediaItem, more: Record<string, string> = {}): string | null =>

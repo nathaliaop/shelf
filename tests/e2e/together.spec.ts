@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { choose, expect, goTo, nav, openSample, row, saved, test } from "./helpers";
 
 test("a name written in Edit shows by the title, in the filter and in the plan", async ({ page }) => {
@@ -79,6 +80,46 @@ test("Steam's list of what you have marks the DLCs as each game is opened, and o
   await open();
   await sheet.getByRole("button", { name: "DLCs", exact: true }).click();
   await expect(sheet.getByText("Tap the ones you have.")).toBeVisible();
+});
+
+test("the userscript hands over Steam's list by itself", async ({ page }) => {
+  await page.route("**/api/about/dlc?*", (r) => r.fulfill({ json: { dlcs: [{ id: "71", title: "Magic", coverUrl: null }] } }));
+  await openSample(page);
+  const source = readFileSync("public/steam-dlcs.user.js", "utf8");
+  await page.evaluate((code) => {
+    const values: Record<string, unknown> = {};
+    const steam = ({ onload }: { onload: (r: object) => void }) => onload({ status: 200, responseText: '{"rgOwnedApps":[70,71],"rgWishlist":[]}' });
+    new Function("GM_getValue", "GM_setValue", "GM_xmlhttpRequest", code)((k: string, other: unknown) => values[k] ?? other, (k: string, v: unknown) => void (values[k] = v), steam);
+  }, source);
+  await goTo(page, "play", "playing");
+  await row(page, "Metaphor: ReFantazio").getByRole("button", { name: "Metaphor: ReFantazio", exact: true }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "DLCs", exact: true }).click();
+  await expect(sheet.getByText("Tap the ones you played.")).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Magic", exact: true })).toBeVisible();
+});
+
+test("the DLCs of every game are looked for at once, and checked in one list that ends", async ({ page }) => {
+  await page.route("**/api/about/dlc?*", (r) =>
+    r.fulfill({ json: { dlcs: r.request().url().includes("Metaphor") ? [{ id: "71", title: "Magic", coverUrl: null }, { id: "72", title: "Wild West", coverUrl: null }] : [] } }),
+  );
+  await openSample(page);
+  await page.evaluate(() => localStorage.setItem("shelf:steam-page", '{"rgOwnedApps":[70,71,72]}'));
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "What is missing" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByText("DLCs to check · 1").click();
+  const game = sheet.getByRole("region", { name: "Metaphor: ReFantazio" });
+  await expect(game.getByRole("button", { name: "Played none" })).toBeVisible();
+  await game.getByRole("button", { name: "Magic" }).click();
+  await expect(game.getByRole("button", { name: "Magic" })).toHaveAttribute("aria-pressed", "true");
+  await game.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(sheet.getByText(/DLCs to check/)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await goTo(page, "play", "playing");
+  await row(page, "Metaphor: ReFantazio").getByRole("button", { name: "Metaphor: ReFantazio", exact: true }).click();
+  await sheet.getByRole("button", { name: "DLCs", exact: true }).click();
+  await expect(sheet.getByText("1 of 2 played")).toBeVisible();
 });
 
 test("a game opened again has everything there at once, without asking anybody", async ({ page }) => {

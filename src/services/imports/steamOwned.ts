@@ -4,15 +4,17 @@ import type { KnownDlc } from "@/domain/dlc";
 /** Steam's own page of what an account has, DLCs too, which nothing else it offers tells. Only the numbers of the apps are read. */
 const page = z.object({ rgOwnedApps: z.array(z.number().int().positive()).min(1) });
 
-const KEY = "shelf:steam-owned";
-const kept = (): Set<string> => {
-  try {
-    return new Set((localStorage.getItem(KEY) ?? "").split(",").filter(Boolean));
-  } catch {
-    return new Set();
-  }
-};
-const keep = (ids: Set<string>): void => localStorage.setItem(KEY, [...ids].join(","));
+/** What you have and no game has shown yet. */
+const WAITING = "shelf:steam-owned";
+/** What a game showed already, so a newer list does not bring back one you took off. */
+const TOLD = "shelf:steam-told";
+/** The games whose DLCs were looked for since the list last changed. */
+const LOOKED = "shelf:steam-looked";
+/** Where the userscript in `public/steam-dlcs.user.js` leaves Steam's page as it came. */
+export const LEFT_BY_SCRIPT = "shelf:steam-page";
+
+const kept = (key: string): Set<string> => new Set((localStorage.getItem(key) ?? "").split(",").filter(Boolean));
+const keep = (key: string, ids: Set<string>): void => localStorage.setItem(key, [...ids].join(","));
 
 /** Null for any other file. A browser may save the page as text or with a page around it, so the name and the ends do not matter. */
 export function parseOwned(text: string): string[] | null {
@@ -25,14 +27,52 @@ export function parseOwned(text: string): string[] | null {
 }
 
 /** Waits on this device until each game is opened, which is when its DLCs are known. */
-export const rememberOwned = (ids: string[]): void => keep(new Set(ids));
+export function rememberOwned(ids: string[]): void {
+  const told = kept(TOLD);
+  const waiting = kept(WAITING);
+  if (ids.some((id) => !told.has(id) && !waiting.has(id))) localStorage.removeItem(LOOKED);
+  keep(WAITING, new Set(ids.filter((id) => !told.has(id))));
+}
+
+function readWhatTheScriptLeft(): void {
+  const text = localStorage.getItem(LEFT_BY_SCRIPT);
+  if (text === null) return;
+  localStorage.removeItem(LEFT_BY_SCRIPT);
+  const ids = parseOwned(text);
+  if (ids) rememberOwned(ids);
+}
 
 /** Which of these you have. Each is said only once, so one you take off stays off. */
 export function takeOwned(known: KnownDlc[]): KnownDlc[] {
-  const ids = kept();
-  const mine = known.filter((d) => ids.has(d.id));
-  if (!mine.length) return [];
-  for (const { id } of mine) ids.delete(id);
-  keep(ids);
-  return mine;
+  if (!known.length) return [];
+  try {
+    readWhatTheScriptLeft();
+    const waiting = kept(WAITING);
+    const mine = known.filter((d) => waiting.has(d.id));
+    if (!mine.length) return [];
+    const told = kept(TOLD);
+    for (const { id } of mine) {
+      waiting.delete(id);
+      told.add(id);
+    }
+    keep(WAITING, waiting);
+    keep(TOLD, told);
+    return mine;
+  } catch {
+    // The browser keeps nothing here.
+    return [];
+  }
 }
+
+/** Which of these games still have to be asked about. None before there is a list. */
+export function notLooked<T extends { id: string }>(games: T[]): T[] {
+  try {
+    readWhatTheScriptLeft();
+    if (!kept(WAITING).size) return [];
+    const looked = kept(LOOKED);
+    return games.filter((g) => !looked.has(g.id));
+  } catch {
+    return [];
+  }
+}
+export const markLooked = (id: string): void => keep(LOOKED, kept(LOOKED).add(id));

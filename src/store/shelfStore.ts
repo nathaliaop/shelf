@@ -3,6 +3,7 @@ import { placeSample, sampleLibrary } from "@/data/sample";
 import { today } from "@/domain/dates";
 import { emptyLibrary } from "@/domain/factory";
 import { mergeLibraries } from "@/domain/merge";
+import { pacesOf, setPaces } from "@/domain/pace";
 import type { ItemEdit } from "@/domain/mutations";
 import { gravesOf } from "@/domain/graves";
 import { makePlanItem, rollOver, type RollChoice } from "@/domain/plan";
@@ -21,6 +22,11 @@ interface ShelfState {
 }
 
 export const useShelf = create<ShelfState>()(() => ({ library: emptyLibrary(), demo: false, welcomed: false, ready: false }));
+
+/** Your reading pace follows the shelf, before any screen draws an estimate from it. */
+useShelf.subscribe(({ library }, before) => {
+  if (library.items !== before.library.items) setPaces(pacesOf(library.items));
+});
 
 const get = (): Library => useShelf.getState().library;
 const put = (library: Library): void => useShelf.setState({ library });

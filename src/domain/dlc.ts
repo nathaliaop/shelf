@@ -1,7 +1,7 @@
 import type { ItemEdit } from "./mutations";
-import type { Dlc } from "./types";
+import type { Dlc, MediaItem } from "./types";
 
-export type KnownDlc = Omit<Dlc, "played">;
+export type KnownDlc = Omit<Dlc, "played" | "checked">;
 
 /** "Escape Simulator: Magic DLC" is "Magic" on the page of that game. */
 export function dlcName(name: string, game: string): string {
@@ -20,7 +20,7 @@ export const otherDlcs = <T extends KnownDlc>(known: T[], mine: Dlc[]): T[] => k
 export const keepDlc =
   ({ id, title, coverUrl }: KnownDlc): ItemEdit =>
   (item) =>
-    item.dlcs.some((d) => d.id === id) ? item : { ...item, dlcs: [...item.dlcs, { id, title, coverUrl, played: false }] };
+    item.dlcs.some((d) => d.id === id) ? item : { ...item, dlcs: [...item.dlcs, { id, title, coverUrl, played: false, checked: false }] };
 
 export const dropDlc =
   (id: string): ItemEdit =>
@@ -29,3 +29,10 @@ export const dropDlc =
 export const toggleDlc =
   (id: string): ItemEdit =>
   (item) => ({ ...item, dlcs: item.dlcs.map((d) => (d.id === id ? { ...d, played: !d.played } : d)) });
+
+/** You looked through the ones of this game: what has no tick was not played. */
+export const checkDlcs: ItemEdit = (item) => ({ ...item, dlcs: item.dlcs.map((d) => ({ ...d, checked: true })) });
+
+/** Games you started with a DLC you never said a word about. One bought later brings its game back. */
+export const dlcsToCheck = (items: MediaItem[]): MediaItem[] =>
+  items.filter((i) => i.status !== "queued" && i.dlcs.some((d) => !d.checked)).sort((a, b) => a.title.localeCompare(b.title));

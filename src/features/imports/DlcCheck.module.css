@@ -1,0 +1,50 @@
+.check summary {
+  min-height: 44px;
+  padding-top: 10px;
+  font: 400 20px/1.2 var(--hand);
+  cursor: pointer;
+}
+.check section {
+  padding: 8px 0 14px;
+  border-bottom: 2px dashed var(--tab);
+}
+.check section button {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.check .game {
+  padding: 0;
+  font: 400 21px/1.2 var(--hand);
+}
+.check .dlc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+}
+.tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+.dlc[aria-pressed="true"] .tick {
+  background: #c0dfb9;
+  color: #2b3355;
+}
+.check .done {
+  margin-top: 6px;
+  padding: 0 14px;
+  border: 2px solid currentColor;
+  border-radius: 10px 8px 11px 7px;
+  font: 400 18px/1 var(--hand);
+}

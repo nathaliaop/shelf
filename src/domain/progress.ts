@@ -1,4 +1,5 @@
 import { isBook, isCourse, isGame, isMovie, isSeries, KINDS, type Unit } from "./kinds";
+import { paceOf } from "./pace";
 import type { Copy, Episode, Format, IsoDate, MediaItem, Platform, Run } from "./types";
 
 export const currentRun = (item: MediaItem): Run | null => item.runs.at(-1) ?? null;
@@ -171,9 +172,9 @@ export const nextLesson = (item: MediaItem): { number: number; title: string } |
   return { number, title: item.lessonTitles[String(number)] ?? "" };
 };
 
-/** Minutes for `units` more of this item, at the reader's own pace when there is one. */
+/** Minutes for `units` more of this item, at the pace of this one, or at your usual one before there is. */
 export function estimateMins(item: MediaItem, units: number): number {
-  const fallback = item.minsPerUnit ?? KINDS[item.kind].unit?.mins ?? 0;
+  const fallback = item.minsPerUnit ?? paceOf(item.kind);
   const run = currentRun(item);
   const pace = !item.minsPerUnit && run && run.progress > 0 && run.timeMins > 0 ? run.timeMins / run.progress : fallback;
   return Math.max(0, Math.round(units * pace));

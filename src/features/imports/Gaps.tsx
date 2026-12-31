@@ -12,6 +12,7 @@ import { editItem } from "@/store/shelfStore";
 import { closeDialog, openItem } from "@/store/uiStore";
 import { Select } from "@/ui/Select";
 import { Sheet } from "@/ui/Sheet";
+import { DlcCheck, useDlcsToCheck } from "./DlcCheck";
 import css from "./Imports.module.css";
 
 /** A year still being typed comes as 0002, 0020, 0202: only a day that can be is taken. */
@@ -69,11 +70,13 @@ export function Gaps({ ids }: { ids?: Set<string> }) {
 }
 
 export function GapsSheet() {
-  const whole = gapsOf(useLibrary().items).length === 0;
+  const dlcs = useDlcsToCheck();
+  const whole = gapsOf(useLibrary().items).length === 0 && !dlcs.games.length && !dlcs.looking;
   return (
     <Sheet title={t().gaps.title} onClose={closeDialog}>
       <p>{whole ? t().gaps.none : t().gaps.hint}</p>
       <Gaps />
+      <DlcCheck {...dlcs} />
     </Sheet>
   );
 }

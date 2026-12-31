@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { dropDlc, keepDlc, otherDlcs, toggleDlc, type KnownDlc } from "@/domain/dlc";
+import { checkDlcs, dropDlc, keepDlc, otherDlcs, toggleDlc, type KnownDlc } from "@/domain/dlc";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { editItem } from "@/store/shelfStore";
@@ -42,7 +42,7 @@ export function Dlcs({ item, known }: { item: MediaItem; known: KnownDlc[] }) {
       {mine.length > 0 && <ul className={css.grid}>
         {mine.map((dlc) => (
           <li key={dlc.id}>
-            <button type="button" className={css.card} aria-pressed={dlc.played} onClick={() => editItem(item.id, toggleDlc(dlc.id))}>
+            <button type="button" className={css.card} aria-pressed={dlc.played} onClick={() => editItem(item.id, (i) => checkDlcs(toggleDlc(dlc.id)(i)))}>
               <Photo dlc={dlc} />
               <span className={css.tick} aria-hidden="true">
                 {dlc.played && <Icon name="check" size={20} />}

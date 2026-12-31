@@ -505,6 +505,10 @@ export const pt: Messages = {
     cover: "Sem capa",
     date: "Terminados sem data",
     country: "Sem país",
+    dlcs: "DLCs para conferir",
+    dlcsHint: "Toque nas que você jogou.",
+    dlcsNone: "Não joguei",
+    dlcsLooking: (done, total) => `Buscando suas DLCs: ${done} de ${total}`,
   },
 
   imports: {

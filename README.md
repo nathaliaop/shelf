@@ -55,6 +55,7 @@ Copy `.env.example` to `.env.local` and fill in what you want.
 | TV and movie search, episode lists | `TMDB_API_KEY` |
 | Game search | `RAWG_API_KEY` |
 | Steam hours and achievements | `STEAM_API_KEY`, plus your Steam ID in Settings |
+| Which Steam DLCs you have, by itself | [This userscript](public/steam-dlcs.user.js) in Tampermonkey, with your Steam account open in the browser. Its `@match` names the address of the site |
 | Books, anime and manga | Nothing |
 
 `/api/status` on your site says which of these work and what is left to do. `docs/no-ar.md` is the whole setup step by step, in Portuguese.
