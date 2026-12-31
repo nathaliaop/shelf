@@ -55,15 +55,27 @@ test("a game in the backlog says what to change on a Steam Deck, and that it run
   await expect(page.getByRole("dialog", { name: "Civilization VI" })).toBeVisible();
 });
 
-test("your latest notes sit under the cover on a desk, and stay with the playthrough on a phone", async ({ page }) => {
+test("your latest notes sit under the cover on a desk, and stay with the log on a phone", async ({ page }) => {
   await openSample(page);
-  await goTo(page, "read", "reading");
-  await row(page, "Piranesi").getByRole("heading").getByRole("button").click();
-  const notes = page.getByRole("dialog").getByText("Slow chapters before sleep.", { exact: false });
+  await goTo(page, "watch", "next");
+  await row(page, "Severance").getByRole("heading").getByRole("button").click();
+  const notes = page.getByRole("dialog").getByText("Includes S1 rewatch", { exact: false });
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(notes).toBeVisible();
   await page.setViewportSize({ width: 390, height: 800 });
   await expect(notes).toBeHidden();
+});
+
+test("a book has its log on the first page, so its notes are there once", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "read", "reading");
+  await row(page, "Piranesi").getByRole("heading").getByRole("button").click();
+  const notes = page.getByRole("dialog").getByText("Slow chapters before sleep.", { exact: false });
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(notes).toHaveCount(1);
+    await expect(notes).toBeVisible();
+  }
 });
 
 test("a title opens like a book on a desk, and the year fills the page", async ({ page }) => {
