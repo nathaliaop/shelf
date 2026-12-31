@@ -1,9 +1,10 @@
 import { expect, it } from "vitest";
-import { makeItem, makeRun } from "@/domain/factory";
-import { gapsOf } from "@/domain/gaps";
+import { emptyLibrary, makeItem, makeRun } from "@/domain/factory";
+import { gapsOf, giveUpOn } from "@/domain/gaps";
 import { datedFinish } from "@/domain/mutations";
 import { hasPending } from "@/domain/pending";
 import { opening } from "@/domain/text";
+import { toRows } from "@/services/sync/rows";
 import { parseHistory } from "@/services/imports/history";
 
 it("says what each title is missing, and nothing about one that is whole", () => {
@@ -12,6 +13,15 @@ it("says what each title is missing, and nothing about one that is whole", () =>
   const bare = { ...whole, id: "c", title: "C", coverUrl: null, country: null };
   expect(gapsOf([undated, bare, whole]).map((g) => [g.gap, ...g.items.map((i) => i.title)])).toEqual([["cover", "C"], ["date", "B"], ["country", "C"]]);
   expect(gapsOf([whole, { ...undated, status: "queued" }])).toEqual([]);
+});
+
+it("does not ask again about what you said nobody knows, only about the rest", () => {
+  const bare = makeItem({ kind: "game", title: "A", coverUrl: "c", status: "finished" });
+  const settled = giveUpOn("country")(bare);
+  expect(gapsOf([settled]).map((g) => g.gap)).toEqual(["date"]);
+  expect(hasPending([giveUpOn("date")(settled)])).toBe(false);
+  // The other devices know it too.
+  expect(toRows({ ...emptyLibrary(), items: [settled] }).media_items[0]!["metadata_json"]).toMatchObject({ unknown: ["country"] });
 });
 
 it("puts the day you remember on the time already there, and makes one when there is none", () => {

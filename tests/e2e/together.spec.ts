@@ -141,8 +141,7 @@ test("a dot on Settings stays until nothing is left to fill in", async ({ page }
   await page.getByText("DLCs to check · 1").click();
   await page.getByRole("button", { name: "Done" }).click();
   await page.getByText("No country · 1").click();
-  await page.getByRole("combobox", { name: /^Country/ }).click();
-  await page.getByRole("option", { name: "Brazil", exact: true }).click();
+  await page.getByRole("button", { name: /^Don't know: / }).click();
   await page.keyboard.press("Escape");
   await expect(missing).not.toHaveAttribute("aria-description");
   await expect(settings).not.toHaveAttribute("aria-description");

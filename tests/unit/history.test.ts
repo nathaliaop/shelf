@@ -223,6 +223,14 @@ describe("bringing a title in", () => {
     past.episodes.forEach((e) => (e.days = []));
     expect(bringIn(past, found(two), null, NOW)).toMatchObject({ status: "finished", runs: [{ startedAt: null, finishedAt: null, timeMins: 40 }] });
   });
+  it("dates a show whose episodes are all ticked already, where nobody had said when", () => {
+    const past = dark("Dark,1,1,2021-01-01\nDark,1,2,2021-01-05");
+    const undated = { ...past, episodes: past.episodes.map((e) => ({ ...e, days: [] })) };
+    const mine = bringIn(undated, found(two), null, NOW);
+    const item = bringIn(past, null, mine, NOW);
+    expect(item.runs).toMatchObject([{ startedAt: "2021-01-01", finishedAt: "2021-01-05", watched: [{ at: "2021-01-01" }, { at: "2021-01-05" }] }]);
+    expect(bringIn(undated, null, item, NOW)).toBe(item);
+  });
   it("adds only what is missing to a title you have, and nothing the second time", () => {
     const past = dark("Dark,1,1,2021-01-01\nDark,1,2,2021-01-05");
     const mine = makeItem({ kind: "tv", title: "Dark", status: "active", episodes: two, runs: [makeRun({ notes: "mine", watched: [{ episodeId: "s1e1", at: "2020-12-01" }] })] });

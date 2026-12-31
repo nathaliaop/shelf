@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizeTitle, opening } from "@/domain/text";
+import { mainTitle, normalizeTitle, opening } from "@/domain/text";
 import type { EditionCover } from "@/services/editionCovers";
 import type { Details, SearchHit } from "@/services/search/types";
 import { getJson } from "../http";
@@ -102,17 +102,35 @@ export async function editionCovers(work: string, lang: "en" | "pt"): Promise<Ed
 const aboutSchema = z.object({ description: z.union([z.string(), z.object({ value: z.string() })]).nullish() });
 /** The work's own words, in whatever language somebody wrote them. */
 export async function bookAbout(work: string | null, title: string, author: string): Promise<string> {
-  const same = work ?? (await searchOpenLibraryWork(title, author));
-  if (!same) return "";
-  const { description } = await getJson("Open Library", `https://openlibrary.org${same}.json`, aboutSchema);
-  return opening(typeof description === "string" ? description : (description?.value ?? ""));
+  const tell = async (key: string): Promise<string> => {
+    const { description } = await getJson("Open Library", `https://openlibrary.org${key}.json`, aboutSchema);
+    return opening(typeof description === "string" ? description : (description?.value ?? ""));
+  };
+  const own = work ? await tell(work) : "";
+  if (own) return own;
+  // The same book is there more than once, and not every page of it has the story.
+  for (const key of (await worksCalled(title, author)).filter((k) => k !== work).slice(0, PAGES)) {
+    const about = await tell(key);
+    if (about) return about;
+  }
+  return "";
 }
-const workOfSchema = z.object({ docs: z.array(z.object({ key: z.string(), title: z.string(), author_name: z.array(z.string()).optional() })) });
-/** Same name and same author, or none: another book's story is worse than no story. */
-async function searchOpenLibraryWork(title: string, author: string): Promise<string | null> {
+const PAGES = 3;
+const named = z.object({ title: z.string() });
+const workOfSchema = z.object({ docs: z.array(named.extend({ key: z.string(), author_name: z.array(z.string()).optional(), editions: z.object({ docs: z.array(named.partial()) }).optional() })) });
+/**
+ * Same name and same author, or none: another book's story is worse than no story.
+ * A translation goes by the name of its edition: "O Hobbit" is one of "The Hobbit".
+ */
+async function worksCalled(title: string, author: string): Promise<string[]> {
+  const main = mainTitle(title);
+  const surname = author.split(/ & |, |; /)[0]?.trim().split(" ").at(-1)?.replace(/[^\p{L}\p{N}-]/gu, "") ?? "";
   const url = new URL("https://openlibrary.org/search.json");
-  url.search = new URLSearchParams({ q: `${title} ${author}`.trim(), limit: "5", fields: "key,title,author_name" }).toString();
+  const words = main.replace(/["\\]/g, " ").trim();
+  url.search = new URLSearchParams({ q: `alternative_title:"${words}"${surname && ` author:"${surname}"`}`, limit: "10", fields: "key,title,author_name,editions,editions.title" }).toString();
   const { docs } = await getJson("Open Library", url, workOfSchema);
-  const surname = normalizeTitle(author.split(/ & |, |; /)[0]?.split(" ").at(-1) ?? "");
-  return docs.find((d) => normalizeTitle(d.title) === normalizeTitle(title) && (!surname || d.author_name?.some((name) => normalizeTitle(name).includes(surname))))?.key ?? null;
+  const meant = new Set([title, main].map(normalizeTitle));
+  const isIt = (name = ""): boolean => [name, mainTitle(name)].some((n) => meant.has(normalizeTitle(n)));
+  const by = normalizeTitle(surname);
+  return docs.filter((d) => [d.title, ...(d.editions?.docs.map((e) => e.title) ?? [])].some(isIt) && (!by || d.author_name?.some((name) => normalizeTitle(name).includes(by)))).map((d) => d.key);
 }

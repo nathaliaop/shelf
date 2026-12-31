@@ -145,6 +145,9 @@ export type DeckReport = z.infer<typeof deckReportSchema>;
 /** A DLC you have. The store lists the others when asked. `checked` is that you said whether you played it, so "not yet asked" is not "not played". `guessed` is that shelf already took its guess, so a tick you take off stays off. */
 export const dlcSchema = z.object({ id: z.string(), title: z.string(), coverUrl: z.string().nullable(), played: z.boolean(), checked: z.boolean().default(false), guessed: z.boolean().default(false) });
 
+/** What a title can be missing, in the order it is told. */
+export const GAPS = ["cover", "date", "country"] as const;
+
 export const mediaItemSchema = z.object({
   id: z.string(),
   kind: z.enum(MEDIA_KINDS),
@@ -208,6 +211,8 @@ export const mediaItemSchema = z.object({
   highlights: z.array(highlightSchema).default([]),
   /** Quotes removed here that the e-reader or the old notes still have, by id. They do not come back. */
   removedQuotes: z.array(z.string()).default([]),
+  /** What you said nobody knows, so it is not asked about again. */
+  unknown: z.array(z.enum(GAPS)).default([]),
   /** The last thing an e-reader said about this book. */
   reader: z.object({ id: z.string(), stamp: z.string(), at: z.string(), state: z.enum(STATUSES), percent: z.number().nullable(), timeMins: count }).nullable().default(null),
   runs: z.array(runSchema),

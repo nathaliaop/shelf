@@ -7,7 +7,7 @@ import { isGame } from "@/domain/kinds";
 import type { MediaItem } from "@/domain/types";
 import { useLibrary } from "@/features/shared/hooks";
 import { t } from "@/i18n";
-import { askDlcs } from "@/services/about";
+import { askDlcs, hasDlcsKept } from "@/services/about";
 import { STANDALONE } from "@/services/capabilities";
 import { markLooked, notLooked, takeOwned } from "@/services/imports/steamOwned";
 import { editItem, useShelf } from "@/store/shelfStore";
@@ -28,7 +28,8 @@ async function lookThrough(): Promise<void> {
   for (const item of useShelf.getState().library.items) if (needsGuess(item)) editItem(item.id, guessDlcs);
   if (STANDALONE || running) return;
   running = true;
-  const games = notLooked(useShelf.getState().library.items.filter((i) => isGame(i) && i.status !== "queued"));
+  const all = useShelf.getState().library.items.filter(isGame);
+  const games = notLooked(all.filter((i) => i.status !== "queued"));
   let failed = 0;
   for (const [done, game] of games.entries()) {
     useLook.setState({ looking: { done, total: games.length } });
@@ -39,8 +40,13 @@ async function lookThrough(): Promise<void> {
       markLooked(game.id);
     } else if (++failed === ENOUGH) break;
   }
-  running = false;
   useLook.setState({ looking: null });
+  // Then the rest, without a word, so any game opens with its DLCs in place.
+  for (const game of all.filter((i) => !hasDlcsKept(i))) {
+    if (failed === ENOUGH) break;
+    failed = (await askDlcs(game).then(() => true, () => false)) ? 0 : failed + 1;
+  }
+  running = false;
 }
 
 /** The userscript leaves Steam's list a moment after the page opens. */

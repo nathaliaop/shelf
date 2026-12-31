@@ -162,7 +162,7 @@ test("years of shows, movies and books come in from one file each, and only once
   await expect(dialog.getByRole("status")).toContainText("2 titles brought in");
   // Each thing nobody found, with the titles that lack it.
   await dialog.getByText("No country · 1").click();
-  await expect(dialog.getByRole("button", { name: "Torto Arado" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Torto Arado", exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Close" }).last().click();
   await saved(page, "Torto Arado");
   await saved(page, "70523");

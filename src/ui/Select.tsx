@@ -18,6 +18,8 @@ export function Select<T extends string>({ label, options, value, onChange, bare
   const [active, setActive] = useState(0);
   /** Where to start when a letter opened the list, instead of on the current choice. */
   const startAt = useRef<number | null>(null);
+  /** Where the button was when the list was put beside it. */
+  const placedAt = useRef(0);
   const typed = useRef({ text: "", at: 0 });
   const chosen = Math.max(0, options.findIndex((o) => o.value === value));
   const current = options[chosen];
@@ -28,6 +30,7 @@ export function Select<T extends string>({ label, options, value, onChange, bare
     const from = button.current?.getBoundingClientRect();
     const menu = list.current;
     if (!from || !menu) return;
+    placedAt.current = from.top;
     const below = innerHeight - from.bottom - GAP - EDGE;
     const above = from.top - GAP - EDGE;
     const up = menu.scrollHeight > below && above > below;
@@ -39,9 +42,10 @@ export function Select<T extends string>({ label, options, value, onChange, bare
   };
   useEffect(() => {
     if (!open) return;
-    // The button moves away from its list when the page scrolls or turns.
-    const onScroll = (e: Event): void => {
-      if (e.target !== list.current) hide();
+    // The button moves away from its list when the page scrolls or turns. News of a scroll can come late, from before the list opened: then the button has not moved.
+    const onScroll = (): void => {
+      const top = button.current?.getBoundingClientRect().top ?? 0;
+      if (Math.abs(top - placedAt.current) > 1) hide();
     };
     addEventListener("scroll", onScroll, true);
     addEventListener("resize", hide);

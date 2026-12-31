@@ -26,6 +26,9 @@ export const normalizeTitle = (title: string): string =>
 /** Some catalogues put the name again under the name, with the edition after it. Then there is nothing new to read. */
 export const saysMore = (subtitle: string, title: string): boolean => Boolean(subtitle) && !normalizeTitle(subtitle).startsWith(normalizeTitle(title));
 
+/** A book without its subtitle: "Mindset: The New Psychology of Success" is "Mindset" in most catalogues. */
+export const mainTitle = (title: string): string => title.split(/: | [-–—] | \(/)[0]!.trim() || title;
+
 export interface Piece {
   text: string;
   hit: boolean;

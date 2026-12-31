@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { useEffect, useRef, useState } from "react";
 import type { KnownDlc } from "@/domain/dlc";
-import { isBook, isGame, isSeries } from "@/domain/kinds";
+import { isBook, isGame, isManga, isSeries } from "@/domain/kinds";
 import { isWrittenIn } from "@/domain/text";
 import { dlcSchema } from "@/domain/schema";
 import type { MediaItem } from "@/domain/types";
@@ -21,7 +21,10 @@ const answer = z.object({
 });
 type About = z.infer<typeof answer>;
 const NOTHING: About = { about: "", episodes: {}, dlcs: [] };
-const kept = lasting("shelf:about", (value) => answer.safeParse(value).data);
+const readAnswer = (value: unknown): About | undefined => answer.safeParse(value).data;
+const kept = lasting("shelf:stories", readAnswer);
+/** Apart, and for many games, so a game opens with its DLCs in place. */
+const keptDlcs = lasting("shelf:dlcs", readAnswer, 1000);
 
 /** Asks for what is not known or is old, once at a time. What is known shows at once, and nothing is ever waited for twice. */
 function useLookup<T>(memory: { get: (key: string) => T | undefined; isOld: (key: string) => boolean; set: (key: string, value: T) => void }, key: string | null, ask: () => Promise<T>): { value: T | undefined; asking: boolean } {
@@ -47,8 +50,8 @@ function useLookup<T>(memory: { get: (key: string) => T | undefined; isOld: (key
 }
 
 /** Empty while nobody has said, and with no path there is nobody to ask. */
-function useAsked(path: string | null): About & { asking: boolean } {
-  const { value, asking } = useLookup(kept, path, () => callApi(path!, answer));
+function useAsked(path: string | null, memory = kept): About & { asking: boolean } {
+  const { value, asking } = useLookup(memory, path, () => callApi(path!, answer));
   return { ...(value ?? NOTHING), asking };
 }
 
@@ -58,33 +61,45 @@ const inStore = (item: MediaItem, what = ""): string | null => {
   return title ? `/api/about${what}?${new URLSearchParams({ title, lang: locale(), ...(steam && { steam }) })}` : null;
 };
 
-const read = lasting("shelf:wikipedia", asText);
+const read = lasting("shelf:articles", asText);
 /** The answer in your language if there is one: when ours is missing or in another, Wikipedia is asked before it is shown. What nobody wrote in it is translated, where the browser can. Null until it is known. */
 function useInYourLanguage(path: string | null, sought: Sought): string | null {
   const { about, asking } = useAsked(path);
   const lang = locale();
   const { kind, title, author } = sought;
   const enough = Boolean(about) && isWrittenIn(about, lang);
-  const wiki = useLookup(read, path && title && !asking && !enough ? JSON.stringify([kind, title, author, lang]) : null, () => askWikipedia(sought, lang));
+  const wiki = useLookup(read, path && title && !asking && !enough ? JSON.stringify([kind, title, author, lang]) : null, async () => (await askWikipedia(sought, lang)) || (about ? "" : await askWikipedia(sought, lang === "pt" ? "en" : "pt")));
   return useTranslated(enough ? about : asking || wiki.asking ? null : wiki.value || about);
 }
 
 /** What a game is about. */
 export const useAbout = (item: MediaItem): string | null => useInYourLanguage(inStore(item), { kind: "game", title: cleanTitle(item.title).slice(0, 200), author: "" });
-/** What a book is about. Manga have their own catalogue. */
+/** What a book or a manga is about. */
 export function useBookAbout(item: MediaItem): string | null {
   const work = item.source === "openlibrary" ? item.externalId : null;
   const title = cleanTitle(item.title).slice(0, 200);
   const author = item.creator.slice(0, 200);
-  return useInYourLanguage(isBook(item) && title ? `/api/about/book?${new URLSearchParams({ title, author, ...(work && { work }) })}` : null, { kind: "book", title, author });
+  const manga = isManga(item) && item.source === "anilist" && item.externalId;
+  const path = manga ? `/api/about/manga?${new URLSearchParams({ id: manga })}` : (isBook(item) || isManga(item)) && title ? `/api/about/book?${new URLSearchParams({ title, author, ...(work && { work }) })}` : null;
+  return useInYourLanguage(path, { kind: "book", title, author });
 }
 /** The paid DLCs of a game, for when many are asked about in a row. */
 export async function askDlcs(item: MediaItem): Promise<KnownDlc[]> {
   const path = inStore(item, "/dlc");
-  return path ? (await callApi(path, answer)).dlcs : [];
+  if (!path) return [];
+  const known = keptDlcs.isOld(path) ? undefined : keptDlcs.get(path);
+  if (known) return known.dlcs;
+  const said = await callApi(path, answer);
+  keptDlcs.set(path, said);
+  return said.dlcs;
 }
+/** Whether opening it would have to wait for its DLCs. */
+export const hasDlcsKept = (item: MediaItem): boolean => {
+  const path = inStore(item, "/dlc");
+  return !path || keptDlcs.get(path) !== undefined;
+};
 /** The paid DLCs of a game, on its page. */
-export const useDlcs = (item: MediaItem | undefined): { dlcs: KnownDlc[]; asking: boolean } => useAsked(item && isGame(item) ? inStore(item, "/dlc") : null);
+export const useDlcs = (item: MediaItem | undefined): { dlcs: KnownDlc[]; asking: boolean } => useAsked(item && isGame(item) ? inStore(item, "/dlc") : null, keptDlcs);
 
 const onTmdb = (item: MediaItem, more: Record<string, string> = {}): string | null =>
   item.source === "tmdb" && item.externalId ? `/api/about/screen?${new URLSearchParams({ id: item.externalId, lang: locale(), ...more })}` : null;

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { addDays, toIso } from "@/domain/dates";
+import { opening } from "@/domain/text";
 import type { Episode } from "@/domain/types";
 import type { Details, SearchHit } from "@/services/search/types";
 import { getJson, HttpError } from "../http";
@@ -116,4 +117,10 @@ export async function anilistDetails(id: string, isManga = false): Promise<Detai
     };
   });
   return { country, minsPerUnit: mins, episodes };
+}
+
+/** What a manga is about, without the spoilers it hides. Only in English. */
+export async function mangaAbout(id: string): Promise<string> {
+  const { data } = await post("query ($id: Int) { Media(id: $id, type: MANGA) { description(asHtml: false) } }", { id: Number(id) }, z.object({ data: z.object({ Media: z.object({ description: z.string().nullish() }) }) }));
+  return opening((data.Media.description ?? "").replace(/~!.*?!~/gs, ""));
 }

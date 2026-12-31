@@ -5,6 +5,7 @@ import { GET as covers } from "@/app/api/covers/route";
 import { GET as isbnCovers } from "@/app/api/covers/isbn/route";
 import { isbn10 } from "@/server/providers/isbnCover";
 import { GET as about } from "@/app/api/about/route";
+import { GET as aboutBook } from "@/app/api/about/book/route";
 import { GET as aboutScreen } from "@/app/api/about/screen/route";
 import { GET as deck } from "@/app/api/deck/route";
 import { GET as details } from "@/app/api/details/route";
@@ -194,8 +195,20 @@ describe("details", () => {
     expect((await call(about, "title=Celeste&lang=pt")).body).toEqual({ about: "Suba a montanha." });
     expect(asked.at(-1)?.searchParams.get("input_json")).toMatch(/504230.*brazilian/);
     wire({ storesearch: { items: [] } });
-    expect((await call(about, "title=Bloodborne&lang=en")).body).toEqual({ about: "" });
+    // RAWG said nothing at all: not kept as "no story".
+    expect((await call(about, "title=Bloodborne&lang=en")).status).toBe(502);
     expect((await call(about, "title=x&lang=fr")).status).toBe(400);
+  });
+  it("finds the story of a translated book by the name of its edition, on the first page that has one", async () => {
+    const docs = [
+      { key: "/works/OL1W", title: "The Hobbit", author_name: ["J.R.R. Tolkien"], editions: { docs: [{ title: "O Hobbit" }] } },
+      { key: "/works/OL2W", title: "O Hobbit", author_name: ["J.R.R. Tolkien"] },
+      { key: "/works/OL3W", title: "O Hobbit em quadrinhos", author_name: ["J.R.R. Tolkien"] },
+    ];
+    wire({ "search.json": { docs }, OL1W: {}, OL2W: { description: "Um hobbit sai de casa." }, OL3W: { description: "Outra coisa." } });
+    expect((await call(aboutBook, "title=O Hobbit: ou lá e de volta&author=J.R.R. Tolkien")).body).toEqual({ about: "Um hobbit sai de casa." });
+    wire({ "search.json": { docs: docs.slice(2) }, OL3W: { description: "Outra coisa." } });
+    expect((await call(aboutBook, "title=O Hobbit&author=J.R.R. Tolkien")).body).toEqual({ about: "" });
   });
   it("finds an audiobook's length, only of the same book read whole", async () => {
     const product = (title: string, mins: number, author = "Andy Weir", format_type = "unabridged") => ({ title, runtime_length_min: mins, format_type, authors: [{ name: author }] });

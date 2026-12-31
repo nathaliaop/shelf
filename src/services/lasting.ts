@@ -1,11 +1,10 @@
 import { z } from "zod";
 
 const DAY = 24 * 60 * 60 * 1000;
-const MOST = 200;
 const schema = z.array(z.tuple([z.string(), z.object({ at: z.number(), value: z.unknown() })]));
 
 /** What was looked up, kept in this browser so it is there at once the next time. None of it is yours, so it stays out of the diary. */
-export function lasting<T>(name: string, read: (value: unknown) => T | undefined) {
+export function lasting<T>(name: string, read: (value: unknown) => T | undefined, most = 200) {
   let all: Map<string, { at: number; value: T }> | null = null;
   const open = (): Map<string, { at: number; value: T }> => {
     if (all) return all;
@@ -30,7 +29,7 @@ export function lasting<T>(name: string, read: (value: unknown) => T | undefined
       kept.delete(key);
       kept.set(key, { at: Date.now(), value });
       for (const oldest of kept.keys()) {
-        if (kept.size <= MOST) break;
+        if (kept.size <= most) break;
         kept.delete(oldest);
       }
       try {

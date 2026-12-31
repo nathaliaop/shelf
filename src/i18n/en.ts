@@ -502,6 +502,7 @@ export const en = {
   gaps: {
     title: "What is missing",
     hint: "Tap a title to fill it in, under Edit. A date and a country can be set right here. An approximate day will do.",
+    unknown: "Don't know",
     none: "Nothing is missing.",
     cover: "No cover",
     date: "Finished, no date",

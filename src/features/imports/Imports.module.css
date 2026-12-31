@@ -90,6 +90,12 @@
   text-align: left;
   cursor: pointer;
 }
+.gap li > .unknown {
+  flex: none;
+  color: var(--ink-soft);
+  font-size: 17px;
+  text-decoration: underline;
+}
 .gap li > input {
   min-height: 44px;
   border: 0;

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizeTitle, opening } from "@/domain/text";
+import { mainTitle, normalizeTitle, opening } from "@/domain/text";
 import { almostHas } from "@/domain/typos";
 import type { Locale } from "@/i18n";
 
@@ -12,7 +12,7 @@ export interface Sought {
 }
 
 const SPEAKS = {
-  book: /\b(livro|romance|novela|obra|contos?|colet[âa]nea|fic[çc][ãa]o|book|novel|novella|stories|memoir)\b/i,
+  book: /\b(livro|romance|novela|obra|mang[áa]|contos?|colet[âa]nea|fic[çc][ãa]o|book|novel|novella|stories|memoir)\b/i,
   game: /\b(jogo|jogos|game|games)\b/i,
 };
 /** "… é um filme", "is a 2014 film": the article of another thing with the same name. */
@@ -21,9 +21,11 @@ const SCREEN = /^[^.]{0,120}?(?<!\p{L})(é|foi|is|was)(?!\p{L}) [^.]{0,40}?(?<!\
 /** The start of the article about this very title, or nothing: the story of another is worse than none. */
 export function articleFor(pages: Page[], { kind, title, author }: Sought): string {
   const surname = normalizeTitle(author.split(/ & |, |; /)[0]?.split(" ").at(-1) ?? "");
+  // A game keeps what comes after the colon: "Animal Crossing" is not "Animal Crossing: New Horizons".
+  const meant = (kind === "book" ? [title, mainTitle(title)] : [title]).map(normalizeTitle);
   const page = pages.find(({ title: name, extract }) => {
     const first = extract.slice(0, 500);
-    if (normalizeTitle(name.replace(/\s*\([^)]*\)$/, "")) !== normalizeTitle(title) || !SPEAKS[kind].test(first)) return false;
+    if (!meant.includes(normalizeTitle(name.replace(/\s*\([^)]*\)$/, ""))) || !SPEAKS[kind].test(first)) return false;
     return kind === "game" || (!SCREEN.test(first) && (!surname || normalizeTitle(extract).includes(surname)));
   });
   return page ? opening(page.extract) : "";
@@ -33,7 +35,7 @@ export function articleFor(pages: Page[], { kind, title, author }: Sought): stri
 export async function askWikipedia(sought: Sought, lang: Locale): Promise<string> {
   const url = new URL(`https://${lang}.wikipedia.org/w/api.php`);
   const more = sought.kind === "book" ? sought.author : lang === "pt" ? "jogo eletrônico" : "video game";
-  url.search = new URLSearchParams({ action: "query", format: "json", formatversion: "2", origin: "*", generator: "search", gsrsearch: `${sought.title} ${more}`, gsrlimit: "6", prop: "extracts", exintro: "1", explaintext: "1", exlimit: "6" }).toString();
+  url.search = new URLSearchParams({ action: "query", format: "json", formatversion: "2", origin: "*", generator: "search", gsrsearch: `${sought.kind === "book" ? mainTitle(sought.title) : sought.title} ${more}`, gsrlimit: "6", prop: "extracts", exintro: "1", explaintext: "1", exlimit: "6" }).toString();
   const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
   if (!response.ok) return "";
   const pages = schema.parse(await response.json()).query?.pages ?? [];

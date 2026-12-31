@@ -141,9 +141,9 @@ export function ItemSheet({ id }: { id: string }) {
         <div className={css.head}>
           <Polaroid item={{ ...item, favorite: false }} onOpen={() => setPane("runs")} />
           <div>
-            <p className={css.kicker}>{joined(t().kinds[item.kind], item.platform && platformName(item.platform), formatNames(item), item.provider)}</p>
             <h2>{item.title}</h2>
             {saysMore(item.subtitle, item.title) && <p>{item.subtitle}</p>}
+            <p>{joined(t().kinds[item.kind], item.platform && platformName(item.platform), formatNames(item), item.provider)}</p>
             <p className={css.credit}>{joined(item.creator, item.country && countryName(item.country), item.year, isComing(item, now) && comesOut(item.releaseDate!, now))}</p>
             <div className={css.marks}>
             <button type="button" className={css.favorite} aria-pressed={item.favorite} onClick={() => editItem(item.id, toggleFavorite)}>

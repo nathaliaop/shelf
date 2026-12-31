@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { gapsOf, type Gap } from "@/domain/gaps";
+import { gapsOf, giveUpOn, type Gap } from "@/domain/gaps";
 import { isIsoDate } from "@/domain/dates";
 import { datedFinish } from "@/domain/mutations";
 import type { MediaItem } from "@/domain/types";
@@ -55,6 +55,9 @@ function GapList({ gap, items }: { gap: Gap; items: MediaItem[] }) {
                   options={[{ value: "", label: t().detail.country }, ...countryOptions("US")]}
                 />
               )}
+              <button type="button" className={css.unknown} aria-label={`${t().gaps.unknown}: ${i.title}`} onClick={() => editItem(i.id, giveUpOn(gap))}>
+                {t().gaps.unknown}
+              </button>
             </li>
           ))}
         </ul>

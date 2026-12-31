@@ -13,6 +13,12 @@ it("takes the article of the book, not of the film or of a namesake", () => {
   expect(articleFor([{ title: "Anthony Burgess", extract: "Escritor do romance Laranja Mecânica." }], book)).toBe("");
 });
 
+it("finds a book by its name without the subtitle, but a game only by its whole name", () => {
+  const mindset = { title: "Mindset (book)", extract: "Mindset is a book by Carol Dweck." };
+  expect(articleFor([mindset], { kind: "book", title: "Mindset: The New Psychology of Success", author: "Carol S. Dweck" })).toBe(mindset.extract);
+  expect(articleFor([{ title: "Animal Crossing", extract: "Animal Crossing is a series of video games." }], { kind: "game", title: "Animal Crossing: New Horizons", author: "" })).toBe("");
+});
+
 it("takes the article of a game only if it is about a game", () => {
   const sought = { kind: "game", title: "Astro Bot", author: "" } as const;
   expect(articleFor([{ title: "Astro Bot", extract: "Astro Bot é um jogo eletrônico de plataforma de 2024." }], sought)).toContain("plataforma");

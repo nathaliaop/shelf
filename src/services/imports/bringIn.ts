@@ -77,11 +77,22 @@ function describe(item: MediaItem, { hit, details }: Found, kind: MediaItem["kin
 const idOf = (e: { season: number; number: number }): string => `s${e.season}e${e.number}`;
 const minsOf = (item: MediaItem, run: Pick<Run, "watched">): number => run.watched.reduce((sum, w) => sum + (item.episodes.find((e) => e.id === w.episodeId)?.mins ?? 0), 0);
 
+/** Every episode is ticked already: the file can still say when, where nobody did. */
+function withDays(item: MediaItem, past: Past): MediaItem {
+  const run = currentRun(item);
+  const days = new Map(past.episodes.map((e) => [idOf(e), e.days[0]]));
+  if (!run?.watched.some((w) => !w.at && days.get(w.episodeId))) return item;
+  const watched = run.watched.map((w) => ({ ...w, at: w.at ?? days.get(w.episodeId) ?? null })).sort((a, b) => (a.at ?? "").localeCompare(b.at ?? ""));
+  const ended = item.status === "finished" && watched.find((w) => w.episodeId === item.episodes.at(-1)?.id)?.at ? watched.at(-1)!.at : null;
+  const dated = { ...run, watched, startedAt: run.startedAt ?? watched.find((w) => w.at)!.at, finishedAt: run.finishedAt ?? ended };
+  return { ...item, runs: item.runs.map((r) => (r === run ? dated : r)) };
+}
+
 /** Adds the episodes of the file to the first watch, and a second watch if every one of them was seen again. */
 function withEpisodes(item: MediaItem, past: Past, knowsAll: boolean, now: IsoDate): MediaItem {
   const seen = watchedIds(item);
   const news = past.episodes.filter((e) => !seen.has(idOf(e)));
-  if (!news.length) return item;
+  if (!news.length) return withDays(item, past);
   const listed = new Set(item.episodes.map((e) => e.id));
   const extra: Episode[] = news.filter((e) => !listed.has(idOf(e))).map((e) => ({ id: idOf(e), season: e.season, number: e.number, title: "", mins: 0, airDate: null }));
   const full = { ...item, episodes: extra.length ? mergeEpisodes(item.episodes, extra) : item.episodes };

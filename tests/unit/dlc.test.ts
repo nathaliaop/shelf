@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { checkDlcs, dlcName, dlcsToCheck, dropDlc, guessDlcs, keepDlc, needsGuess, otherDlcs, toggleDlc } from "@/domain/dlc";
 import { emptyLibrary, makeItem, makeRun } from "@/domain/factory";
+import { mergeLibraries } from "@/domain/merge";
 import { toRows } from "@/services/sync/rows";
 
 const magic = { id: "1", title: "Magic", coverUrl: null };
@@ -55,4 +56,14 @@ it("ticks the ones that were here before too, unless you had begun to tick by ha
   const old = (played: boolean[]) => makeItem({ kind: "game", title: "x", status: "finished", dlcs: [magic, west].map((d, i) => ({ ...d, played: played[i]!, checked: false, guessed: false })) });
   expect(guessDlcs(old([false, false])).dlcs.map((d) => d.played)).toEqual([true, true]);
   expect(guessDlcs(old([true, false])).dlcs.map((d) => d.played)).toEqual([true, false]);
+});
+
+it("what you said of a DLC stands when another device saves its old copy of the game later", () => {
+  const game = keepDlc(magic)(makeItem({ kind: "game", title: "x", status: "active", updatedAt: "2026-01-01T00:00:00.000Z" }));
+  const said = { ...checkDlcs(toggleDlc("1")(game)), updatedAt: "2026-01-02T00:00:00.000Z" };
+  const late = { ...game, favorite: true, updatedAt: "2026-01-03T00:00:00.000Z" };
+  const merged = mergeLibraries({ ...emptyLibrary(), items: [late] }, { ...emptyLibrary(), items: [said] }).items[0]!;
+  expect(merged).toMatchObject({ favorite: true, dlcs: [{ played: true, checked: true }] });
+  // One taken off does not come back.
+  expect(mergeLibraries({ ...emptyLibrary(), items: [{ ...late, dlcs: [] }] }, { ...emptyLibrary(), items: [said] }).items[0]!.dlcs).toEqual([]);
 });
