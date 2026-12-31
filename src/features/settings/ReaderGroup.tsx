@@ -30,29 +30,29 @@ export function ReaderGroup() {
       <h3>{t().reader.title}</h3>
       <p>{connected ? t().reader.connected : t().reader.intro}</p>
       {key && (
-        <>
+        <div className={css.keyBlock}>
           <p>{t().reader.paste}</p>
           <pre className={css.key}>{both}</pre>
           <div className={css.row}>
-            <Button tone="plain" onClick={() => void copy("url", apiUrl)}>
-              {copied === "url" ? t().reader.copied : t().reader.copyUrl}
+            <Button tone="sticky" onClick={() => void copy("all", both)}>
+              {copied === "all" ? t().reader.copied : t().reader.copyAll}
             </Button>
             <Button tone="plain" onClick={() => void copy("token", key)}>
               {copied === "token" ? t().reader.copied : t().reader.copyToken}
             </Button>
-            <Button tone="plain" onClick={() => void copy("all", both)}>
-              {copied === "all" ? t().reader.copied : t().reader.copyAll}
+            <Button tone="plain" onClick={() => void copy("url", apiUrl)}>
+              {copied === "url" ? t().reader.copied : t().reader.copyUrl}
             </Button>
           </div>
-        </>
+        </div>
       )}
-      <div className={css.row}>
+      <div className={key ? `${css.row} ${css.keyFooter}` : css.row}>
         <Button tone="plain" onClick={() => void make()}>
           {connected ? t().reader.newKey : t().reader.connect}
         </Button>
         {connected && (
           <Button
-            tone="plain"
+            tone="danger"
             onClick={() => {
               editSettings({ readerKey: "" });
               setKey("");

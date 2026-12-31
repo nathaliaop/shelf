@@ -31,7 +31,19 @@
 .row {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
+}
+.keyBlock {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  width: 100%;
+}
+.keyFooter {
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 2px dashed var(--tab);
+  width: 100%;
 }
 .confirm {
   display: grid;
