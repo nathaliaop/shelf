@@ -14,10 +14,11 @@ const kept = (): Set<string> => {
 };
 const keep = (ids: Set<string>): void => localStorage.setItem(KEY, [...ids].join(","));
 
-/** Null for any other file. */
+/** Null for any other file. A browser may save the page as text or with a page around it, so the name and the ends do not matter. */
 export function parseOwned(text: string): string[] | null {
+  if (!text.includes("rgOwnedApps")) return null;
   try {
-    return page.safeParse(JSON.parse(text)).data?.rgOwnedApps.map(String) ?? null;
+    return page.safeParse(JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1))).data?.rgOwnedApps.map(String) ?? null;
   } catch {
     return null;
   }

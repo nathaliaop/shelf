@@ -1,3 +1,4 @@
+import { parseOwned } from "@/services/imports/steamOwned";
 import { expect, it } from "vitest";
 import { makeItem } from "@/domain/factory";
 import { fillIn, parseFill, tidyNames } from "@/services/imports/fill";
@@ -22,4 +23,10 @@ it("cleans the name of books brought in before, but never makes two of the same"
   expect(tidyNames([odd])).toEqual([{ ...odd, title: "Alice & o Espelho" }]);
   expect(tidyNames([odd, makeItem({ kind: "book_fiction", title: "Alice & o Espelho" })])).toEqual([]);
   expect(tidyNames([makeItem({ kind: "game", title: "Game (Coleção X)" })])).toEqual([]);
+});
+
+it("reads Steam's page of what you have however the browser saved it", () => {
+  const page = '{"rgWishlist":[],"rgOwnedApps":[10,20]}';
+  expect([page, `<html><body><pre>${page}</pre></body></html>`].map(parseOwned)).toEqual([["10", "20"], ["10", "20"]]);
+  expect(parseOwned("title,country\nX,BR")).toBeNull();
 });
