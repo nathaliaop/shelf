@@ -88,7 +88,7 @@ export function HistorySheet() {
           <>
             <p>{t().imports.historyIntro}</p>
             <ul className={css.from}>
-              {[from.bingers, from.tvTime, from.skoob, from.obsidian].map((line) => (
+              {[from.bingers, from.skoob, from.obsidian].map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>

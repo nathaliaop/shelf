@@ -157,13 +157,13 @@ test("years of shows, movies and books come in from one file each, and only once
     { name: "skoob.csv", mimeType: "text/csv", buffer: Buffer.from("Título;Autor;Status;Data de leitura\nTorto Arado;Itamar Vieira Junior;Lido;10/01/2024") },
   ];
   const dialog = page.getByRole("dialog");
-  await page.getByRole("button", { name: "TV Time, Bingers, Skoob, Obsidian" }).click();
+  await page.getByRole("button", { name: "Bingers, Skoob, Obsidian" }).click();
   await dialog.locator("input[type=file]").setInputFiles(files);
   await expect(dialog.getByRole("status")).toContainText("2 titles brought in. 1 title came without a cover");
   await dialog.getByRole("button", { name: "Close" }).last().click();
   await saved(page, "Torto Arado");
   await saved(page, "70523");
-  await page.getByRole("button", { name: "TV Time, Bingers, Skoob, Obsidian" }).click();
+  await page.getByRole("button", { name: "Bingers, Skoob, Obsidian" }).click();
   await dialog.locator("input[type=file]").setInputFiles(files);
   await expect(dialog.getByRole("alert")).toContainText("Nothing new");
 });
@@ -172,7 +172,7 @@ test("a long list of shows never started is only brought in if you say so", asyn
   await page.route("**/api/{find,search}?**", (route) => route.fulfill({ json: { hits: [] } }));
   await openSample(page);
   await page.getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("button", { name: "TV Time, Bingers, Skoob, Obsidian" }).click();
+  await page.getByRole("button", { name: "Bingers, Skoob, Obsidian" }).click();
   const never = Array.from({ length: 31 }, (_, i) => `show,Never ${i},watching`).join("\n");
   const dialog = page.getByRole("dialog");
   await dialog.locator("input[type=file]").setInputFiles([
@@ -188,7 +188,7 @@ test("a folder of Obsidian notes comes in with its quotes", async ({ page }) => 
   await page.route("**/api/search?**", (route) => route.fulfill({ json: { hits: [] } }));
   await openSample(page);
   await page.getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("button", { name: "TV Time, Bingers, Skoob, Obsidian" }).click();
+  await page.getByRole("button", { name: "Bingers, Skoob, Obsidian" }).click();
   const note = (title: string, quotes: number) => ({
     name: `${title}.md`,
     mimeType: "text/markdown",

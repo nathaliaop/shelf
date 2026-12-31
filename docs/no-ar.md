@@ -58,8 +58,7 @@ Livros, anime e mangá não precisam de chave. Sem domínio próprio, o Resend s
 
 Em **Ajustes**. Faça pelo computador e deixe a página aberta até terminar.
 
-- **Bingers:** no app, vá em **Settings > Export my data** e solte o zip no shelf. Se o seu histórico do TV Time já está no Bingers, este arquivo basta.
-- **TV Time:** o app fechou em 15/07/2026 e não dá mais para pedir os dados. Só serve o zip `gdpr-data.zip`, se você baixou antes.
+- **Bingers:** no app, vá em **Settings > Export my data** e solte o zip no shelf.
 - **Skoob:** não tem exportação própria. No Chrome, instale [Skoob para Goodreads e Livrim](https://chromewebstore.google.com/detail/skoob-para-goodreads-e-li/opoganipadbfafmgibimagcploonelje), abra **Minha estante** no Skoob, clique na extensão, escolha **Goodreads** e **Gerar CSV**. A extensão é de terceiros: ela lê a página da sua estante. Remova depois de usar.
 - **Livros antigos do Obsidian:** solte no shelf um zip da pasta `Exlibris`. Todos entram como lidos. Faça isto antes do Kindle. Daí em diante, escreva, corrija e apague citações **só no shelf**: o Obsidian vira uma cópia para ler, atualizada em até meia hora. Seus textos fora das citações ficam como estão.
 - **Steam:** deixe **Detalhes dos jogos** como público no perfil, escreva seu Steam ID e toque em **Sincronizar Steam**.

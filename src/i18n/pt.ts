@@ -471,12 +471,11 @@ export const pt: Messages = {
     seen: "Já vi",
   },
   imports: {
-    historyApps: "TV Time, Bingers, Skoob, Obsidian",
+    historyApps: "Bingers, Skoob, Obsidian",
     historyTitle: "Trazer seu histórico",
     historyIntro: "Solte o arquivo como ele veio, zip ou CSV. O que já está na sua estante não se repete.",
     historyFrom: {
       bingers: "Bingers: Ajustes, Export my data.",
-      tvTime: "TV Time: o zip que você baixou antes de o app fechar.",
       skoob: "Skoob: o CSV da extensão “Skoob para Goodreads e Livrim”, no Chrome.",
       obsidian: "Obsidian: um zip da pasta Exlibris.",
     },

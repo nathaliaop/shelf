@@ -23,7 +23,7 @@ A scrapbook for everything you read, watch and play: books, manga, TV, movies, a
 - **Reading.** Pages, quotes, notes and a list of things to look up. Highlights come from a Kindle with KOReader, and Obsidian keeps a copy to read.
 - **Watching.** The next episode in one tap, for shows, anime, movies and courses.
 - **Playing.** Hours and achievements from Steam, hours from a Nintendo Switch by QR code, and notes on what can be missed.
-- **Bring your past.** Imports from Bingers, TV Time, Skoob, Goodreads files and Obsidian.
+- **Bring your past.** Imports from Bingers, Skoob, Goodreads files and Obsidian.
 - **Yours.** It works offline on one device with no setup. Accounts, sync, search, Steam and backups by email turn on when you add their keys.
 - **English and Portuguese, light and dark.**
 

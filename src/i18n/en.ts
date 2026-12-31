@@ -471,12 +471,11 @@ export const en = {
     seen: "Watched",
   },
   imports: {
-    historyApps: "TV Time, Bingers, Skoob, Obsidian",
+    historyApps: "Bingers, Skoob, Obsidian",
     historyTitle: "Bring in your history",
     historyIntro: "Drop the file just as it came, zip or CSV. What is already on your shelf is not repeated.",
     historyFrom: {
       bingers: "Bingers: Settings, Export my data.",
-      tvTime: "TV Time: the zip you downloaded before the app closed.",
       skoob: "Skoob: the CSV from the Chrome extension “Skoob para Goodreads e Livrim”.",
       obsidian: "Obsidian: a zip of the Exlibris folder.",
     },
