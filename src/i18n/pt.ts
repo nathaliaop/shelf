@@ -94,7 +94,7 @@ export const pt: Messages = {
     home: "shelf, ir para este ano",
     settings: "Ajustes",
     settingsAlert: "Ajustes, a sincronização precisa de atenção",
-    settingsPending: "Tem coisa nova para completar",
+    settingsPending: "Tem coisa para completar",
     toNight: "Mudar para o modo escuro",
     toDay: "Mudar para o modo claro",
     pages: (section) => `Páginas de ${section}`,
@@ -501,7 +501,7 @@ export const pt: Messages = {
   },
   gaps: {
     title: "O que falta",
-    hint: "Toque num título para completar, em Editar. A data e o país dá para pôr aqui mesmo. Se não lembrar a data, pode deixar assim.",
+    hint: "Toque num título para completar, em Editar. A data e o país dá para pôr aqui mesmo. Pode ser um dia aproximado.",
     none: "Não falta nada.",
     cover: "Sem capa",
     date: "Terminados sem data",

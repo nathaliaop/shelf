@@ -94,7 +94,7 @@ export const en = {
     home: "shelf, go to this year",
     settings: "Settings",
     settingsAlert: "Settings, sync needs attention",
-    settingsPending: "Something new to fill in",
+    settingsPending: "Something to fill in",
     toNight: "Switch to dark mode",
     toDay: "Switch to light mode",
     pages: (section: string) => `${section} pages`,
@@ -501,7 +501,7 @@ export const en = {
   },
   gaps: {
     title: "What is missing",
-    hint: "Tap a title to fill it in, under Edit. A date and a country can be set right here. If you do not remember the date, leave it.",
+    hint: "Tap a title to fill it in, under Edit. A date and a country can be set right here. An approximate day will do.",
     none: "Nothing is missing.",
     cover: "No cover",
     date: "Finished, no date",

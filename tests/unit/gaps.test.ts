@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { makeItem, makeRun } from "@/domain/factory";
 import { gapsOf } from "@/domain/gaps";
 import { datedFinish } from "@/domain/mutations";
-import { pendingIn } from "@/domain/pending";
+import { hasPending } from "@/domain/pending";
 import { opening } from "@/domain/text";
 import { parseHistory } from "@/services/imports/history";
 
@@ -36,6 +36,6 @@ it("keeps only the start of a long description, whole sentences and no marks", (
 it("a dot is for what waits for your answer: not a day nobody remembers, nor the DLCs you already went through", () => {
   const whole = makeItem({ id: "a", kind: "game", title: "A", coverUrl: "c", country: "BR", status: "finished", runs: [makeRun({})] });
   const dlc = (id: string, checked: boolean) => ({ id, title: id, coverUrl: null, played: false, checked });
-  expect(pendingIn([whole, { ...whole, dlcs: [dlc("1", true)] }, { ...whole, status: "queued", dlcs: [dlc("2", false)] }])).toEqual([]);
-  expect(pendingIn([{ ...whole, country: null, coverUrl: null, dlcs: [dlc("1", true), dlc("2", false)] }])).toEqual(["cover:a", "country:a", "dlc:a:2"]);
+  expect(hasPending([whole, { ...whole, dlcs: [dlc("1", true)] }, { ...whole, status: "queued", dlcs: [dlc("2", false)] }])).toBe(false);
+  for (const lacking of [{ coverUrl: null }, { country: null }, { runs: [makeRun({})] }, { dlcs: [dlc("1", true), dlc("2", false)] }]) expect(hasPending([whole, { ...whole, ...lacking }])).toBe(true);
 });
