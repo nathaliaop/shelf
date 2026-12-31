@@ -64,7 +64,7 @@ export function Plan() {
   return (
     <>
       <Toolbar
-        filters={<YearPicker />}
+        filters={<YearPicker planning />}
       >
         {entries.length > 0 && (
           <span>

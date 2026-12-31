@@ -135,7 +135,6 @@ export const en = {
 
   year: {
     label: "Year",
-    planned: (year: number) => `${year} (plan)`,
   },
   overview: {
     caughtUp: "all caught up",

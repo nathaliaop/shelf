@@ -134,6 +134,12 @@ useUi.subscribe((now, before) => {
   if (now.find !== null && (now.side !== before.side || addressOf(now.route, now.whole) !== addressOf(before.route, before.whole))) set({ find: null });
 });
 
+/** Only the plan looks ahead. Anywhere else a year to come is an empty page. */
+useUi.subscribe((now, before) => {
+  const current = yearOf(today());
+  if (before.route.tab === "plan" && now.route.tab !== "plan" && now.year > current) set({ year: current });
+});
+
 export function connectHash(): () => void {
   const read = (): void => {
     const { hash } = window.location;

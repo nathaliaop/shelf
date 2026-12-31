@@ -134,3 +134,12 @@ test("the backlog can show only what would run on a Deck, the best first, or on 
   await expect(row(page, "Civilization VI")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Run well" })).toHaveCount(0);
 });
+
+test("a year to come stays in the plan", async ({ page }) => {
+  await openSample(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByRole("button", { name: "Plan", exact: true }).click();
+  await choose(page, "Year", "2027");
+  await page.getByRole("button", { name: "Back to Year" }).click();
+  await expect(page.getByRole("heading", { name: /so far$/ })).toBeVisible();
+});

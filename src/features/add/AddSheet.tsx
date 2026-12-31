@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { anotherEdition, makeItem } from "@/domain/factory";
 import { CATEGORIES, isSeries } from "@/domain/kinds";
 import { doneBefore, startRun } from "@/domain/mutations";
-import { makePlanItem } from "@/domain/plan";
+import { makePlanItem, plannable } from "@/domain/plan";
 import { isTyping } from "@/domain/text";
 import type { Category, IsoDate, MediaItem, Quarter } from "@/domain/types";
 import { t } from "@/i18n";
@@ -30,6 +30,10 @@ const SEARCHED = CATEGORIES.filter((c) => c !== "courses");
 
 /** Pictures waited for before anything shows. The others load as you scroll. */
 const IN_SIGHT = 9;
+
+/** Titles of yours shown at once. */
+const AT_FIRST = 6;
+const MORE = 24;
 
 const NOTHING: Found = { hits: [], problems: [], done: true, waiting: [] };
 
@@ -117,15 +121,17 @@ export function AddSheet({ initial, plan, like }: { initial: Category; plan?: { 
     addPlan(makePlanItem(item.id, plan.year, plan.quarter));
     closeDialog();
   };
-  const mine = plan || text.length > 1 ? library.items.filter((i) => fits(i) && !(plan && i.status === "finished") && isTyping([i.title, i.subtitle], text)).slice(0, 6) : [];
+  const [upTo, setUpTo] = useState(AT_FIRST);
+  const have = (plan ? plannable(library, plan.year) : text.length > 1 ? library.items : []).filter((i) => fits(i) && isTyping([i.title, i.subtitle], text));
+  const mine = have.slice(0, plan ? upTo : AT_FIRST);
   const [all, showAll] = useState("");
   const { best, rest } = shortlist((search?.hits ?? []).filter(fits), text, search?.done);
-  const isNew = (hit: MediaItem): boolean => !mine.some((i) => isSameTitle(i, hit));
+  const isNew = (hit: MediaItem): boolean => !have.some((i) => isSameTitle(i, hit));
   const more = rest.map(hitToItem).filter(isNew);
   const shown = [...best.map(hitToItem).filter(isNew), ...(all === text ? more : [])];
 
   /** Asked for, or the only way left. */
-  const byHandOpen = byHandAsked || Boolean(search?.done && !shown.length && !more.length && !mine.length);
+  const byHandOpen = byHandAsked || Boolean(search?.done && !shown.length && !more.length && !have.length);
 
   const save = (item: MediaItem, choice: AddChoice, date?: IsoDate | null): void => {
     const over = date === undefined ? null : doneBefore(date, now);
@@ -186,6 +192,11 @@ export function AddSheet({ initial, plan, like }: { initial: Category; plan?: { 
                   items={mine}
                   onPick={useMine}
                 />
+                {plan && have.length > mine.length && (
+                  <button type="button" className={css.ask} onClick={() => setUpTo(upTo + MORE)}>
+                    {t().common.seeMore(Math.min(MORE, have.length - mine.length))}
+                  </button>
+                )}
               </>
             )}
             <div aria-live="polite" className={css.page}>

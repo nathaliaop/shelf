@@ -1,8 +1,7 @@
 "use client";
 
 import type { ComponentType } from "react";
-import { knownYears } from "@/domain/archive";
-import { yearOf } from "@/domain/dates";
+import { knownYears, planYears } from "@/domain/archive";
 import { t } from "@/i18n";
 import { useLibrary, useToday } from "@/features/shared/hooks";
 import type { TabOf } from "@/store/routes";
@@ -15,18 +14,18 @@ import { Stats } from "./Stats";
 
 const TABS: Record<TabOf<"year">, ComponentType> = { overview: Overview, plan: Plan, archive: Archive, stats: Stats };
 
-export function YearPicker() {
+export function YearPicker({ planning = false }: { planning?: boolean }) {
   const library = useLibrary();
   const now = useToday();
   const year = useUi((s) => s.year);
-  const years = [...new Set([...knownYears(library, now), year])].sort((a, b) => b - a);
+  const years = [...new Set([...(planning ? planYears : knownYears)(library, now), year])].sort((a, b) => b - a);
   return (
     <Select
       bare
       label={t().year.label}
       value={String(year)}
       onChange={(v) => setYear(Number(v))}
-      options={years.map((y) => ({ value: String(y), label: y > yearOf(now) ? t().year.planned(y) : String(y) }))}
+      options={years.map((y) => ({ value: String(y), label: String(y) }))}
     />
   );
 }

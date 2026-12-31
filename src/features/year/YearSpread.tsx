@@ -8,7 +8,8 @@ import { shortDate } from "@/i18n/format";
 import { useLibrary, useToday } from "@/features/shared/hooks";
 import { Shelf, ShelfTitle, Shelves } from "@/features/shared/Shelf";
 import { SectionTitle } from "@/features/shared/TitleRow";
-import { goSection, openArchive } from "@/store/uiStore";
+import { goSection, openArchive, openDialog } from "@/store/uiStore";
+import { Button } from "@/ui/Button";
 import { OriginsCard } from "./OriginsCard";
 import { Overview } from "./Overview";
 import { PlanRow } from "./Plan";
@@ -34,7 +35,15 @@ export function YearSpread() {
     <>
       <Overview />
       <section>
-        <ShelfTitle onOpen={() => goSection("year", "plan")}>{t().tabs.plan}</ShelfTitle>
+        {(quarters.length > 0 || year >= yearOf(now)) && <ShelfTitle onOpen={() => goSection("year", "plan")}>{t().tabs.plan}</ShelfTitle>}
+        {!quarters.length && year >= yearOf(now) && (
+          <>
+            <p>{t().plan.empty}</p>
+            <Button tone="plain" icon="plus" className={plan.add} onClick={() => openDialog({ type: "add", category: "books", plan: { year, quarter: year === yearOf(now) ? quarterOf(now) : "Q1" } })}>
+              {t().plan.planTitle}
+            </Button>
+          </>
+        )}
         {quarters.length > 0 && (
           <div className={plan.quarters}>
             {quarters.map((q) => (

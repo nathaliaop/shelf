@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { sampleLibrary } from "@/data/sample";
-import { finishedIn, knownYears, matches, perfectIn } from "@/domain/archive";
+import { finishedIn, knownYears, matches, perfectIn, planYears } from "@/domain/archive";
 import { origins } from "@/domain/origins";
 import { emptyLibrary, makeItem, makeRun } from "@/domain/factory";
-import { comingQuarters, makePlanItem, planEntries, quarterOrder, rollOver } from "@/domain/plan";
+import { comingQuarters, makePlanItem, plannable, planEntries, quarterOrder, rollOver } from "@/domain/plan";
 import { librarySchema } from "@/domain/schema";
 import { yearStats } from "@/domain/stats";
 import { itemMonths, runMonths, sumMins } from "@/domain/time";
@@ -113,7 +113,9 @@ describe("plan", () => {
     expect(rollOver(library, 2026, { [old.id]: "drop" }).plan).toHaveLength(0);
   });
   it("lists years newest first, always with this one and the next", () => {
-    expect(knownYears(emptyLibrary(), NOW)).toEqual([2027, 2026]);
+    expect(knownYears(emptyLibrary(), NOW)).toEqual([2026]);
+    expect(planYears(emptyLibrary(), NOW)).toEqual([2027, 2026]);
+    expect(planYears({ ...emptyLibrary(), plan: [makePlanItem("x", 2024, "Q1")] }, NOW)).toEqual([2027, 2026, 2024]);
   });
 });
 
@@ -138,4 +140,12 @@ it("the biggest countries have a color of their own, and only the small ones sha
     { origin: "SE", count: 2, countries: ["SE"] },
     { origin: null, count: 2, countries: ["BE", "CO"] },
   ]);
+});
+
+it("the plan offers what you are in the middle of first, taking turns between kinds, and not what is there already", () => {
+  const of = (kind: "game" | "book_fiction", title: string, status: "active" | "queued" | "finished") => makeItem({ kind, title, status });
+  const items = [of("game", "G1", "active"), of("game", "G2", "active"), of("game", "G3", "queued"), of("book_fiction", "B1", "active"), of("book_fiction", "B2", "finished"), of("book_fiction", "B3", "queued")];
+  const planned = { ...emptyLibrary(), items, plan: [makePlanItem(items[2]!.id, 2026, "Q1")] };
+  expect(plannable(planned, 2026).map((i) => i.title)).toEqual(expect.arrayContaining(["G1", "B1", "G2", "B3"]));
+  expect(plannable(planned, 2026).map((i) => i.title).slice(2)).toEqual(["G2", "B3"]);
 });

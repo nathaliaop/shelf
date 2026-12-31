@@ -59,11 +59,11 @@ export function byMonth(entries: ArchiveEntry[]): { month: string; entries: Arch
   return [...groups].map(([month, list]) => ({ month, entries: list }));
 }
 
-/** Newest first: every year with a run or a plan, plus this one and the next. */
+/** Newest first: every year with a run, plus this one. */
 export function knownYears(library: Library, now: IsoDate): number[] {
-  const current = yearOf(now);
-  const years = new Set([current, current + 1]);
-  for (const p of library.plan) years.add(p.year);
+  const years = new Set([yearOf(now)]);
   for (const i of library.items) for (const r of i.runs) for (const d of [r.startedAt, r.finishedAt]) if (d) years.add(yearOf(d));
   return [...years].sort((a, b) => b - a);
 }
+/** The years there is something to plan in: this one, the next, and any with a plan already. */
+export const planYears = (library: Library, now: IsoDate): number[] => [...new Set([yearOf(now), yearOf(now) + 1, ...library.plan.map((p) => p.year)])].sort((a, b) => b - a);

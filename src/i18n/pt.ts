@@ -135,7 +135,6 @@ export const pt: Messages = {
 
   year: {
     label: "Ano",
-    planned: (year) => `${year} (plano)`,
   },
   overview: {
     caughtUp: "tudo em dia",
