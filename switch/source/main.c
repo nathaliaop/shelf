@@ -6,6 +6,7 @@
 #include <string.h>
 #include <switch.h>
 #include <sys/stat.h>
+#include "roots.h"
 #include "screen.h"
 #include "share.h"
 
@@ -27,6 +28,7 @@ static s32 people_count;
 static char address[201];
 static char token[128];
 static char wifi_note[128];
+static bool wifi_sent;
 static bool portuguese;
 
 static const char *say(const char *en, const char *pt) { return portuguese ? pt : en; }
@@ -94,6 +96,7 @@ static void tidy_address(char *text) {
     text[strcspn(text, "# \t\r\n")] = 0;
     size_t len = strlen(text);
     while (len && text[len - 1] == '/') text[--len] = 0;
+    if (len >= 4 && strcmp(text + len - 4, "/api") == 0) text[len - 4] = 0;
     snprintf(clean, sizeof clean, "%s%.190s", !len || strstr(text, "://") ? "" : "https://", text);
     strcpy(address, clean);
 }
@@ -208,7 +211,21 @@ static void send_wifi(void) {
         struct curl_slist *headers = NULL;
         headers = curl_slist_append(headers, "Content-Type: application/json");
         headers = curl_slist_append(headers, auth);
+        const char *ca_file = FOLDER "/cacert.pem";
+        FILE *cf = fopen(ca_file, "rb");
+        if (cf) {
+            fclose(cf);
+        } else {
+            mkdir("sdmc:/switch", 0777);
+            mkdir(FOLDER, 0777);
+            cf = fopen(ca_file, "wb");
+            if (cf) {
+                fwrite(ROOT_CA_PEM, 1, sizeof(ROOT_CA_PEM) - 1, cf);
+                fclose(cf);
+            }
+        }
         curl_easy_setopt(curl, CURLOPT_URL, url);
+        curl_easy_setopt(curl, CURLOPT_CAINFO, ca_file);
         curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
         curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body);
         curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, take_reply);
@@ -225,6 +242,7 @@ static void send_wifi(void) {
     free(body);
 
     if (res == CURLE_OK && http == 200) {
+        wifi_sent = true;
         int updated = -1;
         const char *u = strstr(reply.data, "\"updated\":");
         if (u) updated = atoi(u + 10);
@@ -277,7 +295,7 @@ int main(void) {
         if (down & HidNpadButton_Y) ask_address(), stale = 2;
         if (down & HidNpadButton_X && people_count > 1) {
             person = (person + 1) % people_count;
-            page = 0, wifi_note[0] = 0, stale = 2;
+            page = 0, wifi_note[0] = 0, wifi_sent = false, stale = 2;
             rc = read_games(people[person].id);
             pages = (game_count + GAMES_PER_CODE - 1) / GAMES_PER_CODE;
         }
@@ -317,7 +335,7 @@ int main(void) {
                 screen.lines[l++] = trouble;
             }
         }
-        if (game_count) screen.keys[k++] = say("A  Send over Wi-Fi", "A  Enviar pelo Wi-Fi");
+        if (game_count) screen.keys[k++] = wifi_sent ? say("A  Resend over Wi-Fi", "A  Reenviar pelo Wi-Fi") : say("A  Send over Wi-Fi", "A  Enviar pelo Wi-Fi");
         if (people_count > 1) {
             snprintf(who, sizeof who, say("X  Change person (%s)", "X  Trocar de pessoa (%s)"), people[person].name);
             screen.keys[k++] = who;
