@@ -34,7 +34,7 @@ function cells(text: string, separator: string): string[][] {
 }
 
 /** Some exports leave a sign spelled out: "Simon \u0026 Schuster". */
-const signs = (text: string): string => text.replace(/\\u([0-9a-f]{4})/gi, (_, code: string) => String.fromCharCode(parseInt(code, 16)));
+export const signs = (text: string): string => text.replace(/\\u([0-9a-f]{4})/gi, (_, code: string) => String.fromCharCode(parseInt(code, 16)));
 
 /** Spreadsheets saved in Portuguese split columns with semicolons. */
 export function parseCsv(text: string): Row[] {

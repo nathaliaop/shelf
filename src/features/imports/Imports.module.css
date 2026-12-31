@@ -74,10 +74,13 @@
   cursor: pointer;
 }
 .gap li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   border-bottom: 2px dashed var(--tab);
 }
-.gap li button {
-  width: 100%;
+.gap li > button {
+  flex: 1;
   min-height: 44px;
   padding: 0;
   border: 0;

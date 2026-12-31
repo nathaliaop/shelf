@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { isCourse, isGame, isMovie, isSeries, mediumOf } from "@/domain/kinds";
+import { keepDlc } from "@/domain/dlc";
 import { finishRun, reopen, startRun, toggleFavorite, toggleLater, togglePin } from "@/domain/mutations";
 import { aimsFor100, canPin, isComing, isComplete100, isPinned } from "@/domain/progress";
 import { saysMore } from "@/domain/text";
@@ -26,6 +27,7 @@ import { Episodes } from "./Episodes";
 import css from "./ItemSheet.module.css";
 import { Dlcs } from "./Dlcs";
 import { useDlcs } from "@/services/about";
+import { takeOwned } from "@/services/imports/steamOwned";
 import { Lessons } from "./Lessons";
 import { PlanLine } from "./PlanLine";
 import { ReadingProgress } from "./ReadingProgress";
@@ -94,6 +96,9 @@ export function ItemSheet({ id }: { id: string }) {
   const now = useToday();
   const wide = useWide();
   const dlcs = useDlcs(item);
+  useEffect(() => {
+    for (const dlc of takeOwned(dlcs)) editItem(id, keepDlc(dlc));
+  }, [id, dlcs]);
   if (!item) return null;
   /** What you think now: the latest time you wrote something. On one page with the log it is there already. */
   const notes = onePage(item) ? undefined : item.runs.findLast((run) => run.notes)?.notes;

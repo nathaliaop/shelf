@@ -59,3 +59,33 @@ test("a game with DLCs has a tab for the ones you have, and the others stay fold
   await sheet.getByRole("button", { name: "I do not have Magic" }).click();
   await expect(sheet.getByText("Tap the ones you have.")).toBeVisible();
 });
+
+test("Steam's list of what you have marks the DLCs as each game is opened, and one taken off stays off", async ({ page }) => {
+  await page.route("**/api/about/dlc?*", (r) => r.fulfill({ json: { dlcs: [{ id: "71", title: "Magic", coverUrl: null }, { id: "72", title: "Wild West", coverUrl: null }] } }));
+  await openSample(page);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Bingers, Skoob, Obsidian" }).click();
+  await page.locator("input[type=file]").last().setInputFiles({ name: "userdata.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ rgWishlist: [72], rgOwnedApps: [70, 71] })) });
+  await expect(page.getByRole("dialog").getByRole("status")).toContainText("The DLCs you have are marked");
+  await page.keyboard.press("Escape");
+  await goTo(page, "play", "playing");
+  const open = () => row(page, "Metaphor: ReFantazio").getByRole("button", { name: "Metaphor: ReFantazio", exact: true }).click();
+  await open();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "DLCs", exact: true }).click();
+  await expect(sheet.getByText("0 of 1 played")).toBeVisible();
+  await sheet.getByRole("button", { name: "I do not have Magic" }).click();
+  await page.keyboard.press("Escape");
+  await open();
+  await sheet.getByRole("button", { name: "DLCs", exact: true }).click();
+  await expect(sheet.getByText("Tap the ones you have.")).toBeVisible();
+});
+
+test("a book told only in English is told in Portuguese when Wikipedia has it", async ({ page }) => {
+  await page.route("**/api/about/book?*", (r) => r.fulfill({ json: { about: "The story of a man and the sea, in the words of the one who lived it." } }));
+  await page.route(/pt\.wikipedia\.org/, (r) => r.fulfill({ json: { query: { pages: [{ title: "Designing Data-Intensive Applications", index: 1, extract: "É um livro de Martin Kleppmann sobre os dados e o que se faz com eles." }] } } }));
+  await openSample(page, { locale: "pt" });
+  await goTo(page, "read", "reading");
+  await row(page, "Designing Data-Intensive Applications").getByRole("button", { name: "Designing Data-Intensive Applications", exact: true }).click();
+  await expect(page.getByRole("dialog").getByText("É um livro de Martin Kleppmann")).toBeVisible();
+});

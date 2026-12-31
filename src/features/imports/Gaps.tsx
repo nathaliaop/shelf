@@ -1,31 +1,53 @@
 "use client";
 
-import { gapsOf } from "@/domain/gaps";
+import { useState } from "react";
+import { gapsOf, type Gap } from "@/domain/gaps";
+import type { MediaItem } from "@/domain/types";
 import { useLibrary } from "@/features/shared/hooks";
 import { t } from "@/i18n";
+import { countryOptions } from "@/i18n/format";
+import { editItem } from "@/store/shelfStore";
 import { closeDialog, openItem } from "@/store/uiStore";
+import { Select } from "@/ui/Select";
 import { Sheet } from "@/ui/Sheet";
 import css from "./Imports.module.css";
+
+/** Drawn only when opened: a list may be long, and each country is a choice of its own. */
+function GapList({ gap, items }: { gap: Gap; items: MediaItem[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className={css.gap} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>
+        {t().gaps[gap]} · {items.length}
+      </summary>
+      {open && (
+        <ul>
+          {items.map((i) => (
+            <li key={i.id}>
+              <button type="button" onClick={() => openItem(i.id)}>
+                {i.title}
+              </button>
+              {gap === "country" && (
+                <Select
+                  bare
+                  label={`${t().detail.country}: ${i.title}`}
+                  value=""
+                  onChange={(country) => editItem(i.id, (item) => ({ ...item, country }))}
+                  options={[{ value: "", label: t().detail.country }, ...countryOptions("US")]}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
+  );
+}
 
 /** What nobody found, by what is missing. Read from the shelf itself, so it shrinks as things arrive. */
 export function Gaps({ ids }: { ids?: Set<string> }) {
   const items = useLibrary().items.filter((i) => !ids || ids.has(i.id));
-  return gapsOf(items).map(({ gap, items }) => (
-    <details key={gap} className={css.gap}>
-      <summary>
-        {t().gaps[gap]} · {items.length}
-      </summary>
-      <ul>
-        {items.map((i) => (
-          <li key={i.id}>
-            <button type="button" onClick={() => openItem(i.id)}>
-              {i.title}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </details>
-  ));
+  return gapsOf(items).map((g) => <GapList key={g.gap} {...g} />);
 }
 
 export function GapsSheet() {

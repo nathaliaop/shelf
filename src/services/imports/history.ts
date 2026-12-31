@@ -4,7 +4,7 @@ import { normalizeTitle, plain } from "@/domain/text";
 import type { Highlight, IsoDate, MediaKind, Status } from "@/domain/types";
 import { t } from "@/i18n";
 import { ReadableError } from "@/i18n/errors";
-import { parseCsv, type Row } from "./csv";
+import { parseCsv, signs, type Row } from "./csv";
 import type { TextFile } from "./zip";
 
 export interface PastEpisode {
@@ -235,10 +235,13 @@ function readWatching(shelf: Shelf, name: string, rows: Row[]): void {
 /** Series and editions written after the name: "The Wise Man's Fear (The Kingkiller Chronicle, #2)", "O idiota (Coleção Leste)". */
 const EDITION = /\s*\((?:[^()]*#[^()]*|cole[çc][ãa]o [^()]*|cl[áa]ssicos [^()]*|english edition)\)$/i;
 
+/** The name of a book alone. */
+export const bookTitle = (title: string): string => signs(title).replace(EDITION, "").replace(/\s*:$/, "");
+
 /** Skoob through any of its extensions, and Goodreads, whose columns most of them copy. */
 function readBooks(shelf: Shelf, rows: Row[]): void {
   for (const row of rows) {
-    const title = get(row, "title").replace(EDITION, "").replace(/\s*:$/, "");
+    const title = bookTitle(get(row, "title"));
     if (!title) continue;
     const past = shelf.at("book", title, row);
     past.finishedAt = toDay(get(row, "finished"));

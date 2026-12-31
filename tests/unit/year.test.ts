@@ -143,7 +143,7 @@ it("the biggest countries have a color of their own, and only the small ones sha
 });
 
 it("the plan offers what you are in the middle of first, taking turns between kinds, and not what is there already", () => {
-  const of = (kind: "game" | "book_fiction", title: string, status: "active" | "queued" | "finished") => makeItem({ kind, title, status });
+  const of = (kind: "game" | "book_fiction", title: string, status: "active" | "queued" | "finished") => makeItem({ kind, title, status, updatedAt: "2026-01-01T00:00:00.000Z" });
   const items = [of("game", "G1", "active"), of("game", "G2", "active"), of("game", "G3", "queued"), of("book_fiction", "B1", "active"), of("book_fiction", "B2", "finished"), of("book_fiction", "B3", "queued")];
   const planned = { ...emptyLibrary(), items, plan: [makePlanItem(items[2]!.id, 2026, "Q1")] };
   expect(plannable(planned, 2026).map((i) => i.title)).toEqual(expect.arrayContaining(["G1", "B1", "G2", "B3"]));

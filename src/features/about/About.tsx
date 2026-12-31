@@ -14,6 +14,7 @@ const SOURCES = [
     from: [
       ["Open Library", "https://openlibrary.org", "titles"],
       ["Wikidata", "https://www.wikidata.org", "country"],
+      ["Wikipedia", "https://www.wikipedia.org", "about"],
       ["Audible", "https://www.audible.com", "audioLength"],
     ],
   },
@@ -24,6 +25,7 @@ const SOURCES = [
       ["Steam", "https://store.steampowered.com", "yourGames"],
       ["ProtonDB", "https://www.protondb.com", "deck"],
       ["Wikidata", "https://www.wikidata.org", "country"],
+      ["Wikipedia", "https://www.wikipedia.org", "about"],
     ],
   },
 ] as const;

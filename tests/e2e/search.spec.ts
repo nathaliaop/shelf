@@ -259,3 +259,32 @@ test("a file dropped again gives a book without a cover the one of its edition",
   await goTo(page, "read", "reading");
   await expect(row(page, "Torto Arado").locator("img")).toHaveCount(1);
 });
+
+test("a list of countries fills in what is missing, and the rest is chosen right there", async ({ page }) => {
+  await openSample(page);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "What is missing" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByText("No country · 1").click();
+  const name = await sheet.getByRole("listitem").first().getByRole("button").first().innerText();
+  await sheet.getByRole("combobox", { name: /^Country/ }).click();
+  await page.getByRole("option", { name: "Brazil", exact: true }).click();
+  await expect(sheet.getByText("Nothing is missing.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /Bingers/ }).click();
+  await sheet.locator("input[type=file]").setInputFiles({ name: "gaps.csv", mimeType: "text/csv", buffer: Buffer.from(`title,country\n${name},US\n`) });
+  await expect(sheet.getByText("Nothing new: it is all on your shelf already.")).toBeVisible();
+});
+
+test("the shelf stays under the search field until something is typed", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "read", "reading");
+  const titles = page.getByRole("article");
+  const before = await titles.count();
+  await page.getByRole("button", { name: "Search here" }).click();
+  await expect(titles).toHaveCount(before);
+  await page.getByRole("searchbox", { name: "Search here" }).pressSequentially("zzzz");
+  await expect(titles).toHaveCount(0);
+  await page.getByRole("searchbox", { name: "Search here" }).fill("");
+  await expect(titles).toHaveCount(before);
+});

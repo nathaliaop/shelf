@@ -1,0 +1,25 @@
+import { expect, it } from "vitest";
+import { makeItem } from "@/domain/factory";
+import { fillIn, parseFill, tidyNames } from "@/services/imports/fill";
+
+const file = (text: string) => ({ name: "gaps.csv", text });
+
+it("fills in only what is missing, on titles that are already here", () => {
+  const fills = parseFill(file('title,country,cover\nMoonlight Bakery™,br,https://a.b/c.jpg\n"Dom Casmurro (Coleção Clássicos)",PT,https://a.b/d.jpg\nNobody has this,JP,\n'))!;
+  const game = makeItem({ kind: "game", title: "Moonlight Bakery" });
+  const book = makeItem({ kind: "book_fiction", title: "Dom Casmurro", country: "BR", coverUrl: "https://mine/x.jpg" });
+  expect(fillIn([game, book], fills)).toEqual([{ ...game, country: "BR", coverUrl: "https://a.b/c.jpg" }]);
+});
+
+it("leaves every other file to those who read it", () => {
+  expect(parseFill(file("Title,Author,Country\nA,B,BR"))).toBeNull();
+  expect(parseFill(file("title\nA"))).toBeNull();
+  expect(parseFill(file(""))).toBeNull();
+});
+
+it("cleans the name of books brought in before, but never makes two of the same", () => {
+  const odd = makeItem({ kind: "book_fiction", title: "Alice \\u0026 o Espelho (Clássicos Zahar)" });
+  expect(tidyNames([odd])).toEqual([{ ...odd, title: "Alice & o Espelho" }]);
+  expect(tidyNames([odd, makeItem({ kind: "book_fiction", title: "Alice & o Espelho" })])).toEqual([]);
+  expect(tidyNames([makeItem({ kind: "game", title: "Game (Coleção X)" })])).toEqual([]);
+});

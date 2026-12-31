@@ -59,11 +59,15 @@ export const Toolbar = ({ filters, children }: { filters?: ReactNode; children?:
   </div>
 );
 /** Turns the line above the list into a field that looks through the whole section. */
-export const FindButton = () => (
-  <button type="button" className={css.find} aria-label={t().common.find} onClick={() => setFind("")}>
-    <Icon name="search" size={24} />
-  </button>
-);
+export function FindButton() {
+  const open = useUi((s) => s.find !== null);
+  if (open) return null;
+  return (
+    <button type="button" className={css.find} aria-label={t().common.find} onClick={() => setFind("")}>
+      <Icon name="search" size={24} />
+    </button>
+  );
+}
 export const SectionTitle = ({ children, aside }: { children: ReactNode; aside?: ReactNode }) => (
   <div className={css.section}>
     <h2>{children}</h2>

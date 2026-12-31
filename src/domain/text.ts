@@ -67,3 +67,13 @@ export function opening(text: string): string {
   const end = [...cut.matchAll(/(?:\p{L}{3}|["”)\d])[.!?]["”)]?(?= )/gu)].at(-1);
   return end && end.index > ENOUGH / 3 ? cut.slice(0, end.index + end[0].length) : `${cut.slice(0, cut.lastIndexOf(" "))}…`;
 }
+
+const WORDS = {
+  en: /\b(the|of|and|to|in|is|with|his|her|their|from)\b/gi,
+  pt: /(?<!\p{L})(o|os|um|uma|não|em|do|da|dos|das|no|na|com|são|ao|à|seu|sua)(?!\p{L})/giu,
+};
+/** Whether a text is in this language, by its smallest words. */
+export function isWrittenIn(text: string, lang: keyof typeof WORDS): boolean {
+  const many = (of: keyof typeof WORDS): number => text.match(WORDS[of])?.length ?? 0;
+  return many(lang) > many(lang === "en" ? "pt" : "en") && many(lang) * 12 > text.split(/\s+/).length;
+}

@@ -1,0 +1,50 @@
+import { countryCode } from "@/domain/schema";
+import { normalizeTitle } from "@/domain/text";
+import { isBook } from "@/domain/kinds";
+import type { MediaItem } from "@/domain/types";
+import { parseCsv } from "./csv";
+import { bookTitle } from "./history";
+import type { TextFile } from "./zip";
+
+/** What a list says about a title you already have. */
+export interface Fill {
+  title: string;
+  country: string | null;
+  coverUrl: string | null;
+}
+
+const ONLY = ["title", "country", "cover"];
+const nameOf = (title: string): string => normalizeTitle(bookTitle(title));
+
+/** A list of titles with only a country or a cover beside them. Null for any other file. */
+export function parseFill({ text }: TextFile): Fill[] | null {
+  const rows = parseCsv(text);
+  const columns = Object.keys(rows[0] ?? {});
+  if (columns.length < 2 || !columns.includes("title") || !columns.every((c) => ONLY.includes(c))) return null;
+  return rows.map((row) => ({
+    title: row.title ?? "",
+    country: countryCode.safeParse((row.country ?? "").toUpperCase()).data ?? null,
+    coverUrl: /^https:\/\/\S+$/.test(row.cover ?? "") ? row.cover! : null,
+  }));
+}
+
+/** Fills in only what is missing, and never adds a title. Returns those that changed. */
+export function fillIn(items: MediaItem[], fills: Fill[]): MediaItem[] {
+  const byName = new Map(fills.map((fill) => [nameOf(fill.title), fill]));
+  return items.flatMap((item) => {
+    const fill = byName.get(nameOf(item.title));
+    if (!fill) return [];
+    const country = item.country ?? fill.country;
+    const coverUrl = item.coverUrl ?? fill.coverUrl;
+    return country === item.country && coverUrl === item.coverUrl ? [] : [{ ...item, country, coverUrl }];
+  });
+}
+
+/** Books brought in before the series and the odd signs were left out of the name lose them, unless that makes two of the same. */
+export function tidyNames(items: MediaItem[]): MediaItem[] {
+  const names = new Set(items.filter(isBook).map((i) => normalizeTitle(i.title)));
+  return items.flatMap((item) => {
+    const title = isBook(item) ? bookTitle(item.title) : item.title;
+    return !title || title === item.title || names.has(normalizeTitle(title)) ? [] : [{ ...item, title }];
+  });
+}

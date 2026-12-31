@@ -2,12 +2,14 @@ import { z } from "zod";
 import { useEffect, useState } from "react";
 import type { KnownDlc } from "@/domain/dlc";
 import { isBook, isGame } from "@/domain/kinds";
+import { isWrittenIn } from "@/domain/text";
 import { dlcSchema } from "@/domain/schema";
 import type { MediaItem } from "@/domain/types";
 import { locale } from "@/i18n";
 import { STANDALONE } from "./capabilities";
 import { cleanTitle } from "./countries";
 import { callApi } from "./http";
+import { askWikipedia, type Sought } from "./wikipedia";
 
 const answer = z.object({
   about: z.string().default(""),
@@ -44,13 +46,39 @@ const inStore = (item: MediaItem, what = ""): string | null => {
   return title ? `/api/about${what}?${new URLSearchParams({ title, lang: locale(), ...(steam && { steam }) })}` : null;
 };
 
+const read = new Map<string, string>();
+/** The answer in your language if there is one: when ours is missing or in another, Wikipedia is asked before it is shown. */
+function useInYourLanguage(path: string | null, sought: Sought): string {
+  const { about } = useAsked(path);
+  const [, arrived] = useState("");
+  const lang = locale();
+  const { kind, title, author } = sought;
+  const key = JSON.stringify([kind, title, author, lang]);
+  const answered = Boolean(path && kept.has(path));
+  const enough = Boolean(about) && isWrittenIn(about, lang);
+  useEffect(() => {
+    if (STANDALONE || !answered || enough || !title || read.has(key)) return;
+    let gone = false;
+    void askWikipedia({ kind, title, author }, lang)
+      .catch(() => "")
+      .then((text) => {
+        read.set(key, text);
+        if (!gone) arrived(key);
+      });
+    return () => void (gone = true);
+  }, [answered, enough, kind, title, author, lang, key]);
+  if (enough || !read.has(key)) return enough ? about : "";
+  return read.get(key) || about;
+}
+
 /** What a game is about. */
-export const useAbout = (item: MediaItem): string => useAsked(inStore(item)).about;
+export const useAbout = (item: MediaItem): string => useInYourLanguage(inStore(item), { kind: "game", title: cleanTitle(item.title).slice(0, 200), author: "" });
 /** What a book is about. Manga have their own catalogue. */
 export function useBookAbout(item: MediaItem): string {
   const work = item.source === "openlibrary" ? item.externalId : null;
   const title = cleanTitle(item.title).slice(0, 200);
-  return useAsked(isBook(item) && title ? `/api/about/book?${new URLSearchParams({ title, author: item.creator.slice(0, 200), ...(work && { work }) })}` : null).about;
+  const author = item.creator.slice(0, 200);
+  return useInYourLanguage(isBook(item) && title ? `/api/about/book?${new URLSearchParams({ title, author, ...(work && { work }) })}` : null, { kind: "book", title, author });
 }
 /** The paid DLCs of a game. */
 export const useDlcs = (item: MediaItem | undefined): KnownDlc[] => useAsked(item && isGame(item) ? inStore(item, "/dlc") : null).dlcs;

@@ -6,10 +6,12 @@ import { errorText } from "@/i18n/errors";
 import { useToday } from "@/features/shared/hooks";
 import { STANDALONE } from "@/services/capabilities";
 import { alreadyHere, bringAll, findOwn } from "@/services/imports/bringIn";
+import { fillIn, parseFill, tidyNames, type Fill } from "@/services/imports/fill";
 import { isUnstarted, parseHistory, type Past } from "@/services/imports/history";
 import { hasIsbn, withIsbnCovers } from "@/services/imports/isbnCovers";
 import { lookUpAll } from "@/services/imports/lookUp";
 import { parseNotes } from "@/services/imports/notes";
+import { parseOwned, rememberOwned } from "@/services/imports/steamOwned";
 import { readTexts } from "@/services/imports/zip";
 import { putItems, startBlank, useShelf } from "@/store/shelfStore";
 import { closeDialog } from "@/store/uiStore";
@@ -34,12 +36,26 @@ export function HistorySheet() {
 
   const read = async (files: File[]): Promise<void> => {
     if (!files.length) return;
+    putItems(tidyNames(useShelf.getState().library.items));
     setSaid("");
     setCame(null);
     try {
       const texts = await readTexts(files);
       const notes = parseNotes(texts.filter((f) => /\.md$/i.test(f.name)));
-      const tables = texts.filter((f) => !/\.md$/i.test(f.name));
+      const owned = texts.map((f) => parseOwned(f.text)).find(Boolean);
+      if (owned) {
+        rememberOwned(owned);
+        setFinished(true);
+        return setSaid(t().imports.ownedDone);
+      }
+      const fills: Fill[] = [];
+      const tables = texts.filter((f) => {
+        const fill = /\.md$/i.test(f.name) ? [] : parseFill(f);
+        if (fill) fills.push(...fill);
+        return !fill;
+      });
+      if (fills.length) fillGaps(fills);
+      if (fills.length && !tables.length && !notes.length) return;
       const all = [...notes, ...(tables.length || !notes.length ? parseHistory(tables) : [])];
       const unstarted = all.filter(isUnstarted).length;
       if (unstarted > FEW && unstarted < all.length) setAsking(all);
@@ -47,6 +63,15 @@ export function HistorySheet() {
     } catch (e) {
       setSaid(errorText(e, t().common.fileUnreadable));
     }
+  };
+
+  /** A list with countries or covers for what is already here. */
+  const fillGaps = (fills: Fill[]): void => {
+    const filled = fillIn(useShelf.getState().library.items, fills);
+    putItems(filled);
+    setSaid(filled.length ? t().imports.historyFilled(filled.length) : t().imports.upToDate);
+    setCame(null);
+    setFinished(true);
   };
 
   const bring = async (listed: Past[]): Promise<void> => {
@@ -102,11 +127,11 @@ export function HistorySheet() {
           <>
             <p>{t().imports.historyIntro}</p>
             <ul className={css.from}>
-              {[from.bingers, from.skoob, from.obsidian].map((line) => (
+              {[from.bingers, from.skoob, from.obsidian, from.steam].map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
-            <DropBox label={t().imports.historyDrop} accept=".zip,.csv,.md,application/zip,text/csv,text/markdown" multiple onFiles={(files) => void read(files)} />
+            <DropBox label={t().imports.historyDrop} accept=".zip,.csv,.md,.json,application/json,application/zip,text/csv,text/markdown" multiple onFiles={(files) => void read(files)} />
           </>
         )
       )}

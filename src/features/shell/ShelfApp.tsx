@@ -53,6 +53,8 @@ export function ShelfApp({ openDemo = false, connect }: Props) {
   const section = useUi((s) => s.route.section);
   const side = useUi((s) => s.side);
   const finding = useUi((s) => s.find !== null);
+  /** The page stays under the empty field, and gives way to what was found. */
+  const typed = useUi((s) => Boolean(s.find?.trim()));
   const whole = useUi((s) => s.whole);
   const wide = useWide();
 
@@ -77,12 +79,13 @@ export function ShelfApp({ openDemo = false, connect }: Props) {
   }, [language, ready, demo]);
 
   if (!ready) return null;
-  const Page = side ? SIDES[side] : finding ? Find : (whole && wide ? SPREADS : PAGES)[section];
+  const Page = side ? SIDES[side] : (whole && wide ? SPREADS : PAGES)[section];
   return (
     <>
       {welcomed ? (
         <Chrome>
-          <Page />
+          {finding && !side && <Find />}
+          {(side || !typed) && <Page />}
         </Chrome>
       ) : (
         <Welcome />
