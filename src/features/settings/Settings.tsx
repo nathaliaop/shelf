@@ -7,6 +7,7 @@ import { countryOptions } from "@/i18n/format";
 import { errorText } from "@/i18n/errors";
 import { STANDALONE } from "@/services/capabilities";
 import { saveFile } from "@/services/files";
+import { useHasPending } from "@/features/imports/pending";
 import { isSteamId } from "@/services/imports/steam";
 import { hasCloud, signOut, useAuth } from "@/services/sync/auth";
 import { useSync } from "@/services/sync/engine";
@@ -151,6 +152,7 @@ function BackupGroup() {
 export function Settings() {
   const settings = useShelf((s) => s.library.settings);
   const [steamId, setSteamId] = useState(settings.steamId);
+  const pending = useHasPending();
   const steamOk = steamId === "" || isSteamId(steamId);
   return (
     <div className={css.page}>
@@ -180,7 +182,7 @@ export function Settings() {
         <Button tone="plain" onClick={() => openDialog({ type: "history" })}>
           {t().imports.historyApps}
         </Button>
-        <Button tone="plain" onClick={() => openDialog({ type: "gaps" })}>
+        <Button tone="plain" dot={pending ? t().nav.settingsPending : undefined} onClick={() => openDialog({ type: "gaps" })}>
           {t().gaps.title}
         </Button>
       </Group>

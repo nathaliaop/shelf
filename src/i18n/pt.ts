@@ -94,6 +94,7 @@ export const pt: Messages = {
     home: "shelf, ir para este ano",
     settings: "Ajustes",
     settingsAlert: "Ajustes, a sincronização precisa de atenção",
+    settingsPending: "Tem coisa nova para completar",
     toNight: "Mudar para o modo escuro",
     toDay: "Mudar para o modo claro",
     pages: (section) => `Páginas de ${section}`,

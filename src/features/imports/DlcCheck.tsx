@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { create } from "zustand";
 import { checkDlcs, dlcsToCheck, keepDlc, toggleDlc } from "@/domain/dlc";
 import { isGame } from "@/domain/kinds";
 import type { MediaItem } from "@/domain/types";
@@ -18,32 +19,41 @@ type Looking = { done: number; total: number } | null;
 /** The store asks for a rest after this many no's in a row. What is left waits for the next time. */
 const ENOUGH = 3;
 
-/** Goes through the games you started, one at a time, and marks the DLCs you have in each. */
-async function lookThrough(onStep: (step: Looking) => void, isGone: () => boolean): Promise<void> {
+const useLook = create<{ looking: Looking }>(() => ({ looking: null }));
+let running = false;
+
+/** Goes through the games you started, one at a time, and marks the DLCs you have in each. Only one goes at a time. */
+async function lookThrough(): Promise<void> {
+  if (STANDALONE || running) return;
+  running = true;
   const games = notLooked(useShelf.getState().library.items.filter((i) => isGame(i) && i.status !== "queued"));
   let failed = 0;
   for (const [done, game] of games.entries()) {
-    onStep({ done, total: games.length });
+    useLook.setState({ looking: { done, total: games.length } });
     const known = await askDlcs(game).catch(() => null);
-    if (isGone()) return;
     if (known) {
       failed = 0;
       for (const dlc of takeOwned(known)) editItem(game.id, keepDlc(dlc));
       markLooked(game.id);
     } else if (++failed === ENOUGH) break;
   }
-  onStep(null);
+  running = false;
+  useLook.setState({ looking: null });
+}
+
+/** The userscript leaves Steam's list a moment after the page opens. */
+const LEFT_BY_THEN = 5000;
+/** Looks by itself while you do something else, so what is new shows without opening the list. */
+export function useDlcLook(): void {
+  useEffect(() => {
+    const timer = setTimeout(() => void lookThrough(), LEFT_BY_THEN);
+    return () => clearTimeout(timer);
+  }, []);
 }
 
 export function useDlcsToCheck(): { games: MediaItem[]; looking: Looking } {
-  const [looking, setLooking] = useState<Looking>(null);
-  useEffect(() => {
-    if (STANDALONE) return;
-    let gone = false;
-    void lookThrough(setLooking, () => gone);
-    return () => void (gone = true);
-  }, []);
-  return { games: dlcsToCheck(useLibrary().items), looking };
+  useEffect(() => void lookThrough(), []);
+  return { games: dlcsToCheck(useLibrary().items), looking: useLook((s) => s.looking) };
 }
 
 /** Tap the ones you played. One button at the end closes the list, and what has no tick was not played. */

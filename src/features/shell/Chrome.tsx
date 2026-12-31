@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { useDlcLook } from "@/features/imports/DlcCheck";
+import { useHasPending, useWatchPending } from "@/features/imports/pending";
 import type { Category } from "@/domain/types";
 import { t } from "@/i18n";
 import { useWide } from "@/features/shared/hooks";
@@ -52,6 +54,9 @@ export function Chrome({ children }: { children: ReactNode }) {
   const cameFrom = useUi((s) => s.cameFrom);
   const wide = useWide();
   const syncFailed = useSync((s) => s.state === "error");
+  const pending = useHasPending();
+  useWatchPending();
+  useDlcLook();
   return (
     <>
       <header className={css.header}>
@@ -63,7 +68,7 @@ export function Chrome({ children }: { children: ReactNode }) {
           <Button onClick={() => openDialog({ type: "add", category: categoryHere(route, filters) })}>{t().common.addTitle}</Button>
           <IconButton icon="info" label={t().nav.about} aria-current={side === "about" ? "page" : undefined} onClick={() => openSide("about")} />
           <ThemeToggle />
-          <IconButton icon="settings" label={syncFailed ? t().nav.settingsAlert : t().nav.settings} className={syncFailed ? css.alert : undefined} aria-current={side === "settings" ? "page" : undefined} onClick={() => openSide("settings")} />
+          <IconButton icon="settings" label={syncFailed ? t().nav.settingsAlert : t().nav.settings} dot={pending ? t().nav.settingsPending : undefined} className={syncFailed ? css.alert : undefined} aria-current={side === "settings" ? "page" : undefined} onClick={() => openSide("settings")} />
         </div>
       </header>
       <main className={css.main} data-page={side ?? addressOf(route, whole)}>

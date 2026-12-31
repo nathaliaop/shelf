@@ -94,6 +94,7 @@ export const en = {
     home: "shelf, go to this year",
     settings: "Settings",
     settingsAlert: "Settings, sync needs attention",
+    settingsPending: "Something new to fill in",
     toNight: "Switch to dark mode",
     toDay: "Switch to light mode",
     pages: (section: string) => `${section} pages`,

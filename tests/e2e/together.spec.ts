@@ -121,6 +121,27 @@ test("the DLCs of every game are looked for at once, and checked in one list tha
   await expect(sheet.getByText("1 of 2 played")).toBeVisible();
 });
 
+test("a dot on Settings leads to what is new to fill in, and goes once it was seen", async ({ page }) => {
+  await page.route("**/api/about/dlc?*", (r) => r.fulfill({ json: { dlcs: r.request().url().includes("Metaphor") ? [{ id: "71", title: "Magic", coverUrl: null }] : [] } }));
+  await openSample(page);
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
+  await page.evaluate(() => localStorage.setItem("shelf:steam-page", '{"rgOwnedApps":[70,71]}'));
+  await expect(settings).not.toHaveAttribute("aria-description");
+  await expect(settings).toHaveAttribute("aria-description", "Something new to fill in", { timeout: 20_000 });
+  await settings.click();
+  const missing = page.getByRole("button", { name: "What is missing" });
+  await expect(missing).toHaveAttribute("aria-description", "Something new to fill in");
+  await missing.click();
+  await expect(page.getByRole("dialog").getByText("DLCs to check · 1")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(missing).not.toHaveAttribute("aria-description");
+  await expect(settings).not.toHaveAttribute("aria-description");
+  await page.reload();
+  await expect(settings).toBeVisible();
+  await page.waitForTimeout(7000);
+  await expect(settings).not.toHaveAttribute("aria-description");
+});
+
 test("a game opened again has everything there at once, without asking anybody", async ({ page }) => {
   let asked = 0;
   await page.route("**/api/about?*", (r) => (asked++, r.fulfill({ json: { about: "Escape from the Underworld, and what it is to go back to it." } })));

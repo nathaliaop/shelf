@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { makeItem, makeRun } from "@/domain/factory";
 import { gapsOf } from "@/domain/gaps";
 import { datedFinish } from "@/domain/mutations";
+import { pendingIn } from "@/domain/pending";
 import { opening } from "@/domain/text";
 import { parseHistory } from "@/services/imports/history";
 
@@ -30,4 +31,11 @@ it("keeps only the start of a long description, whole sentences and no marks", (
   const long = opening("Uma frase de tamanho comum. ".repeat(60));
   expect(long.length).toBeLessThanOrEqual(600);
   expect(long).toMatch(/comum\.$/);
+});
+
+it("a dot is for what waits for your answer: not a day nobody remembers, nor the DLCs you already went through", () => {
+  const whole = makeItem({ id: "a", kind: "game", title: "A", coverUrl: "c", country: "BR", status: "finished", runs: [makeRun({})] });
+  const dlc = (id: string, checked: boolean) => ({ id, title: id, coverUrl: null, played: false, checked });
+  expect(pendingIn([whole, { ...whole, dlcs: [dlc("1", true)] }, { ...whole, status: "queued", dlcs: [dlc("2", false)] }])).toEqual([]);
+  expect(pendingIn([{ ...whole, country: null, coverUrl: null, dlcs: [dlc("1", true), dlc("2", false)] }])).toEqual(["cover:a", "country:a", "dlc:a:2"]);
 });
