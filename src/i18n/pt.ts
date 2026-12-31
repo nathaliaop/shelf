@@ -579,8 +579,8 @@ export const pt: Messages = {
     credit: "Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.",
   },
   backupEmail: {
-    subject: (date) => `Seu backup do shelf, ${date}`,
-    text: (n) => `Seu diário inteiro está em anexo: ${count(n, "título", "títulos")}.\n\nPara trazê-lo de volta, abra o shelf, vá em Ajustes e escolha Carregar uma cópia.`,
+    subject: (date) => `shelf, backup ${date}`,
+    text: (n) => `Seu diário inteiro está em anexo: ${count(n, "título", "títulos")}.\n\nPara restaurar: shelf → Ajustes → Carregar uma cópia.`,
   },
 
   settings: {
