@@ -164,14 +164,14 @@ static void draw_postit(int x, int y, int w, int h, const char *head, const char
 }
 
 static void draw_coral_tape(int card_x, int card_y, int card_w) {
-    // Diagonal-striped coral washi tape, tilted -3.5 deg across top center of QR card
-    float tw = 196.0f, th = 44.0f;
+    // Diagonal-striped coral washi tape, tilted -3.5 deg across top edge of QR card (clear of QR quiet zone)
+    float tw = 188.0f, th = 32.0f;
     float cx = card_x + card_w * 0.5f;
-    float cy = card_y + 2.0f;
+    float cy = card_y - 8.0f;
     float ang = -0.061f; // ~ -3.5 degrees
     float ca = cosf(ang), sa = sinf(ang);
-    int pad = 120;
-    for (int sy = (int)(cy - 44); sy <= (int)(cy + 44); sy++) {
+    int pad = 116;
+    for (int sy = (int)(cy - 36); sy <= (int)(cy + 36); sy++) {
         for (int sx = (int)(cx - pad); sx <= (int)(cx + pad); sx++) {
             // Soft drop shadow offset (+3, +4)
             float sdx = (sx - 3) - cx, sdy = (sy - 4) - cy;
@@ -182,7 +182,7 @@ static void draw_coral_tape(int card_x, int card_y, int card_w) {
             }
         }
     }
-    for (int sy = (int)(cy - 44); sy <= (int)(cy + 44); sy++) {
+    for (int sy = (int)(cy - 36); sy <= (int)(cy + 36); sy++) {
         for (int sx = (int)(cx - pad); sx <= (int)(cx + pad); sx++) {
             float dx = sx - cx, dy = sy - cy;
             float lx = dx * ca + dy * sa;

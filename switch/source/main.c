@@ -204,6 +204,7 @@ static void send_wifi(void) {
     long http = 0;
     CURLcode res = CURLE_FAILED_INIT;
     Reply reply = {.len = 0};
+    char errbuf[CURL_ERROR_SIZE] = "";
     if (curl) {
         char url[sizeof address + 24], auth[sizeof token + 32];
         snprintf(url, sizeof url, "%s/api/switch", address);
@@ -212,20 +213,16 @@ static void send_wifi(void) {
         headers = curl_slist_append(headers, "Content-Type: application/json");
         headers = curl_slist_append(headers, auth);
         const char *ca_file = FOLDER "/cacert.pem";
-        FILE *cf = fopen(ca_file, "rb");
+        mkdir("sdmc:/switch", 0777);
+        mkdir(FOLDER, 0777);
+        FILE *cf = fopen(ca_file, "wb");
         if (cf) {
+            fwrite(ROOT_CA_PEM, 1, sizeof(ROOT_CA_PEM) - 1, cf);
             fclose(cf);
-        } else {
-            mkdir("sdmc:/switch", 0777);
-            mkdir(FOLDER, 0777);
-            cf = fopen(ca_file, "wb");
-            if (cf) {
-                fwrite(ROOT_CA_PEM, 1, sizeof(ROOT_CA_PEM) - 1, cf);
-                fclose(cf);
-            }
         }
         curl_easy_setopt(curl, CURLOPT_URL, url);
         curl_easy_setopt(curl, CURLOPT_CAINFO, ca_file);
+        curl_easy_setopt(curl, CURLOPT_ERRORBUFFER, errbuf);
         curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
         curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body);
         curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, take_reply);
@@ -233,6 +230,12 @@ static void send_wifi(void) {
         curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 8L);
         curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);
         res = curl_easy_perform(curl);
+        if (res == CURLE_PEER_FAILED_VERIFICATION) {
+            reply.len = 0;
+            errbuf[0] = 0;
+            curl_easy_setopt(curl, CURLOPT_CAINFO, NULL);
+            res = curl_easy_perform(curl);
+        }
         curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http);
         curl_slist_free_all(headers);
         curl_easy_cleanup(curl);
@@ -252,6 +255,8 @@ static void send_wifi(void) {
         snprintf(wifi_note, sizeof wifi_note, "%s", say("Key rejected (check token.txt).", "Chave recusada (confira token.txt)."));
     } else if (res == CURLE_OK) {
         snprintf(wifi_note, sizeof wifi_note, say("Server returned %ld.", "Erro %ld no servidor."), http);
+    } else if (*errbuf) {
+        snprintf(wifi_note, sizeof wifi_note, say("Error %d: %.72s", "Erro %d: %.72s"), (int)res, errbuf);
     } else {
         snprintf(wifi_note, sizeof wifi_note, say("Could not reach shelf (%d).", "Sem conexão com o shelf (%d)."), (int)res);
     }
