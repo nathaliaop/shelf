@@ -28,3 +28,12 @@ it("looks for the DLCs of each game once, and again when you have something new"
   rememberOwned(["1", "2"]);
   expect(notLooked(games)).toEqual(games);
 });
+
+it("tells once more what was told before older pages could lose it", () => {
+  const known = [{ id: "1", title: "1", coverUrl: null }];
+  localStorage.setItem("shelf:steam-told", "1");
+  localStorage.setItem("shelf:steam-looked", "a");
+  expect(notLooked([{ id: "a" }])).toEqual([{ id: "a" }]);
+  expect(takeOwned(known)).toEqual(known);
+  expect(takeOwned(known)).toEqual([]);
+});

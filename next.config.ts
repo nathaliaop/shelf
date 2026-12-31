@@ -4,7 +4,7 @@ import { ACCOUNT_KEYS } from "./src/services/sync/accountKeys";
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  env: { NEXT_PUBLIC_ACCOUNTS: ACCOUNT_KEYS.every((name) => process.env[name]) ? "on" : "off" },
+  env: { NEXT_PUBLIC_BUILD: process.env.VERCEL_GIT_COMMIT_SHA ?? "local", NEXT_PUBLIC_ACCOUNTS: ACCOUNT_KEYS.every((name) => process.env[name]) ? "on" : "off" },
   headers: async () => [
     {
       source: "/:path*",

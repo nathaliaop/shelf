@@ -34,7 +34,18 @@ export function rememberOwned(ids: string[]): void {
   keep(WAITING, new Set(ids.filter((id) => !told.has(id))));
 }
 
+/** Pages from before shelf kept DLCs saved the games without them, so what was told then is told once more. Those a game still has stay as they are. */
+const TOLD_AGAIN = "shelf:steam-told-again";
+function tellAgain(): void {
+  if (localStorage.getItem(TOLD_AGAIN) !== null) return;
+  keep(WAITING, new Set([...kept(WAITING), ...kept(TOLD)]));
+  localStorage.removeItem(TOLD);
+  localStorage.removeItem(LOOKED);
+  localStorage.setItem(TOLD_AGAIN, "yes");
+}
+
 function readWhatTheScriptLeft(): void {
+  tellAgain();
   const text = localStorage.getItem(LEFT_BY_SCRIPT);
   if (text === null) return;
   localStorage.removeItem(LEFT_BY_SCRIPT);

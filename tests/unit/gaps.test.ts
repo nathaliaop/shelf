@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { emptyLibrary, makeItem, makeRun } from "@/domain/factory";
 import { gapsOf, giveUpOn } from "@/domain/gaps";
 import { datedFinish } from "@/domain/mutations";
+import { mergeLibraries } from "@/domain/merge";
 import { hasPending } from "@/domain/pending";
 import { opening } from "@/domain/text";
 import { toRows } from "@/services/sync/rows";
@@ -48,4 +49,15 @@ it("a dot is for anything still missing, a day too, but not for the DLCs you alr
   const dlc = (id: string, checked: boolean) => ({ id, title: id, coverUrl: null, played: false, checked, guessed: true });
   expect(hasPending([whole, { ...whole, dlcs: [dlc("1", true)] }, { ...whole, status: "queued", dlcs: [dlc("2", false)] }])).toBe(false);
   for (const lacking of [{ coverUrl: null }, { country: null }, { runs: [makeRun({})] }, { dlcs: [dlc("1", true), dlc("2", false)] }]) expect(hasPending([whole, { ...whole, ...lacking }])).toBe(true);
+});
+
+it("what nobody knows stays so when an older page saves the title without it", () => {
+  const game = makeItem({ kind: "game", title: "Tunic", updatedAt: "2026-01-02T00:00:00.000Z" });
+  const said = giveUpOn("country")(game);
+  const shelf = (item: typeof game) => ({ ...emptyLibrary(), items: [item] });
+  for (const updatedAt of [game.updatedAt, "2026-01-03T00:00:00.000Z"]) {
+    const older = { ...game, updatedAt };
+    expect(mergeLibraries(shelf(older), shelf(said)).items[0]!.unknown).toEqual(["country"]);
+    expect(mergeLibraries(shelf(said), shelf(older)).items[0]!.unknown).toEqual(["country"]);
+  }
 });

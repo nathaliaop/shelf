@@ -21,14 +21,13 @@ import { DropBox } from "./DropBox";
 import { Gaps } from "./Gaps";
 import css from "./Imports.module.css";
 
-/** Up to here, titles never started just go to the queue. A longer list is worth a question. */
+/** Up to here, titles never started just go to the queue. A longer list would bury what is in it, so it stays out. */
 const FEW = 30;
 
 /** Brings in years of shows, movies and books from the apps they were kept in. */
 export function HistorySheet() {
   const now = useToday();
   const [step, setStep] = useState<{ done: number; total: number; books: boolean } | null>(null);
-  const [asking, setAsking] = useState<Past[] | null>(null);
   const [said, setSaid] = useState("");
   /** Those of the file, by their ids here. */
   const [came, setCame] = useState<Set<string> | null>(null);
@@ -57,9 +56,9 @@ export function HistorySheet() {
       if (fills.length) fillGaps(fills);
       if (fills.length && !tables.length && !notes.length) return;
       const all = [...notes, ...(tables.length || !notes.length ? parseHistory(tables) : [])];
-      const unstarted = all.filter(isUnstarted).length;
-      if (unstarted > FEW && unstarted < all.length) setAsking(all);
-      else await bring(all);
+      const started = all.filter((past) => !isUnstarted(past));
+      const left = all.length - started.length;
+      await (left > FEW && started.length ? bring(started, left) : bring(all));
     } catch (e) {
       setSaid(errorText(e, t().common.fileUnreadable));
     }
@@ -74,8 +73,7 @@ export function HistorySheet() {
     setFinished(true);
   };
 
-  const bring = async (listed: Past[]): Promise<void> => {
-    setAsking(null);
+  const bring = async (listed: Past[], leftOut = 0): Promise<void> => {
     try {
       const { items, settings } = useShelf.getState().library;
       const known = listed.map((past) => alreadyHere(past, items));
@@ -95,7 +93,7 @@ export function HistorySheet() {
       setCame(new Set(all.flatMap((past, i) => findOwn(past, found[i] ?? null, shelf)?.id ?? [])));
       if (!changed.length) return setSaid(t().imports.upToDate);
       setFinished(true);
-      setSaid(t().imports.historyDone(changed.length));
+      setSaid(t().imports.historyDone(changed.length, leftOut));
     } catch (e) {
       setSaid(errorText(e, t().common.fileUnreadable));
     } finally {
@@ -111,16 +109,6 @@ export function HistorySheet() {
           <p role="status">{(step.books ? t().imports.historyBooks : t().imports.historyLooking)(step.done, step.total)}</p>
           <progress className={css.progress} value={step.done} max={step.total} aria-label={t().imports.historyTitle} />
           <p>{t().imports.historyStay}</p>
-        </>
-      ) : asking ? (
-        <>
-          <p>{t().imports.historyUnstarted(asking.filter(isUnstarted).length)}</p>
-          <div className={css.answers}>
-            <Button onClick={() => void bring(asking.filter((p) => !isUnstarted(p)))}>{t().imports.historyOnlySeen}</Button>
-            <Button tone="plain" onClick={() => void bring(asking)}>
-              {t().imports.historyAll}
-            </Button>
-          </div>
         </>
       ) : (
         !finished && (

@@ -223,3 +223,21 @@ test("a movie that is not out yet waits with its date", async ({ page }) => {
   await expect(batman).toContainText("out Oct 1, 2027");
   await expect(batman.getByRole("button", { name: "Watched it" })).toHaveCount(0);
 });
+
+test("a page left open since an earlier build opens again as it is now, once", async ({ page }) => {
+  await page.clock.install();
+  await page.route("**/api/build", (r) => r.fulfill({ json: { build: "newer" } }));
+  await openSample(page);
+  let opened = 0;
+  page.on("load", () => void opened++);
+  const comeBack = async (): Promise<void> => {
+    await page.clock.fastForward(6 * 60 * 1000);
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  };
+  await comeBack();
+  await expect.poll(() => opened).toBe(1);
+  await expect(page.getByRole("navigation")).toBeVisible();
+  await Promise.all([page.waitForResponse("**/api/build"), comeBack()]);
+  await page.waitForTimeout(300);
+  expect(opened).toBe(1);
+});
