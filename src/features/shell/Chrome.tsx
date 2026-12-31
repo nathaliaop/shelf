@@ -26,7 +26,7 @@ function categoryHere(route: Route, showing: Record<string, string>): Category {
 }
 
 /** The open section wears the tape of its titles. */
-const TAB_OF: Record<Section, TapeTone> = { year: "yellow", read: "teal", watch: "violet", play: "amber" };
+const TAB_OF: Record<Section, TapeTone> = { year: "yellow", read: "teal", watch: "violet", play: "green" };
 
 function MainNav() {
   const current = useUi((s) => (s.side ? null : s.route.section));

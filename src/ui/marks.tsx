@@ -4,8 +4,8 @@ import { cx } from "./cx";
 import css from "./marks.module.css";
 
 /** Reading, watching and playing each have one colour, the one of its tapes. Picked to stay apart for colourblind readers. */
-export type Tone = "coral" | "teal" | "blue" | "plum" | "green" | "honey" | "berry";
-export const TONE_OF: Record<Medium, Tone> = { read: "teal", watch: "plum", play: "honey" };
+export type Tone = "coral" | "teal" | "blue" | "plum" | "green" | "honey" | "berry" | "leaf";
+export const TONE_OF: Record<Medium, Tone> = { read: "teal", watch: "plum", play: "leaf" };
 export const crayon = (tone: Tone): string | undefined => css[tone];
 
 /** A progress bar scribbled in crayon. */

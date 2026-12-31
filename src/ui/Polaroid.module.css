@@ -60,6 +60,16 @@
   line-height: 1.15;
   white-space: nowrap;
 }
+.inline {
+  position: static;
+  display: inline-flex;
+  translate: none;
+  margin: 5px 8px 1px 0;
+  padding: 2px 10px 3px;
+  color: var(--card-ink);
+  font-size: 16px;
+  rotate: -2deg;
+}
 /* A round red pin, holding the photo in place of the tape. */
 .pin {
   position: absolute;

@@ -123,7 +123,7 @@ export function SteamSheet() {
   return (
     <Sheet title={t().common.syncSteam} onClose={closeDialog}>
       {error && <p role="alert">{error}</p>}
-      {steamId && !error && (!games || !ready) && <p>{t().imports.steamLooking(seen, untracked.length)}</p>}
+      {steamId && !error && (!games || !ready) && <p>{t().imports.steamLooking(unplayed.length + seen, unplayed.length + untracked.length)}</p>}
       {games && ready && (
         <>
           {tracked.length > 0 && <p>{t().imports.steamTracked(tracked.length)}</p>}

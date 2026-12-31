@@ -1,6 +1,7 @@
 "use client";
 
 import { quarterOf, yearOf } from "@/domain/dates";
+import { categoryOf } from "@/domain/kinds";
 import { planEntries, quarterOrder, type PlanEntry } from "@/domain/plan";
 import { QUARTERS } from "@/domain/schema";
 import type { Quarter } from "@/domain/types";
@@ -16,6 +17,7 @@ import { Cover } from "@/ui/Cover";
 import { Icon } from "@/ui/Icon";
 import { cx } from "@/ui/cx";
 import { EmptyPage } from "@/ui/marks";
+import { Kind } from "@/ui/Polaroid";
 import css from "./Plan.module.css";
 import { YearPicker } from "./Year";
 
@@ -30,7 +32,10 @@ export function PlanRow({ entry }: { entry: PlanEntry }) {
         </span>
         <span>
           <strong data-done={done || undefined}>{item.title}</strong>
-          <small>{joined(t().kinds[item.kind], (item.platform && platformName(item.platform)) ?? (formatNames(item)), plan.rolledFrom && t().plan.from(plan.rolledFrom), movedTo && t().plan.to(movedTo))}</small>
+          <small>
+            <Kind item={item} />
+            {joined(t().kinds[item.kind] !== t().add.types[categoryOf(item)] && t().kinds[item.kind], (item.platform && platformName(item.platform)) ?? (formatNames(item)), plan.rolledFrom && t().plan.from(plan.rolledFrom), movedTo && t().plan.to(movedTo))}
+          </small>
         </span>
       </button>
       {done && (

@@ -54,7 +54,7 @@
   border-color: var(--card-ink);
   color: var(--card-ink);
 }
-/* Violet is dark under the words, and pale amber looks like the yellow of the year. */
+/* Violet is dark under the words, and the green is pale already. */
 .nav [data-section="watch"] {
   --strength: 58%;
 }

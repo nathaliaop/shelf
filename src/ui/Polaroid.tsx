@@ -1,19 +1,20 @@
 import type { CSSProperties, ReactNode } from "react";
-import { categoryOf } from "@/domain/kinds";
+import { categoryOf, mediumOf } from "@/domain/kinds";
 import { isPinned } from "@/domain/progress";
 import type { Category, MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { Cover } from "./Cover";
 import { cx } from "./cx";
+import { Icon } from "./Icon";
 import css from "./Polaroid.module.css";
 
 const TILTS = [-3, 2, -1.5, 3];
-export type TapeTone = "teal" | "amber" | "violet" | "pink" | "yellow";
-const TAPES: Record<TapeTone, string> = { teal: "#7fb7be", amber: "#f2b84b", violet: "#8d77bd", pink: "#e79bb8", yellow: "#ffd95c" };
+export type TapeTone = "teal" | "green" | "blue" | "violet" | "pink" | "yellow";
+const TAPES: Record<TapeTone, string> = { teal: "#7fb7be", green: "#9ed6a0", blue: "#94bdf0", violet: "#8d77bd", pink: "#e79bb8", yellow: "#ffd95c" };
 export const tapeColor = (tone: TapeTone): CSSProperties => ({ "--tape": TAPES[tone] }) as CSSProperties;
 
 /** Everywhere in the app, the colour of the tape says what a title is. What is about all of them is yellow, like the year. */
-export const TAPE_OF: Record<Category, TapeTone> = { books: "teal", manga: "teal", tv: "violet", anime: "violet", movies: "pink", courses: "amber", games: "amber" };
+export const TAPE_OF: Record<Category, TapeTone> = { books: "teal", manga: "teal", tv: "violet", anime: "violet", movies: "pink", courses: "blue", games: "green" };
 
 /** With something written on it, the tape is plain and wide enough to read. */
 export function Tape({ tone = "teal", tilt = -4, children }: { tone?: TapeTone; tilt?: number; children?: ReactNode }) {
@@ -23,6 +24,13 @@ export function Tape({ tone = "teal", tilt = -4, children }: { tone?: TapeTone; 
     </span>
   );
 }
+
+/** The written tape in a line of text, where there is no photo big enough to hold it. */
+export const Kind = ({ item }: { item: Pick<MediaItem, "kind"> }) => (
+  <span className={cx(css.written, css.inline)} style={tapeColor(TAPE_OF[categoryOf(item)])}>
+    <Icon name={mediumOf(item)} size={16} /> {t().add.types[categoryOf(item)]}
+  </span>
+);
 
 interface Props {
   item: MediaItem;
