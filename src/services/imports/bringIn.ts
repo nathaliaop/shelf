@@ -107,7 +107,8 @@ function withEpisodes(item: MediaItem, past: Past, knowsAll: boolean, now: IsoDa
   const left = full.episodes.filter((e) => !watched.some((w) => w.episodeId === e.id));
   const recent = last !== null && last >= addDays(now, -RECENT_DAYS);
   const status = left.length === 0 ? (knowsAll ? "finished" : past.state === "dropped" ? "dropped" : recent ? "active" : "finished") : left.some((e) => hasAired(e, now)) ? (past.state === "dropped" || !recent ? "dropped" : "active") : "active";
-  const run = { ...(before ?? makeRun()), watched, startedAt: watched[0]?.at ?? null, finishedAt: status === "finished" ? ended : null, progress: watched.length };
+  const startedAt = [before?.startedAt, days[0]].filter((d): d is IsoDate => Boolean(d)).sort()[0] ?? null;
+  const run = { ...(before ?? makeRun()), watched, startedAt, finishedAt: status === "finished" ? ended : null, progress: watched.length };
   const again = !before && status === "finished" && past.episodes.length > 0 && past.episodes.every((e) => e.days.length > 1);
   const second = again ? past.episodes.map((e) => ({ episodeId: idOf(e), at: e.days[1]! })).sort((a, b) => a.at.localeCompare(b.at)) : [];
   const rewatch = again ? [makeRun({ number: 2, watched: second, startedAt: second[0]!.at, finishedAt: second.at(-1)!.at, progress: second.length })] : [];

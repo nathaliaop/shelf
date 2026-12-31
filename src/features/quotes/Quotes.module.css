@@ -10,6 +10,9 @@
   font-size: 22px;
 }
 .card {
+  --ink: var(--card-ink);
+  --ink-soft: var(--card-soft);
+  --track: #ffffff;
   --stamp: #b3261e;
   position: relative;
   padding: 14px 14px 4px 18px;
@@ -164,7 +167,7 @@
   --ink: var(--card-ink);
   --ink-soft: var(--card-ink);
   --track: var(--card);
-  position: absolute;
+  position: fixed;
   inset: auto;
   width: min(360px, calc(100vw - 32px));
   max-height: 60vh;

@@ -53,6 +53,9 @@ export function tidyNames(items: MediaItem[]): MediaItem[] {
   const names = new Set(items.filter(isBook).map((i) => normalizeTitle(i.title)));
   return items.flatMap((item) => {
     const title = isBook(item) ? bookTitle(item.title) : item.title;
-    return !title || title === item.title || names.has(normalizeTitle(title)) ? [] : [{ ...item, title }];
+    const norm = normalizeTitle(title);
+    if (!title || title === item.title || names.has(norm)) return [];
+    names.add(norm);
+    return [{ ...item, title }];
   });
 }

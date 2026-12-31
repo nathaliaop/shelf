@@ -3,6 +3,7 @@ import path from "node:path";
 import { z } from "zod";
 import { today } from "@/domain/dates";
 import { emptyLibrary } from "@/domain/factory";
+import { nxRemovedAt } from "@/domain/graves";
 import { LEARNT } from "@/domain/schema";
 import type { Library, MediaItem } from "@/domain/types";
 import { applyNxMatch, matchNxTitles } from "@/services/imports/nx";
@@ -14,11 +15,16 @@ import { ownerOf } from "./reader";
 
 const bodySchema = z.object({ codes: z.array(z.string().min(1).max(2500)).min(1).max(50) });
 
+const UNKNOWN_SWITCH = /^(?:Switch game|Jogo de Switch) [0-9A-F]{16}$/i;
+
 let cachedNames: Promise<Map<string, string>> | undefined;
 function loadSwitchNames(): Promise<Map<string, string>> {
-  return (cachedNames ??= readFile(path.join(process.cwd(), "public/switch-games.txt"), "utf8").then(
-    (text) => new Map(text.split("\n").map((line) => [line.slice(0, 9), line.slice(9)])),
-  ));
+  return (cachedNames ??= readFile(path.join(process.cwd(), "public/switch-games.txt"), "utf8")
+    .then((text) => new Map(text.split("\n").map((line) => [line.slice(0, 9), line.slice(9)])))
+    .catch((err) => {
+      cachedNames = undefined;
+      throw err;
+    }));
 }
 
 const stampAfter = (previous?: string): string => new Date(Math.max(Date.now(), previous ? Date.parse(previous) + 1 : 0)).toISOString();
@@ -63,7 +69,14 @@ export async function receiveSwitch(request: Request): Promise<{ ok: true; updat
   const titles = switchTitles([...byId.values()], names);
   const before = await readDiary(userId);
   const current = before ?? emptyLibrary();
-  const matches = matchNxTitles(titles, current).filter((m) => m.addedMins > 0 || (m.item !== null && /^Switch game [0-9A-F]{16}$/i.test(m.item.title) && m.title.name !== m.item.title));
+  const matches = matchNxTitles(titles, current).filter((m) => {
+    if (m.item === null) {
+      const gone = nxRemovedAt(current.tombstones, m.title);
+      if (gone && (!m.title.lastPlayed || m.title.lastPlayed <= gone.slice(0, 10))) return false;
+      return m.addedMins > 0;
+    }
+    return m.addedMins > 0 || (UNKNOWN_SWITCH.test(m.item.title) && m.title.name !== m.item.title);
+  });
   if (!matches.length) return { ok: true, updated: 0 };
 
   const date = today();

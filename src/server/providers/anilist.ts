@@ -99,7 +99,7 @@ export async function anilistDetails(id: string, isManga = false): Promise<Detai
   const mins = media.duration ?? 24;
   if (media.format === "MOVIE") {
     const { year, month, day } = media.startDate ?? {};
-    const releaseDate = year && month && day ? toIso(new Date(Date.UTC(year, month - 1, day))) : null;
+    const releaseDate = year && month && day ? `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}` : null;
     return { country, minsPerUnit: mins, releaseDate, episodes: [] };
   }
   const next = media.nextAiringEpisode;
@@ -121,6 +121,6 @@ export async function anilistDetails(id: string, isManga = false): Promise<Detai
 
 /** What a manga is about, without the spoilers it hides. Only in English. */
 export async function mangaAbout(id: string): Promise<string> {
-  const { data } = await post("query ($id: Int) { Media(id: $id, type: MANGA) { description(asHtml: false) } }", { id: Number(id) }, z.object({ data: z.object({ Media: z.object({ description: z.string().nullish() }) }) }));
-  return opening((data.Media.description ?? "").replace(/~!.*?!~/gs, ""));
+  const { data } = await post("query ($id: Int) { Media(id: $id, type: MANGA) { description(asHtml: false) } }", { id: Number(id) }, z.object({ data: z.object({ Media: z.object({ description: z.string().nullish() }).nullable() }) }));
+  return opening((data.Media?.description ?? "").replace(/~!.*?!~/gs, ""));
 }

@@ -18,13 +18,16 @@ async function unzip(buffer: ArrayBuffer): Promise<TextFile[]> {
   if (end < 0) return [];
   const files: TextFile[] = [];
   let at = view.getUint32(end + 16, true);
-  for (let left = view.getUint16(end + 10, true); left > 0 && view.getUint32(at, true) === ENTRY; left--) {
+  for (let left = view.getUint16(end + 10, true); left > 0 && at + 46 <= buffer.byteLength && view.getUint32(at, true) === ENTRY; left--) {
     const [method, size, nameSize] = [view.getUint16(at + 10, true), view.getUint32(at + 20, true), view.getUint16(at + 28, true)];
     const local = view.getUint32(at + 42, true);
+    if (at + 46 + nameSize > buffer.byteLength) break;
     const name = new TextDecoder().decode(new Uint8Array(buffer, at + 46, nameSize));
     at += 46 + nameSize + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
-    if (!/\.(csv|md)$/i.test(name) || name.startsWith("__MACOSX")) continue;
+    if (!/\.(csv|md)$/i.test(name) || name.startsWith("__MACOSX") || (method !== 0 && method !== 8)) continue;
+    if (local + 30 > buffer.byteLength) continue;
     const from = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+    if (from + size > buffer.byteLength) continue;
     const packed = new Uint8Array(buffer, from, size);
     files.push({ name, text: new TextDecoder().decode(method === 0 ? packed : await inflate(packed)) });
   }

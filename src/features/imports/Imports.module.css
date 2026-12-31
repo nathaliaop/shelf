@@ -70,12 +70,14 @@
 }
 .gap li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
+  padding-block: 4px;
   border-bottom: 2px dashed var(--tab);
 }
 .gap li > button {
-  flex: 1;
+  flex: 1 1 140px;
   min-height: 44px;
   padding: 0;
   border: 0;

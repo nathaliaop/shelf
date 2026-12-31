@@ -28,10 +28,14 @@ export function parseOwned(text: string): string[] | null {
 
 /** Waits on this device until each game is opened, which is when its DLCs are known. */
 export function rememberOwned(ids: string[]): void {
-  const told = kept(TOLD);
-  const waiting = kept(WAITING);
-  if (ids.some((id) => !told.has(id) && !waiting.has(id))) localStorage.removeItem(LOOKED);
-  keep(WAITING, new Set(ids.filter((id) => !told.has(id))));
+  try {
+    const told = kept(TOLD);
+    const waiting = kept(WAITING);
+    if (ids.some((id) => !told.has(id) && !waiting.has(id))) localStorage.removeItem(LOOKED);
+    keep(WAITING, new Set(ids.filter((id) => !told.has(id))));
+  } catch {
+    // Restricted browser storage.
+  }
 }
 
 /** Pages from before shelf kept DLCs saved the games without them, so what was told then is told once more. Those a game still has stay as they are. */
@@ -86,4 +90,10 @@ export function notLooked<T extends { id: string }>(games: T[]): T[] {
     return [];
   }
 }
-export const markLooked = (id: string): void => keep(LOOKED, kept(LOOKED).add(id));
+export function markLooked(id: string): void {
+  try {
+    keep(LOOKED, kept(LOOKED).add(id));
+  } catch {
+    // Restricted browser storage.
+  }
+}

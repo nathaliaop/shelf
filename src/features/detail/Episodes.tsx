@@ -66,7 +66,26 @@ function EpisodeCompany({ item, episode, name }: { item: MediaItem; episode: str
             setAdding(false);
           }}
         >
-          <input autoFocus aria-label={t().detail.with} placeholder={t().detail.with} value={person} onChange={(e) => setPerson(e.target.value)} />
+          <input
+            autoFocus
+            enterKeyHint="done"
+            aria-label={t().detail.with}
+            placeholder={t().detail.with}
+            value={person}
+            onChange={(e) => setPerson(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                setPerson("");
+                setAdding(false);
+              }
+            }}
+            onBlur={() => {
+              const who = person.trim();
+              if (who && !there.includes(who)) toggle(who);
+              setPerson("");
+              setAdding(false);
+            }}
+          />
         </form>
       ) : (
         <button type="button" data-new="" onClick={() => setAdding(true)}>

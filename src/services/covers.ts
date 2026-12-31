@@ -4,7 +4,7 @@ import { editItem } from "@/store/shelfStore";
 import { fetchDetails, searchTitles } from "./search";
 
 const tried = new Set<string>();
-const UNKNOWN_SWITCH = /^Switch game [0-9A-F]{16}$/i;
+const UNKNOWN_SWITCH = /^(?:Switch game|Jogo de Switch) [0-9A-F]{16}$/i;
 
 /** An e-reader or Switch console sends no cover. Looks each new title up once, quietly: without an answer it keeps its drawing. */
 export async function findCovers(items: MediaItem[]): Promise<void> {

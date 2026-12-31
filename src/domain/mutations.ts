@@ -219,7 +219,7 @@ export const toggleAchievement =
     return settleCompletion(date)({
       ...item,
       achievements: item.achievements.map((a) => (a.id === id ? { ...a, unlocked, unlockedAt: unlocked ? date : null } : a)),
-      achievementTotals: totals && { ...totals, unlocked: totals.unlocked + (unlocked ? 1 : -1) },
+      achievementTotals: totals && { ...totals, unlocked: Math.max(0, Math.min(totals.total, totals.unlocked + (unlocked ? 1 : -1))) },
     });
   };
 

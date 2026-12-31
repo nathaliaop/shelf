@@ -22,7 +22,10 @@ export function NxSheet({ code = "" }: { code?: string }) {
   const [error, setError] = useState("");
   const [scanner, setScanner] = useState<"none" | "ready" | "open">("none");
 
+  const [loading, setLoading] = useState(Boolean(code));
   const bringIn = async (titles: () => Promise<NxTitle[]>): Promise<void> => {
+    setLoading(true);
+    setError("");
     try {
       const read = await titles();
       // Looked up only now, so reading the same code twice adds nothing the second time.
@@ -36,6 +39,8 @@ export function NxSheet({ code = "" }: { code?: string }) {
       go({ section: "play", tab: games.some((g) => g.status === "active") ? "playing" : "finished" });
     } catch (e) {
       setError(errorText(e, t().common.fileUnreadable));
+    } finally {
+      setLoading(false);
     }
   };
   const readFile = async (file: File | undefined): Promise<void> => {
@@ -78,6 +83,7 @@ export function NxSheet({ code = "" }: { code?: string }) {
           <DropBox label={t().imports.drop} accept="application/json,.json" onFiles={([file]) => void readFile(file)} />
         </>
       )}
+      {loading && <p role="status">{t().imports.syncing}</p>}
       {error && <p role="alert">{error}</p>}
     </Sheet>
   );

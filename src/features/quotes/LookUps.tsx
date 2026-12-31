@@ -68,8 +68,9 @@ export function LookUpNote() {
         onBeforeToggle={(e) => {
           const from = button.current?.getBoundingClientRect();
           if (e.newState !== "open" || !from || !popup.current) return;
-          popup.current.style.top = `${from.bottom + scrollY + 6}px`;
-          popup.current.style.left = `${from.left + scrollX}px`;
+          const width = Math.min(360, innerWidth - 32);
+          popup.current.style.top = `${from.bottom + 6}px`;
+          popup.current.style.left = `${Math.max(16, Math.min(from.left, innerWidth - width - 16))}px`;
         }}
         onToggle={(e) => setOpen(e.newState === "open")}
       >

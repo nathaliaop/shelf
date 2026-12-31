@@ -23,7 +23,7 @@ export const optionText = (o: Option<string>): string => (o.count === undefined 
 /** Index tabs along the top of a page. */
 export function Tabs<T extends string>({ options, value, onChange, label }: PickProps<T>) {
   return (
-    <div className={css.tabs} role="group" aria-label={label}>
+    <div className={css.tabs} data-tabs="" role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
           {optionText(o)}

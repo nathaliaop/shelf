@@ -101,7 +101,7 @@ export function applyNxMatch({ title, item, addedMins }: NxMatch, now: IsoDate):
   const open = item.status === "queued" || finishedByConsole(item) || (item.status === "dropped" && (recent || totalMins(item) < TRIED_MINS));
   const runs = item.runs.length ? item.runs : [makeRun({ startedAt: title.firstPlayed })];
   const elsewhere = item.platform !== null && item.platform !== "Switch 1";
-  const renamed = /^Switch game [0-9A-F]{16}$/i.test(item.title) && title.name !== item.title;
+  const renamed = /^(?:Switch game|Jogo de Switch) [0-9A-F]{16}$/i.test(item.title) && title.name !== item.title;
   const updated = {
     ...item,
     ...(renamed ? { title: title.name } : {}),

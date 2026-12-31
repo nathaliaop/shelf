@@ -23,9 +23,13 @@ export function ReaderGroup() {
     setCopied("");
   };
   const copy = async (which: "url" | "token" | "all", text: string): Promise<void> => {
-    await navigator.clipboard.writeText(text);
-    setCopied(which);
-    window.setTimeout(() => setCopied((cur) => (cur === which ? "" : cur)), 1800);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(which);
+      window.setTimeout(() => setCopied((cur) => (cur === which ? "" : cur)), 1800);
+    } catch {
+      // Clipboard may be unavailable in restricted contexts; value remains user-select: all.
+    }
   };
   const apiUrl = key ? `${window.location.origin}/api` : "";
   const both = key ? `${URL_VAR}=${apiUrl}\n${TOKEN_VAR}=${key}` : "";

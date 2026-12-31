@@ -23,9 +23,19 @@ function setAccount(email: string | null): void {
   stopSync = undefined;
   useAuth.setState({ email });
   if (email) {
-    localStorage.setItem(REMEMBERED, email);
+    try {
+      localStorage.setItem(REMEMBERED, email);
+    } catch {
+      // Restricted browser storage.
+    }
     stopSync = startSync(cloudRemote(), { demo: "discard" });
-  } else localStorage.removeItem(REMEMBERED);
+  } else {
+    try {
+      localStorage.removeItem(REMEMBERED);
+    } catch {
+      // Restricted browser storage.
+    }
+  }
 }
 
 /** Null when nobody is signed in; undefined when there was no way to know. */
@@ -57,7 +67,15 @@ export function connectCloud(): () => void {
     const email = await whoAmI();
     if (cancelled) return;
     sure = email !== undefined;
-    setAccount(email === undefined ? localStorage.getItem(REMEMBERED) : email);
+    let remembered: string | null = null;
+    if (email === undefined) {
+      try {
+        remembered = localStorage.getItem(REMEMBERED);
+      } catch {
+        remembered = null;
+      }
+    }
+    setAccount(email === undefined ? remembered : email);
   };
   tellRefusal();
   void check();

@@ -32,7 +32,7 @@
   margin: 0 auto;
   padding: 6px 16px calc(110px + env(safe-area-inset-bottom));
 }
-.main[data-finding] > :not(h1, [role="tablist"], [data-back], [data-toolbar], [data-find-results]) {
+.main[data-finding] > :not(h1, [data-tabs], [data-back], [data-toolbar], [data-find-results]) {
   display: none;
 }
 .nav {

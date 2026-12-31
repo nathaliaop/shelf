@@ -21,7 +21,7 @@
   --card-soft: #59618a;
   --sticky: #ffe38a;
   --sage: #bfe0bb;
-  --leaf: #6fa66b;
+  --leaf: #2e6f2b;
   --shadow: rgb(43 51 85 / 0.26);
   --hand: "Caveat Brush", "Hiragino Maru Gothic ProN", "Klee One", "Yu Gothic UI", cursive;
   --text: "Patrick Hand", "Hiragino Maru Gothic ProN", "Klee One", "Yu Gothic UI", "Noto Sans JP", cursive;
@@ -37,6 +37,7 @@
   --bar: #161a2e;
   --track: #12162a;
   --stamp: #ff9d8e;
+  --leaf: #8fd08a;
   --card: #f4f5fa;
   --shadow: rgb(0 0 0 / 0.5);
   color-scheme: dark;
