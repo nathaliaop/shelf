@@ -160,11 +160,37 @@
   background: var(--sticky);
   color: var(--card-ink);
 }
-/* Two balanced notebook columns on a wider screen. */
-@media (min-width: 860px) {
+.steamRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.steamRow > div:first-child {
+  flex: 1 1 180px;
+}
+/* Two balanced columns on tablets / compact laptops. */
+@media (min-width: 780px) {
   .page {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: min(100%, 940px);
+    width: 100%;
+    gap: 20px;
+  }
+  .col:last-child {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+/* Three balanced full-width columns on wide desktop — no wasted margin, fits above the fold. */
+@media (min-width: 1180px) {
+  .page {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 22px;
+  }
+  .col:last-child {
+    grid-column: auto;
+    grid-template-columns: 1fr;
   }
 }

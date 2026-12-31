@@ -431,7 +431,7 @@ export const pt: Messages = {
     episodes: "Episódios",
     lessons: "Aulas",
     overview: "Geral",
-    nearBy: "Perto de sair",
+    nearBy: "Próximas",
     seeAll: "Ver todas",
     runs: { read: "Leituras", watch: "Vezes", play: "Jogadas" },
     viewings: "Sessões",

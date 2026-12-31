@@ -135,6 +135,10 @@ export function Settings() {
     <div className={css.page}>
       <div className={css.col}>
         <CloudGroup />
+        <BackupGroup />
+      </div>
+
+      <div className={css.col}>
         <Group title={t().settings.preferences}>
           <div className={css.item}>
             <span className={css.label}>{t().settings.paper}</span>
@@ -159,7 +163,6 @@ export function Settings() {
             <Select bare label={t().settings.homeCountry} value={settings.homeCountry} onChange={(homeCountry) => editSettings({ homeCountry })} options={countryOptions(settings.homeCountry)} />
           </div>
         </Group>
-        <BackupGroup />
       </div>
 
       <div className={css.col}>
@@ -180,23 +183,25 @@ export function Settings() {
           <ReaderSettings />
           {!STANDALONE && (
             <div className={css.item}>
-              <TextField
-                label="Steam ID"
-                placeholder={t().settings.steamPlaceholder}
-                hint={steamOk ? undefined : t().settings.steamWrong}
-                inputMode="numeric"
-                value={steamId}
-                onChange={(e) => {
-                  const value = e.target.value.trim();
-                  setSteamId(value);
-                  if (value === "" || isSteamId(value)) editSettings({ steamId: value });
-                }}
-              />
-              {settings.steamId && (
-                <Button tone="plain" onClick={() => openDialog({ type: "steam" })}>
-                  {t().common.syncSteam}
-                </Button>
-              )}
+              <div className={css.steamRow}>
+                <TextField
+                  label="Steam ID"
+                  placeholder={t().settings.steamPlaceholder}
+                  hint={steamOk ? undefined : t().settings.steamWrong}
+                  inputMode="numeric"
+                  value={steamId}
+                  onChange={(e) => {
+                    const value = e.target.value.trim();
+                    setSteamId(value);
+                    if (value === "" || isSteamId(value)) editSettings({ steamId: value });
+                  }}
+                />
+                {settings.steamId && (
+                  <Button tone="plain" onClick={() => openDialog({ type: "steam" })}>
+                    {t().common.syncSteam}
+                  </Button>
+                )}
+              </div>
             </div>
           )}
           <div className={css.item}>
