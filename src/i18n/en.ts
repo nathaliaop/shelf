@@ -579,7 +579,7 @@ export const en = {
     credit: "This product uses the TMDB API but is not endorsed or certified by TMDB.",
   },
   backupEmail: {
-    subject: (date: string) => `shelf, backup ${date}`,
+    subject: (date: string) => `shelf backup ${date}`,
     text: (n: number) => `Your whole diary is attached: ${count(n, "title", "titles")}.\n\nTo restore: shelf → Settings → Load a backup.`,
   },
 
