@@ -290,6 +290,10 @@ export const pt: Messages = {
     newKey: "Gerar outra chave",
     disconnect: "Desconectar",
     paste: "Coloque estas duas variáveis na stack do exlibris no Portainer e faça o redeploy. A chave só aparece agora.",
+    copyUrl: "Copiar URL",
+    copyToken: "Copiar chave",
+    copyAll: "Copiar tudo",
+    copied: "Copiado!",
     follows: "O KOReader cuida de onde você parou e do tempo de leitura.",
   },
   watch: {

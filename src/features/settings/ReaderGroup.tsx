@@ -11,11 +11,20 @@ import css from "./Settings.module.css";
 export function ReaderGroup() {
   const connected = useShelf((s) => s.library.settings.readerKey !== "");
   const [key, setKey] = useState("");
+  const [copied, setCopied] = useState<"" | "url" | "token" | "all">("");
   const make = async (): Promise<void> => {
     const fresh = newReaderKey();
     editSettings({ readerKey: await fingerprint(fresh) });
     setKey(fresh);
+    setCopied("");
   };
+  const copy = async (which: "url" | "token" | "all", text: string): Promise<void> => {
+    await navigator.clipboard.writeText(text);
+    setCopied(which);
+    window.setTimeout(() => setCopied((cur) => (cur === which ? "" : cur)), 1800);
+  };
+  const apiUrl = key ? `${window.location.origin}/api` : "";
+  const both = key ? `SHELF_API_URL=${apiUrl}\nSHELF_API_TOKEN=${key}` : "";
   return (
     <section className={css.group}>
       <h3>{t().reader.title}</h3>
@@ -23,7 +32,18 @@ export function ReaderGroup() {
       {key && (
         <>
           <p>{t().reader.paste}</p>
-          <pre className={css.key}>{`SHELF_API_URL=${window.location.origin}/api\nSHELF_API_TOKEN=${key}`}</pre>
+          <pre className={css.key}>{both}</pre>
+          <div className={css.row}>
+            <Button tone="plain" onClick={() => void copy("url", apiUrl)}>
+              {copied === "url" ? t().reader.copied : t().reader.copyUrl}
+            </Button>
+            <Button tone="plain" onClick={() => void copy("token", key)}>
+              {copied === "token" ? t().reader.copied : t().reader.copyToken}
+            </Button>
+            <Button tone="plain" onClick={() => void copy("all", both)}>
+              {copied === "all" ? t().reader.copied : t().reader.copyAll}
+            </Button>
+          </div>
         </>
       )}
       <div className={css.row}>

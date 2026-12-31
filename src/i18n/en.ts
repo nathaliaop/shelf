@@ -290,6 +290,10 @@ export const en = {
     newKey: "Make a new key",
     disconnect: "Disconnect",
     paste: "Add these two variables to the exlibris stack in Portainer and redeploy it. The key is only shown now.",
+    copyUrl: "Copy URL",
+    copyToken: "Copy key",
+    copyAll: "Copy both",
+    copied: "Copied!",
     follows: "KOReader keeps your place and your reading time.",
   },
   watch: {
