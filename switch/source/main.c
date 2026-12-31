@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <switch.h>
 #include <sys/stat.h>
 #include <time.h>
@@ -14,6 +15,7 @@
 #define FOLDER "sdmc:/switch/shelf"
 #define ADDRESS_FILE FOLDER "/address.txt"
 #define TOKEN_FILE FOLDER "/token.txt"
+#define PROFILE_FILE FOLDER "/profile.txt"
 #define MAX_GAMES 2000
 #define BATCH 256
 
@@ -28,6 +30,7 @@ static Person people[ACC_USER_LIST_SIZE];
 static s32 people_count;
 static char address[201];
 static char token[128];
+static char locked_profile[0x21];
 static char wifi_note[128];
 static bool wifi_sent;
 static bool portuguese;
@@ -120,6 +123,24 @@ static void load_token(void) {
     char *start = text + strspn(text, " \t\r\n");
     start[strcspn(start, " \t\r\n")] = 0;
     snprintf(token, sizeof token, "%s", start);
+}
+
+static void load_profile(void) {
+    char text[sizeof locked_profile + 16] = "";
+    FILE *file = fopen(PROFILE_FILE, "r");
+    if (!file) return;
+    text[fread(text, 1, sizeof text - 1, file)] = 0;
+    fclose(file);
+    char *start = text + strspn(text, " \t\r\n");
+    start[strcspn(start, "\r\n")] = 0;
+    size_t len = strlen(start);
+    while (len && (start[len - 1] == ' ' || start[len - 1] == '\t')) start[--len] = 0;
+    snprintf(locked_profile, sizeof locked_profile, "%s", start);
+}
+
+static bool can_sync_person(s32 idx) {
+    if (!*locked_profile) return true;
+    return idx >= 0 && idx < people_count && strcasecmp(people[idx].name, locked_profile) == 0;
 }
 
 static void ask_address(void) {
@@ -297,6 +318,7 @@ int main(void) {
     read_language();
     load_address();
     load_token();
+    load_profile();
     padConfigureInput(1, HidNpadStyleSet_NpadStandard);
     padInitializeDefault(&pad);
     framebufferCreate(&frame, nwindowGetDefault(), SCREEN_W, SCREEN_H, PIXEL_FORMAT_RGBA_8888, 2);
@@ -308,10 +330,22 @@ int main(void) {
     Result rc = started;
     if (R_SUCCEEDED(started)) {
         read_people();
+        if (*locked_profile) {
+            for (s32 i = 1; i < people_count; i++) {
+                if (strcasecmp(people[i].name, locked_profile) == 0) {
+                    Person chosen = people[i];
+                    memmove(&people[1], &people[0], (size_t)i * sizeof people[0]);
+                    people[0] = chosen;
+                    break;
+                }
+            }
+        }
         if (people_count) rc = read_games(people[0].id);
     }
-    bool pending_send = game_count && *address && *token && is_online();
+    bool pending_send = game_count && *address && *token && is_online() && can_sync_person(person);
     if (pending_send) snprintf(wifi_note, sizeof wifi_note, "%s", say("Sending...", "Enviando..."));
+    else if (*locked_profile && !can_sync_person(person))
+        snprintf(wifi_note, sizeof wifi_note, say("Profile \"%s\" not found.", "Perfil \"%s\" não encontrado."), locked_profile);
 
     int stale = 2; // Both of the screen's buffers need the new picture
     while (can_write && appletMainLoop()) {
@@ -319,7 +353,7 @@ int main(void) {
         padUpdate(&pad);
         u64 down = padGetButtonsDown(&pad);
         if (down & HidNpadButton_Plus) break;
-        if (down & HidNpadButton_A) {
+        if (down & HidNpadButton_A && can_sync_person(person)) {
             snprintf(wifi_note, sizeof wifi_note, "%s", say("Sending...", "Enviando..."));
             pending_send = true;
             stale = 2;
@@ -330,6 +364,8 @@ int main(void) {
             page = 0, wifi_note[0] = 0, wifi_sent = false, stale = 2;
             rc = read_games(people[person].id);
             pages = (game_count + GAMES_PER_CODE - 1) / GAMES_PER_CODE;
+            if (*locked_profile && !can_sync_person(person))
+                snprintf(wifi_note, sizeof wifi_note, say("Locked to %s (profile.txt).", "Travado em %s (profile.txt)."), locked_profile);
         }
         if (down & HidNpadButton_R && page + 1 < pages) page++, stale = 2;
         if (down & HidNpadButton_L && page > 0) page--, stale = 2;
@@ -368,7 +404,7 @@ int main(void) {
                 screen.lines[l++] = trouble;
             }
         }
-        if (game_count && !wifi_sent) screen.keys[k++] = say("A  Send over Wi-Fi", "A  Enviar pelo Wi-Fi");
+        if (game_count && !wifi_sent && can_sync_person(person)) screen.keys[k++] = say("A  Send over Wi-Fi", "A  Enviar pelo Wi-Fi");
         if (people_count > 1) {
             snprintf(who, sizeof who, say("X  Change person (%s)", "X  Trocar de pessoa (%s)"), people[person].name);
             screen.keys[k++] = who;
