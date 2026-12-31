@@ -1,12 +1,13 @@
 "use client";
 
-import { LEISURE_BOOKS, isGame, isSeries, mediumOf } from "@/domain/kinds";
+import { yearOf } from "@/domain/dates";
+import { LEISURE_BOOKS, isCourse, isGame, isManual, isSeries, mediumOf } from "@/domain/kinds";
 import { aimsFor100, completion, currentRun, isCaughtUp, isComplete100, isPinned, nextEpisode, progressOf, readyEpisodes } from "@/domain/progress";
 import { byWarmth, type YearStats } from "@/domain/stats";
 import { sumMins } from "@/domain/time";
-import type { MediaItem } from "@/domain/types";
+import type { MediaItem, Medium } from "@/domain/types";
 import { t } from "@/i18n";
-import { airingText, hours, progressLabel } from "@/i18n/format";
+import { airingText, hours, progressLabel, shortDate } from "@/i18n/format";
 import { joined } from "@/features/shared/describe";
 import { useLibrary, useToday } from "@/features/shared/hooks";
 import { Toolbar } from "@/features/shared/TitleRow";
@@ -34,6 +35,14 @@ function usePicks(): { read?: MediaItem; watch?: MediaItem; play?: MediaItem } {
     watch: shows.find(isPinned) ?? shows.find((s) => readyEpisodes(s, now).length > 0) ?? shows[0],
     play: games.find(isPinned) ?? closest[0] ?? games[0],
   };
+}
+
+/** For a past year, pick up to one finished highlight per medium (favourites first). */
+function pastPick(stats: YearStats, medium: Medium): { item: MediaItem; date: string } | undefined {
+  const list = stats.finished
+    .filter((e) => !isCourse(e.item) && !isManual(e.item) && mediumOf(e.item) === medium)
+    .sort((a, b) => Number(b.item.favorite) - Number(a.item.favorite) || Number(isComplete100(b.item)) - Number(isComplete100(a.item)) || b.date.localeCompare(a.date));
+  return list[0];
 }
 
 function caption(item: MediaItem, now: string): string {
@@ -100,31 +109,37 @@ export function Overview() {
     );
   }
   const perfect = stats.games.perfect.length;
-  const chosen = [picks.watch, picks.read, picks.play];
+  const past = year < yearOf(now);
+  const slots: { slot: Medium; item: MediaItem; text: string }[] = past
+    ? (["watch", "read", "play"] as const).flatMap((slot) => {
+        const hit = pastPick(stats, slot);
+        return hit ? [{ slot, item: hit.item, text: shortDate(hit.date) }] : [];
+      })
+    : (["watch", "read", "play"] as const).flatMap((slot) => {
+        const item = picks[slot];
+        return item ? [{ slot, item, text: caption(item, now) }] : [];
+      });
   return (
     <>
       <Toolbar filters={<YearPicker />} />
       <div className={css.spread}>
         <div className={css.collage}>
-          {chosen.map(
-            (item, i) =>
-              item && (
-                <Polaroid
-                  key={item.id}
-                  item={item}
-                  mixed
-                  index={i * 3}
-                  className={cx(css[["watch", "read", "play"][i] ?? ""])}
-                  onOpen={() => openItem(item.id)}
-                  caption={
-                    <>
-                      <strong>{item.title}</strong>
-                      {caption(item, now)}
-                    </>
-                  }
-                />
-              ),
-          )}
+          {slots.map(({ slot, item, text }, i) => (
+            <Polaroid
+              key={`${year}-${item.id}`}
+              item={item}
+              mixed
+              index={i * 3}
+              className={cx(css[slot])}
+              onOpen={() => openItem(item.id)}
+              caption={
+                <>
+                  <strong>{item.title}</strong>
+                  {text}
+                </>
+              }
+            />
+          ))}
           <SoFar stats={stats} year={year} />
           {perfect > 0 && <Seal className={css.seal} value={perfect} label={t().overview.at100(perfect)} onOpen={() => openArchive({ perfect: true })} />}
         </div>
