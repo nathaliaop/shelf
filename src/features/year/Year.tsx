@@ -14,7 +14,7 @@ import { Stats } from "./Stats";
 
 const TABS: Record<TabOf<"year">, ComponentType> = { overview: Overview, plan: Plan, archive: Archive, stats: Stats };
 
-export function YearPicker({ planning = false }: { planning?: boolean }) {
+export function YearPicker({ planning = false, onPick }: { planning?: boolean; onPick?: () => void }) {
   const library = useLibrary();
   const now = useToday();
   const year = useUi((s) => s.year);
@@ -24,7 +24,10 @@ export function YearPicker({ planning = false }: { planning?: boolean }) {
       bare
       label={t().year.label}
       value={String(year)}
-      onChange={(v) => setYear(Number(v))}
+      onChange={(v) => {
+        setYear(Number(v));
+        onPick?.();
+      }}
       options={years.map((y) => ({ value: String(y), label: String(y) }))}
     />
   );

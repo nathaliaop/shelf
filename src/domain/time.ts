@@ -46,3 +46,27 @@ export function itemMonths(item: MediaItem, year: number, now: IsoDate): MonthMi
 }
 
 export const sumMins = (months: MonthMins): number => months.reduce((a, b) => a + b, 0);
+
+export interface DurationSpan {
+  totalDays: number;
+  years: number;
+  months: number;
+  days: number;
+}
+
+/** Breaks minutes into calendar-like years, months (30d) and days for lifetime totals. */
+export function durationSpan(mins: number): DurationSpan {
+  if (mins < 1440) return { totalDays: 0, years: 0, months: 0, days: 0 };
+  const totalDays = Math.round(mins / 1440);
+  let years = Math.floor(totalDays / 365);
+  const rest = totalDays % 365;
+  let months = Math.floor(rest / 30);
+  let days = rest % 30;
+  if (months >= 12) {
+    years += 1;
+    months = 0;
+    days = 0;
+  }
+  return { totalDays, years, months, days };
+}
+

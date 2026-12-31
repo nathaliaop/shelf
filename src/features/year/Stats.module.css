@@ -86,3 +86,142 @@ button.fact:hover,
     margin-bottom: 32px;
   }
 }
+.scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.yearMuted {
+  opacity: 0.65;
+  transition: opacity 0.15s;
+}
+.yearMuted:hover {
+  opacity: 1;
+}
+.scopePill {
+  min-height: 44px;
+  padding: 4px 16px;
+  border: 2px solid var(--tab);
+  border-radius: 20px 14px 22px 13px;
+  background: var(--bar);
+  color: var(--ink-soft);
+  font: 400 21px/1.1 var(--hand);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.scopePill:hover {
+  color: var(--ink);
+}
+.scopeActive {
+  background: var(--sticky);
+  border-color: var(--card-ink);
+  color: var(--card-ink);
+}
+.scopeActive:hover {
+  color: var(--card-ink);
+}
+.lifeWrap {
+  display: grid;
+  gap: 28px;
+  padding-top: 14px;
+}
+.lifeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 22px 20px;
+}
+.lifeCard {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 22px 16px 16px;
+  border: 0;
+  border-radius: 6px 8px 7px 6px;
+  background: var(--card);
+  color: var(--card-ink);
+  box-shadow: 0 2px 7px var(--shadow);
+  text-align: left;
+  transition: transform 0.15s;
+}
+.lifeCard:nth-child(odd) {
+  transform: rotate(-0.8deg);
+}
+.lifeCard:nth-child(even) {
+  transform: rotate(0.7deg);
+}
+.lifeAction {
+  cursor: pointer;
+}
+.lifeAction:hover {
+  transform: rotate(0deg) translateY(-2px);
+}
+.lifeAction:hover .lifeTitle {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lifeNum {
+  font: 400 40px/1 var(--hand);
+  color: var(--card-ink);
+}
+.lifeTitle {
+  font: 400 22px/1.1 var(--hand);
+  color: var(--card-ink);
+}
+.lifeSub {
+  font-size: 17px;
+  line-height: 1.2;
+  color: var(--card-soft);
+}
+.lifeBottom {
+  display: grid;
+  gap: 28px 32px;
+}
+@media (min-width: 780px) {
+  .lifeBottom {
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    align-items: start;
+  }
+}
+.lifeHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+.lifeTotal {
+  font-size: 17px;
+  color: var(--card-soft);
+  white-space: nowrap;
+}
+.bigTime {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 6px;
+  padding: 10px 14px;
+  border-radius: 10px 8px 12px 9px;
+}
+.bigTime strong {
+  font: 400 28px/1.1 var(--hand);
+  color: var(--card-ink);
+}
+.bigTime span {
+  font-size: 16.5px;
+  color: var(--card-soft);
+}
+.bigTimePlum {
+  background: #ede6f7;
+}
+.barValue {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.barValue small {
+  font-size: 15px;
+  color: var(--card-soft);
+}
+

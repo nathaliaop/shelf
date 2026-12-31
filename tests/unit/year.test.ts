@@ -5,8 +5,8 @@ import { origins } from "@/domain/origins";
 import { emptyLibrary, makeItem, makeRun } from "@/domain/factory";
 import { comingQuarters, makePlanItem, plannable, planEntries, quarterOrder, rollOver } from "@/domain/plan";
 import { librarySchema } from "@/domain/schema";
-import { yearStats } from "@/domain/stats";
-import { itemMonths, runMonths, sumMins } from "@/domain/time";
+import { lifetimeStats, yearStats } from "@/domain/stats";
+import { durationSpan, itemMonths, runMonths, sumMins } from "@/domain/time";
 import type { MediaItem } from "@/domain/types";
 
 const NOW = "2026-12-20";
@@ -152,3 +152,79 @@ it("the plan offers what you are in the middle of first, taking turns between ki
   expect(plannable(planned, 2026).map((i) => i.title)).toEqual(expect.arrayContaining(["G1", "B1", "G2", "B3"]));
   expect(plannable(planned, 2026).map((i) => i.title).slice(2)).toEqual(["G2", "B3"]);
 });
+
+describe("lifetime stats and duration span", () => {
+  it("breaks minutes into years, months and days, omitting under a full day", () => {
+    expect(durationSpan(600)).toEqual({ totalDays: 0, years: 0, months: 0, days: 0 });
+    expect(durationSpan(13 * 1440)).toEqual({ totalDays: 13, years: 0, months: 0, days: 13 });
+    expect(durationSpan(408 * 1440)).toEqual({ totalDays: 408, years: 1, months: 1, days: 13 });
+    expect(durationSpan(362 * 1440)).toEqual({ totalDays: 362, years: 1, months: 0, days: 0 });
+  });
+
+  it("aggregates all-time totals across years, splits game platforms, and excludes study", () => {
+    const book = makeItem({
+      kind: "book_fiction",
+      title: "Book",
+      country: "BR",
+      status: "finished",
+      favorite: true,
+      totalUnits: 320,
+      runs: [makeRun({ finishedAt: "2023-05-01", progress: 320 })],
+      highlights: [{ id: "h1", text: "Line", note: "", chapter: "", page: null, at: null, kind: "quote", starred: false, synced: false, edited: false, done: false }],
+    });
+    const manual = makeItem({
+      kind: "book_technical",
+      title: "Manual",
+      country: "DE",
+      status: "finished",
+      totalUnits: 500,
+      runs: [makeRun({ finishedAt: "2024-01-01", progress: 500, timeMins: 600 })],
+    });
+    const movie = makeItem({
+      kind: "movie",
+      title: "Film",
+      country: "JP",
+      status: "finished",
+      minsPerUnit: 120,
+      runs: [makeRun({ finishedAt: "2022-07-01" })],
+    });
+    const show = makeItem({
+      kind: "anime_tv",
+      title: "Show",
+      country: "JP",
+      status: "finished",
+      episodes: [
+        { id: "s1e1", season: 1, number: 1, title: "", mins: 24, airDate: null },
+        { id: "s1e2", season: 1, number: 2, title: "", mins: 24, airDate: null },
+      ],
+      runs: [makeRun({ finishedAt: "2025-01-01", watched: [{ episodeId: "s1e1", at: null }, { episodeId: "s1e2", at: null }] })],
+    });
+    const game = makeItem({
+      kind: "game",
+      title: "Hades",
+      country: "US",
+      status: "finished",
+      favorite: true,
+      platform: "Steam",
+      deckMins: 120,
+      alsoOn: [{ platform: "Switch 1", mins: 180 }],
+      runs: [makeRun({ finishedAt: "2024-10-10", timeMins: 600 })],
+    });
+    const stats = lifetimeStats({ ...emptyLibrary(), items: [book, manual, movie, show, game] });
+    expect(stats.books).toEqual({ finished: 1, pages: 320, highlights: 1, mins: 0 });
+    expect(stats.movies).toEqual({ finished: 1, mins: 120 });
+    expect(stats.shows).toEqual({ finished: 1, episodes: 2, mins: 48 });
+    expect(stats.games).toMatchObject({ finished: 1, played: 1, mins: 600 });
+    expect(stats.games.platforms).toEqual([
+      { platform: "Steam", mins: 300, games: 1 },
+      { platform: "Switch 1", mins: 180, games: 1 },
+      { platform: "Steam Deck", mins: 120, games: 1 },
+    ]);
+    expect(stats.totalMins).toBe(768);
+    expect(stats.totalFinished).toBe(4);
+    expect(stats.countries).toBe(3);
+    expect(stats.favorites).toBe(2);
+    expect(stats.groups.map((g) => g.group)).toEqual(["games", "movies", "tv"]);
+  });
+});
+

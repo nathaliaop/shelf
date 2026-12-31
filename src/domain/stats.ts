@@ -1,7 +1,7 @@
 import { finishedIn, type ArchiveEntry } from "./archive";
 import { yearOf } from "./dates";
 import { isBook, isCourse, isGame, isManual, isMovie, isSeries, LEISURE_BOOKS, mediumOf } from "./kinds";
-import { achievementCount, isComplete100, isOn, formatsOf, playedOn, isPinned } from "./progress";
+import { achievementCount, isComplete100, isOn, formatsOf, playedOn, playTimes, isPinned, totalMins as itemTotalMins } from "./progress";
 import { emptyMonths, itemMonths, sumMins, type MonthMins } from "./time";
 import type { BookFormat, IsoDate, Library, MediaItem, MediaKind, Medium, Platform } from "./types";
 
@@ -134,3 +134,113 @@ export function yearStats(library: Library, year: number, now: IsoDate): YearSta
 /** Titles to suggest first: pinned ones, favourites, then whatever moved last. */
 export const byWarmth = (a: MediaItem, b: MediaItem): number =>
   Number(isPinned(b)) - Number(isPinned(a)) || Number(b.favorite) - Number(a.favorite) || b.updatedAt.localeCompare(a.updatedAt) || a.title.localeCompare(b.title);
+
+export interface LifetimeStats {
+  totalMins: number;
+  totalFinished: number;
+  countries: number;
+  favorites: number;
+  books: { finished: number; pages: number; highlights: number; mins: number };
+  movies: { finished: number; mins: number };
+  shows: { finished: number; episodes: number; mins: number };
+  games: {
+    finished: number;
+    played: number;
+    mins: number;
+    platforms: { platform: Platform; mins: number; games: number }[];
+  };
+  groups: { group: TimeGroup; mins: number }[];
+}
+
+const isFinishedEver = (item: MediaItem): boolean => item.status === "finished" || item.runs.some((r) => Boolean(r.finishedAt));
+
+function lifetimeMins(item: MediaItem): number {
+  if (isMovie(item)) {
+    if (!item.runs.length) return item.status === "finished" ? (item.minsPerUnit ?? 0) : 0;
+    return item.runs.reduce((sum, r) => sum + (r.timeMins || (r.finishedAt ? (item.minsPerUnit ?? 0) : 0)), 0);
+  }
+  if (isSeries(item)) {
+    const epMins = new Map(item.episodes.map((e) => [e.id, e.mins]));
+    return item.runs.reduce((sum, r) => {
+      if (r.timeMins > 0) return sum + r.timeMins;
+      return sum + r.watched.reduce((s, w) => s + (epMins.get(w.episodeId) || item.minsPerUnit || 0), 0);
+    }, 0);
+  }
+  return itemTotalMins(item);
+}
+
+/** All-time leisure totals across the whole shelf. Study stays out, just like in the yearly view. */
+export function lifetimeStats(library: Library): LifetimeStats {
+  const leisure = library.items.filter((i) => !isStudy(i));
+  const finished = leisure.filter(isFinishedEver);
+  const books = leisure.filter((i) => isBook(i) && !isManual(i));
+  const finishedBooks = books.filter(isFinishedEver);
+  const movies = leisure.filter(isMovie);
+  const shows = leisure.filter(isSeries);
+  const games = leisure.filter(isGame);
+  const manga = leisure.filter((i) => i.kind === "manga");
+
+  const bookMins = books.reduce((s, i) => s + lifetimeMins(i), 0);
+  const movieMins = movies.reduce((s, i) => s + lifetimeMins(i), 0);
+  const showMins = shows.reduce((s, i) => s + lifetimeMins(i), 0);
+  const gameMins = games.reduce((s, i) => s + lifetimeMins(i), 0);
+  const mangaMins = manga.reduce((s, i) => s + lifetimeMins(i), 0);
+
+  const byPlatform = new Map<Platform, { mins: number; ids: Set<string> }>();
+  for (const game of games) {
+    for (const { platform, mins } of playTimes(game)) {
+      if (mins <= 0) continue;
+      const entry = byPlatform.get(platform) ?? { mins: 0, ids: new Set<string>() };
+      entry.mins += mins;
+      entry.ids.add(game.id);
+      byPlatform.set(platform, entry);
+    }
+  }
+  const platforms = [...byPlatform.entries()]
+    .map(([platform, { mins, ids }]) => ({ platform, mins, games: ids.size }))
+    .sort((a, b) => b.mins - a.mins);
+
+  const groups: { group: TimeGroup; mins: number }[] = (
+    [
+      { group: "tv", mins: showMins },
+      { group: "games", mins: gameMins },
+      { group: "movies", mins: movieMins },
+      { group: "books", mins: bookMins },
+      { group: "manga", mins: mangaMins },
+    ] as const
+  )
+    .filter((g) => g.mins > 0)
+    .sort((a, b) => b.mins - a.mins);
+
+  const countries = new Set(finished.map((i) => i.country).filter((c): c is string => Boolean(c))).size;
+
+  return {
+    totalMins: groups.reduce((s, g) => s + g.mins, 0),
+    totalFinished: finished.length,
+    countries,
+    favorites: finished.filter((i) => i.favorite).length,
+    books: {
+      finished: finishedBooks.length,
+      pages: finishedBooks.reduce((s, b) => s + (b.totalUnits ?? Math.max(...b.runs.map((r) => r.progress), 0)), 0),
+      highlights: library.items.reduce((s, i) => s + i.highlights.length, 0),
+      mins: bookMins,
+    },
+    movies: {
+      finished: movies.filter(isFinishedEver).length,
+      mins: movieMins,
+    },
+    shows: {
+      finished: shows.filter(isFinishedEver).length,
+      episodes: shows.reduce((s, i) => s + i.runs.reduce((rs, r) => rs + r.watched.length, 0), 0),
+      mins: showMins,
+    },
+    games: {
+      finished: games.filter(isFinishedEver).length,
+      played: games.filter((g) => itemTotalMins(g) > 0 || isFinishedEver(g) || g.status === "active").length,
+      mins: gameMins,
+      platforms,
+    },
+    groups,
+  };
+}
+

@@ -1,6 +1,7 @@
 import { daysBetween, monthOf } from "@/domain/dates";
 import type { Unit } from "@/domain/kinds";
 import { hasAired, nextEpisode, UNDATED, type Progress } from "@/domain/progress";
+import { durationSpan } from "@/domain/time";
 import type { Episode, IsoDate, MediaItem, Platform } from "@/domain/types";
 import { t } from ".";
 
@@ -47,6 +48,28 @@ export function hours(mins: number): string {
   const h = mins / 60;
   if (mins > 0 && h < 1) return `${Math.max(1, Math.round(mins))}m`;
   return `${h < 10 && h % 1 >= 0.05 ? decimal(Number(h.toFixed(1))) : Math.round(h)}h`;
+}
+
+/** "9.786 h" or "9,786 h" for large lifetime totals. */
+export function bigHours(mins: number): string {
+  if (mins < 60) return hours(mins);
+  const h = mins / 60;
+  const num = h < 10 && h % 1 >= 0.05 ? decimal(Number(h.toFixed(1))) : wholeNumber(Math.round(h));
+  return `${num} h`;
+}
+
+/** "1 ano, 1 mês e 13 dias" / "6 months and 21 days"; empty when under a full day. */
+export function humanSpan(mins: number): string {
+  const { totalDays, years, months, days } = durationSpan(mins);
+  if (totalDays < 1) return "";
+  const L = t().stats.lifetime;
+  const parts: string[] = [];
+  if (years > 0) parts.push(L.spanYear(years));
+  if (months > 0) parts.push(L.spanMonth(months));
+  if (days > 0) parts.push(L.spanDay(days));
+  if (parts.length <= 1) return parts[0] ?? "";
+  if (parts.length === 2) return `${parts[0]}${t().archive.and}${parts[1]}`;
+  return `${parts[0]}, ${parts[1]}${t().archive.and}${parts[2]}`;
 }
 
 /** "3h 20m", for a place in an audiobook, where rounding would lose it. */

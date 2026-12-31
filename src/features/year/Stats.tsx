@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { monthOf, yearOf } from "@/domain/dates";
 import { LEISURE_BOOKS } from "@/domain/kinds";
 import type { TimeGroup } from "@/domain/stats";
@@ -11,9 +11,11 @@ import { hours, platformName, wholeNumber } from "@/i18n/format";
 import { useToday } from "@/features/shared/hooks";
 import { Toolbar } from "@/features/shared/TitleRow";
 import { follow, openArchive, setFilter } from "@/store/uiStore";
+import { cx } from "@/ui/cx";
 import { CrayonBar, EmptyPage, TONE_OF } from "@/ui/marks";
 import { TAPE_OF } from "@/ui/Polaroid";
 import { Seal } from "@/ui/Seal";
+import { LifetimeStats } from "./LifetimeStats";
 import { MonthChart } from "./MonthChart";
 import { OriginsCard } from "./OriginsCard";
 import { Card } from "./Card";
@@ -104,19 +106,43 @@ export function TimeCard() {
 }
 
 export function Stats() {
+  const [scope, setScope] = useState<"year" | "all">("year");
   const { year, stats } = useYearStats();
   const { books, manga, movies, episodes, courses, manuals, games } = stats;
+  const filters = (
+    <div className={css.scope} role="group" aria-label={t().stats.lifetime.scopeLabel}>
+      <span className={cx(scope === "all" && css.yearMuted)} onClick={() => scope === "all" && setScope("year")}>
+        <YearPicker onPick={() => setScope("year")} />
+      </span>
+      <button
+        type="button"
+        className={cx(css.scopePill, scope === "all" && css.scopeActive)}
+        aria-pressed={scope === "all"}
+        onClick={() => setScope((s) => (s === "all" ? "year" : "all"))}
+      >
+        {t().stats.lifetime.toggle}
+      </button>
+    </div>
+  );
+  if (scope === "all") {
+    return (
+      <>
+        <Toolbar filters={filters} />
+        <LifetimeStats />
+      </>
+    );
+  }
   if (!stats.totalMins && !stats.finished.length && !courses.mins && !manuals.mins) {
     return (
       <>
-        <Toolbar filters={<YearPicker />} />
+        <Toolbar filters={filters} />
         <EmptyPage title={t().stats.emptyTitle(year)}>{t().stats.empty}</EmptyPage>
       </>
     );
   }
   return (
     <>
-      <Toolbar filters={<YearPicker />} />
+      <Toolbar filters={filters} />
       <div className={css.cards}>
         <MonthChart stats={stats} year={year} />
         <TimeCard />
