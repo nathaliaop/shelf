@@ -6,6 +6,7 @@
 #include <string.h>
 #include <switch.h>
 #include <sys/stat.h>
+#include <time.h>
 #include "roots.h"
 #include "screen.h"
 #include "share.h"
@@ -170,10 +171,49 @@ static size_t take_reply(void *ptr, size_t size, size_t nmemb, void *userdata) {
     return total;
 }
 
+static CURLcode perform_post(const char *url, const char *auth, const char *body, const char *ca_file, Reply *reply, long *http, char *errbuf) {
+    CURL *curl = curl_easy_init();
+    if (!curl) return CURLE_FAILED_INIT;
+    reply->len = 0;
+    reply->data[0] = 0;
+    errbuf[0] = 0;
+    *http = 0;
+    struct curl_slist *headers = NULL;
+    headers = curl_slist_append(headers, "Content-Type: application/json");
+    headers = curl_slist_append(headers, auth);
+    curl_easy_setopt(curl, CURLOPT_URL, url);
+    if (ca_file) curl_easy_setopt(curl, CURLOPT_CAINFO, ca_file);
+    curl_easy_setopt(curl, CURLOPT_ERRORBUFFER, errbuf);
+    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+    curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body);
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, take_reply);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, reply);
+    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 8L);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);
+    CURLcode res = curl_easy_perform(curl);
+    curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, http);
+    curl_slist_free_all(headers);
+    curl_easy_cleanup(curl);
+    return res;
+}
+
+static void net_clock_date(char *out, size_t cap) {
+    out[0] = 0;
+    u64 ts = 0;
+    if (R_SUCCEEDED(timeInitialize())) {
+        if (R_SUCCEEDED(timeGetCurrentTime(TimeType_NetworkSystemClock, &ts))) {
+            time_t t = (time_t)ts;
+            struct tm *tm = gmtime(&t);
+            if (tm) strftime(out, cap, "%Y-%m-%d", tm);
+        }
+        timeExit();
+    }
+}
+
 static void send_wifi(void) {
     if (!game_count) return;
     if (!*address || !*token) {
-        snprintf(wifi_note, sizeof wifi_note, "%s", say("Wi-Fi: set address (Y) and token.txt on SD.", "Wi-Fi: defina o endereço (Y) e token.txt no cartão."));
+        snprintf(wifi_note, sizeof wifi_note, "%s", say("Set address (Y) and token.txt on SD.", "Defina o endereço (Y) e token.txt no cartão."));
         return;
     }
     if (!is_online()) {
@@ -196,49 +236,27 @@ static void send_wifi(void) {
 
     if (R_FAILED(socketInitializeDefault())) {
         free(body);
-        snprintf(wifi_note, sizeof wifi_note, "%s", say("Wi-Fi: network unavailable.", "Wi-Fi: rede indisponível."));
+        snprintf(wifi_note, sizeof wifi_note, "%s", say("Network unavailable.", "Rede indisponível."));
         return;
     }
     curl_global_init(CURL_GLOBAL_DEFAULT);
-    CURL *curl = curl_easy_init();
     long http = 0;
-    CURLcode res = CURLE_FAILED_INIT;
     Reply reply = {.len = 0};
     char errbuf[CURL_ERROR_SIZE] = "";
-    if (curl) {
-        char url[sizeof address + 24], auth[sizeof token + 32];
-        snprintf(url, sizeof url, "%s/api/switch", address);
-        snprintf(auth, sizeof auth, "Authorization: Bearer %s", token);
-        struct curl_slist *headers = NULL;
-        headers = curl_slist_append(headers, "Content-Type: application/json");
-        headers = curl_slist_append(headers, auth);
-        const char *ca_file = FOLDER "/cacert.pem";
-        mkdir("sdmc:/switch", 0777);
-        mkdir(FOLDER, 0777);
-        FILE *cf = fopen(ca_file, "wb");
-        if (cf) {
-            fwrite(ROOT_CA_PEM, 1, sizeof(ROOT_CA_PEM) - 1, cf);
-            fclose(cf);
-        }
-        curl_easy_setopt(curl, CURLOPT_URL, url);
-        curl_easy_setopt(curl, CURLOPT_CAINFO, ca_file);
-        curl_easy_setopt(curl, CURLOPT_ERRORBUFFER, errbuf);
-        curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
-        curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body);
-        curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, take_reply);
-        curl_easy_setopt(curl, CURLOPT_WRITEDATA, &reply);
-        curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 8L);
-        curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);
-        res = curl_easy_perform(curl);
-        if (res == CURLE_PEER_FAILED_VERIFICATION) {
-            reply.len = 0;
-            errbuf[0] = 0;
-            curl_easy_setopt(curl, CURLOPT_CAINFO, NULL);
-            res = curl_easy_perform(curl);
-        }
-        curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http);
-        curl_slist_free_all(headers);
-        curl_easy_cleanup(curl);
+    char url[sizeof address + 24], auth[sizeof token + 32];
+    snprintf(url, sizeof url, "%s/api/switch", address);
+    snprintf(auth, sizeof auth, "Authorization: Bearer %s", token);
+    const char *ca_file = FOLDER "/cacert.pem";
+    mkdir("sdmc:/switch", 0777);
+    mkdir(FOLDER, 0777);
+    FILE *cf = fopen(ca_file, "wb");
+    if (cf) {
+        fwrite(ROOT_CA_PEM, 1, sizeof(ROOT_CA_PEM) - 1, cf);
+        fclose(cf);
+    }
+    CURLcode res = perform_post(url, auth, body, NULL, &reply, &http, errbuf);
+    if (res == CURLE_PEER_FAILED_VERIFICATION) {
+        res = perform_post(url, auth, body, ca_file, &reply, &http, errbuf);
     }
     curl_global_cleanup();
     socketExit();
@@ -255,8 +273,13 @@ static void send_wifi(void) {
         snprintf(wifi_note, sizeof wifi_note, "%s", say("Key rejected (check token.txt).", "Chave recusada (confira token.txt)."));
     } else if (res == CURLE_OK) {
         snprintf(wifi_note, sizeof wifi_note, say("Server returned %ld.", "Erro %ld no servidor."), http);
+    } else if (res == CURLE_PEER_FAILED_VERIFICATION) {
+        char dt[24] = "";
+        net_clock_date(dt, sizeof dt);
+        if (*dt) snprintf(wifi_note, sizeof wifi_note, say("Error 60 (net clock: %s)", "Erro 60 (relógio rede: %s)"), dt);
+        else snprintf(wifi_note, sizeof wifi_note, "%s", say("Error 60 (TLS verify failed).", "Erro 60 (falha de certificado)."));
     } else if (*errbuf) {
-        snprintf(wifi_note, sizeof wifi_note, say("Error %d: %.72s", "Erro %d: %.72s"), (int)res, errbuf);
+        snprintf(wifi_note, sizeof wifi_note, say("Error %d: %.64s", "Erro %d: %.64s"), (int)res, errbuf);
     } else {
         snprintf(wifi_note, sizeof wifi_note, say("Could not reach shelf (%d).", "Sem conexão com o shelf (%d)."), (int)res);
     }
@@ -287,7 +310,8 @@ int main(void) {
         read_people();
         if (people_count) rc = read_games(people[0].id);
     }
-    if (game_count && *address && *token && is_online()) send_wifi();
+    bool pending_send = game_count && *address && *token && is_online();
+    if (pending_send) snprintf(wifi_note, sizeof wifi_note, "%s", say("Sending...", "Enviando..."));
 
     int stale = 2; // Both of the screen's buffers need the new picture
     while (can_write && appletMainLoop()) {
@@ -295,7 +319,11 @@ int main(void) {
         padUpdate(&pad);
         u64 down = padGetButtonsDown(&pad);
         if (down & HidNpadButton_Plus) break;
-        if (down & HidNpadButton_A) send_wifi(), stale = 2;
+        if (down & HidNpadButton_A) {
+            snprintf(wifi_note, sizeof wifi_note, "%s", say("Sending...", "Enviando..."));
+            pending_send = true;
+            stale = 2;
+        }
         if (down & HidNpadButton_Y) ask_address(), wifi_sent = false, stale = 2;
         if (down & HidNpadButton_X && people_count > 1) {
             person = (person + 1) % people_count;
@@ -305,6 +333,11 @@ int main(void) {
         }
         if (down & HidNpadButton_R && page + 1 < pages) page++, stale = 2;
         if (down & HidNpadButton_L && page > 0) page--, stale = 2;
+        if (!stale && pending_send) {
+            pending_send = false;
+            send_wifi();
+            stale = 2;
+        }
         if (!stale) {
             svcSleepThread(16000000);
             continue;
