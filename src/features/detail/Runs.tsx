@@ -59,16 +59,26 @@ function ViewingForm({ item, run, onDone }: { item: MediaItem; run?: Run; onDone
   );
 }
 
-/** Dates and hours write themselves, so all there is to add to a reading is what you thought. */
+/** Notes and dates of a reading, watch or playthrough. */
 function NotesForm({ item, run, onDone }: { item: MediaItem; run: Run; onDone: () => void }) {
+  const now = useToday();
+  const [started, setStarted] = useState(run.startedAt ?? "");
+  const [finished, setFinished] = useState(run.finishedAt ?? "");
   const [notes, setNotes] = useState(run.notes);
   const save = (): void => {
-    editItem(item.id, updateRun(run.id, { notes: notes.trim() }));
+    const startedAt = isIsoDate(started) ? started : null;
+    const finishedAt = run.finishedAt ? (isIsoDate(finished) ? finished : null) : run.finishedAt;
+    const lastAt = run.lastAt && run.lastAt > now ? null : run.lastAt;
+    editItem(item.id, updateRun(run.id, { startedAt, finishedAt, lastAt, notes: notes.trim() }));
     onDone();
   };
   return (
     <LogForm title={runDates(run)} item={item} run={run} onSave={save} onDone={onDone}>
-      <TextArea label={t().detail.notes} autoFocus value={notes} onChange={(e) => setNotes(e.target.value)} />
+      <Fields>
+        <DateField label={t().detail.started} value={started} onChange={(e) => setStarted(e.target.value)} />
+        {run.finishedAt !== null && <DateField label={t().detail.finished[mediumOf(item)]} value={finished} onChange={(e) => setFinished(e.target.value)} />}
+      </Fields>
+      <TextArea label={t().detail.notes} value={notes} onChange={(e) => setNotes(e.target.value)} />
     </LogForm>
   );
 }
