@@ -397,6 +397,8 @@ export const pt: Messages = {
     doneNotes: "O que ficou com você, se quiser",
     achievements: "Conquistas",
     dlcs: "DLCs",
+    dlcAsking: "Buscando as DLCs.",
+    dlcNone: "Nenhuma DLC encontrada.",
     dlcPick: "Toque nas que você tem.",
     dlcTick: "Toque nas que você jogou.",
     dlcPlayed: (played, total) => `${played} de ${total} ${total === 1 ? "jogada" : "jogadas"}`,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { checkDlcs, dlcsToCheck, guessDlcs, keepDlc, needsGuess, toggleDlc } from "@/domain/dlc";
 import { isGame } from "@/domain/kinds";
@@ -59,13 +59,22 @@ export function useDlcLook(): void {
   }, []);
 }
 
-export function useDlcsToCheck(): { games: MediaItem[]; looking: Looking } {
+interface ToCheck {
+  games: MediaItem[];
+  looking: Looking;
+  onTick: (id: string) => void;
+  onDone: () => void;
+}
+/** A game stays under your finger until "Done", even with its last DLC ticked. */
+export function useDlcsToCheck(): ToCheck {
+  const [ticked, setTicked] = useState<string[]>([]);
   useEffect(() => void lookThrough(), []);
-  return { games: dlcsToCheck(useLibrary().items), looking: useLook((s) => s.looking) };
+  const looking = useLook((s) => s.looking);
+  return { games: dlcsToCheck(useLibrary().items, ticked), looking, onTick: (id) => setTicked((ids) => [...ids, id]), onDone: () => setTicked([]) };
 }
 
 /** The ones of games you played come ticked. One button at the end closes the list, and what has no tick was not played. */
-export function DlcCheck({ games, looking }: { games: MediaItem[]; looking: Looking }) {
+export function DlcCheck({ games, looking, onTick, onDone }: ToCheck) {
   return (
     <>
       {looking && <p role="status">{t().gaps.dlcsLooking(looking.done, looking.total)}</p>}
@@ -83,7 +92,10 @@ export function DlcCheck({ games, looking }: { games: MediaItem[]; looking: Look
               <ul>
                 {game.dlcs.map((dlc) => (
                   <li key={dlc.id}>
-                    <button type="button" className={css.dlc} aria-pressed={dlc.played} onClick={() => editItem(game.id, toggleDlc(dlc.id))}>
+                    <button type="button" className={css.dlc} aria-pressed={dlc.played} onClick={() => {
+                        onTick(game.id);
+                        editItem(game.id, toggleDlc(dlc.id));
+                      }}>
                       <span className={css.tick} aria-hidden="true">
                         {dlc.played && <Icon name="check" size={16} />}
                       </span>
@@ -94,7 +106,10 @@ export function DlcCheck({ games, looking }: { games: MediaItem[]; looking: Look
               </ul>
             </section>
           ))}
-          <button type="button" className={css.done} onClick={() => games.forEach((game) => editItem(game.id, checkDlcs))}>
+          <button type="button" className={css.done} onClick={() => {
+              for (const game of games) editItem(game.id, checkDlcs);
+              onDone();
+            }}>
             {t().quotes.done}
           </button>
         </details>

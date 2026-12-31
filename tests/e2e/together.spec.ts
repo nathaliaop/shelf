@@ -62,6 +62,27 @@ test("a game with DLCs has a tab for the ones you have, and the others stay fold
   await expect(sheet.getByText("Tap the ones you have.")).toBeVisible();
 });
 
+test("the DLC tab is there from the start and stays, with or without any", async ({ page }) => {
+  let answer = (): void => {};
+  const held = new Promise<void>((go) => (answer = go));
+  await page.route("**/api/about/dlc?*", async (r) => (await held, r.fulfill({ json: { dlcs: [] } })));
+  await openSample(page);
+  await goTo(page, "play", "playing");
+  const open = () => row(page, "Metaphor: ReFantazio").getByRole("button", { name: "Metaphor: ReFantazio", exact: true }).click();
+  await open();
+  const tab = page.getByRole("dialog").getByRole("button", { name: "DLCs", exact: true });
+  await tab.click();
+  await expect(page.getByText("Looking for its DLCs.")).toBeVisible();
+  answer();
+  await expect(page.getByText("No DLCs found.")).toBeVisible();
+  await expect(tab).toBeVisible();
+  // Known now, so the next time there is no tab to open for nothing.
+  await page.keyboard.press("Escape");
+  await open();
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "Metaphor: ReFantazio" })).toBeVisible();
+  await expect(tab).toHaveCount(0);
+});
+
 test("Steam's list of what you have marks the DLCs as each game is opened, and one taken off stays off", async ({ page }) => {
   await page.route("**/api/about/dlc?*", (r) => r.fulfill({ json: { dlcs: [{ id: "71", title: "Magic", coverUrl: null }, { id: "72", title: "Wild West", coverUrl: null }] } }));
   await openSample(page);

@@ -17,7 +17,7 @@ it("leaves out of a DLC's name what the page already says", () => {
 
 it("keeps the ones that are yours, once each, and which you played", () => {
   const game = [keepDlc(magic), keepDlc(magic), keepDlc(west), toggleDlc("1")].reduce((g, edit) => edit(g), makeItem({ kind: "game", title: "x", status: "active" }));
-  expect(game.dlcs).toEqual([{ ...magic, played: true, checked: false, guessed: true }, { ...west, played: false, checked: false, guessed: true }]);
+  expect(game.dlcs).toEqual([{ ...magic, played: true, checked: true, guessed: true }, { ...west, played: false, checked: false, guessed: true }]);
   expect(otherDlcs([magic, west, { ...west, id: "3" }], game.dlcs).map((d) => d.id)).toEqual(["3"]);
   // They travel to the other devices too.
   expect(toRows({ ...emptyLibrary(), items: [game] }).media_items[0]!["metadata_json"]).toMatchObject({ dlcs: game.dlcs });
@@ -32,6 +32,8 @@ it("asks about each DLC once: a game leaves the list when you say so, and comes 
   const done = checkDlcs(mine);
   expect(dlcsToCheck([done])).toEqual([]);
   expect(dlcsToCheck([keepDlc(west)(done)])).toHaveLength(1);
+  // Still in the list while you go through it.
+  expect(dlcsToCheck([done], [done.id])).toEqual([done]);
 });
 
 it("ticks the DLCs of a game you really played, and leaves the rest for you", () => {
@@ -56,6 +58,15 @@ it("ticks the ones that were here before too, unless you had begun to tick by ha
   const old = (played: boolean[]) => makeItem({ kind: "game", title: "x", status: "finished", dlcs: [magic, west].map((d, i) => ({ ...d, played: played[i]!, checked: false, guessed: false })) });
   expect(guessDlcs(old([false, false])).dlcs.map((d) => d.played)).toEqual([true, true]);
   expect(guessDlcs(old([true, false])).dlcs.map((d) => d.played)).toEqual([true, false]);
+});
+
+it("a tick alone stands too, before the end of the list is tapped", () => {
+  const game = keepDlc(west)(keepDlc(magic)(makeItem({ kind: "game", title: "x", status: "active", updatedAt: "2026-01-01T00:00:00.000Z" })));
+  const said = { ...toggleDlc("1")(game), updatedAt: "2026-01-02T00:00:00.000Z" };
+  const late = { ...game, updatedAt: "2026-01-03T00:00:00.000Z" };
+  const merged = mergeLibraries({ ...emptyLibrary(), items: [late] }, { ...emptyLibrary(), items: [said] }).items[0]!;
+  expect(merged.dlcs.map((d) => d.played)).toEqual([true, false]);
+  expect(dlcsToCheck([merged])).toHaveLength(1);
 });
 
 it("what you said of a DLC stands when another device saves its old copy of the game later", () => {

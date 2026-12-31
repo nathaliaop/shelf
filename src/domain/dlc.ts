@@ -45,13 +45,14 @@ export const dropDlc =
   (id: string): ItemEdit =>
   (item) => ({ ...item, dlcs: item.dlcs.filter((d) => d.id !== id) });
 
+/** A tap is your word on that one, so no other device undoes it, whether or not you go through the rest. */
 export const toggleDlc =
   (id: string): ItemEdit =>
-  (item) => ({ ...item, dlcs: item.dlcs.map((d) => (d.id === id ? { ...d, played: !d.played } : d)) });
+  (item) => ({ ...item, dlcs: item.dlcs.map((d) => (d.id === id ? { ...d, played: !d.played, checked: true } : d)) });
 
 /** You looked through the ones of this game: what has no tick was not played. */
 export const checkDlcs: ItemEdit = (item) => ({ ...item, dlcs: item.dlcs.map((d) => ({ ...d, checked: true })) });
 
-/** Games you started with a DLC you never said a word about. One bought later brings its game back. */
-export const dlcsToCheck = (items: MediaItem[]): MediaItem[] =>
-  items.filter((i) => i.status !== "queued" && i.dlcs.some((d) => !d.checked)).sort((a, b) => a.title.localeCompare(b.title));
+/** Games you started with a DLC you never said a word about, and the ones you are still going through. One bought later brings its game back. */
+export const dlcsToCheck = (items: MediaItem[], open: string[] = []): MediaItem[] =>
+  items.filter((i) => i.status !== "queued" && (open.includes(i.id) || i.dlcs.some((d) => !d.checked))).sort((a, b) => a.title.localeCompare(b.title));

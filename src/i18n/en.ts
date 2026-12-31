@@ -397,6 +397,8 @@ export const en = {
     doneNotes: "What stayed with you, if you like",
     achievements: "Achievements",
     dlcs: "DLCs",
+    dlcAsking: "Looking for its DLCs.",
+    dlcNone: "No DLCs found.",
     dlcPick: "Tap the ones you have.",
     dlcTick: "Tap the ones you played.",
     dlcPlayed: (played: number, total: number) => `${played} of ${total} played`,

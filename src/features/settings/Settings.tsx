@@ -156,6 +156,7 @@ export function Settings() {
   const steamOk = steamId === "" || isSteamId(steamId);
   return (
     <div className={css.page}>
+      <CloudGroup />
       <Group title={t().settings.paper}>
         <Filters
           label={t().settings.paper}
@@ -176,7 +177,6 @@ export function Settings() {
         <Select bare label={t().settings.homeCountry} value={settings.homeCountry} onChange={(homeCountry) => editSettings({ homeCountry })} options={countryOptions(settings.homeCountry)} />
         <p>{t().settings.homeHint}</p>
       </Group>
-      <CloudGroup />
       <ReaderSettings />
       <Group title={t().settings.history}>
         <Button tone="plain" onClick={() => openDialog({ type: "history" })}>

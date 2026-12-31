@@ -18,13 +18,13 @@ const Photo = ({ dlc }: { dlc: KnownDlc }) => (
 );
 
 /** The ones you have, each ticked once played. The rest of what the store sells stays folded, out of the way. */
-export function Dlcs({ item, known }: { item: MediaItem; known: KnownDlc[] }) {
+export function Dlcs({ item, known, asking }: { item: MediaItem; known: KnownDlc[]; asking: boolean }) {
   const mine = item.dlcs;
   /** Open while you pick the first ones, and it does not close on you after each. */
   const [unfolded, setUnfolded] = useState(!mine.length);
   const others = otherDlcs(known, mine);
   const played = mine.filter((d) => d.played).length;
-  const lead = !mine.length ? t().detail.dlcPick : played ? t().detail.dlcPlayed(played, mine.length) : t().detail.dlcTick;
+  const lead = !mine.length && !others.length ? (asking ? t().detail.dlcAsking : t().detail.dlcNone) : !mine.length ? t().detail.dlcPick : played ? t().detail.dlcPlayed(played, mine.length) : t().detail.dlcTick;
   const rest = (
     <ul className={css.grid}>
       {others.map((dlc) => (

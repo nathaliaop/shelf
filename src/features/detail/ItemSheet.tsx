@@ -96,6 +96,8 @@ export function ItemSheet({ id }: { id: string }) {
   const now = useToday();
   const wide = useWide();
   const { dlcs, asking } = useDlcs(item);
+  /** A page that opened without knowing keeps the tab to the end, whatever the answer, so no tab comes or goes. */
+  const [openedAsking] = useState(asking);
   useEffect(() => {
     for (const dlc of takeOwned(dlcs)) editItem(id, keepDlc(dlc));
   }, [id, dlcs]);
@@ -127,7 +129,7 @@ export function ItemSheet({ id }: { id: string }) {
   const panes: { value: Pane; label: string }[] = [
     ...(isMovie(item) ? [] : [{ value: "main" as const, label: mainLabel(item) }]),
     ...(hasAchievements(item) ? [{ value: "achievements" as const, label: t().detail.achievements }] : []),
-    ...(isGame(item) && (item.dlcs.length > 0 || dlcs.length > 0) ? [{ value: "dlcs" as const, label: t().detail.dlcs }] : []),
+    ...(isGame(item) && (openedAsking || item.dlcs.length > 0 || dlcs.length > 0) ? [{ value: "dlcs" as const, label: t().detail.dlcs }] : []),
     ...(onePage(item) ? [] : [{ value: "runs" as const, label: runsLabel(item) }]),
     ...(mediumOf(item) === "read" ? [{ value: "quotes" as const, label: t().quotes.tab }] : []),
     ...(item.highlights.some((h) => h.kind === "lookup") ? [{ value: "lookups" as const, label: t().quotes.lookups }] : []),
@@ -172,14 +174,13 @@ export function ItemSheet({ id }: { id: string }) {
       }
     >
       {!wide && status}
-      {/* While the DLCs are looked up their row is there already, so nothing jumps. */}
-      {(panes.length > 1 || asking) && <Tabs label={t().detail.about} options={panes} value={shown} onChange={(next) => {
+      {panes.length > 1 && <Tabs label={t().detail.about} options={panes} value={shown} onChange={(next) => {
         setPane(next);
         setEditing(false);
       }} />}
       {shown === "main" && !editing && <MainPane item={item} onAchievements={() => setPane("achievements")} />}
       {shown === "achievements" && <Achievements item={item} />}
-      {shown === "dlcs" && <Dlcs item={item} known={dlcs} />}
+      {shown === "dlcs" && <Dlcs item={item} known={dlcs} asking={asking} />}
       {shown === "runs" && !editing && (isMovie(item) ? <Viewings item={item} logging={logging} onLogged={() => setLogging(false)} /> : <Runs item={item} logging={logging} onLogged={() => setLogging(false)} />)}
       {shown === "quotes" && <BookQuotes key="quotes" item={item} kind="quote" />}
       {shown === "lookups" && <BookQuotes key="lookups" item={item} kind="lookup" />}
