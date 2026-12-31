@@ -52,16 +52,39 @@ export const Rows = ({ children }: { children: ReactNode }) => <div className={c
 export const Actions = ({ children }: { children: ReactNode }) => <div className={css.actions}>{children}</div>;
 
 /** The line above a list: filters on one side, things to do on the other. */
-export const Toolbar = ({ filters, children }: { filters?: ReactNode; children?: ReactNode }) => (
-  <div className={cx(css.toolbar, !filters && css.lone)}>
-    <div className={css.toolbarFilters}>{filters}</div>
-    {children && <div className={css.toolbarActions}>{children}</div>}
-  </div>
-);
-/** Turns the line above the list into a field that looks through the whole section. */
+export function Toolbar({ filters, children }: { filters?: ReactNode; children?: ReactNode }) {
+  const finding = useUi((s) => s.find !== null);
+  const typed = useUi((s) => Boolean(s.find?.trim()));
+  return (
+    <div data-toolbar className={cx(css.toolbar, !filters && css.lone, finding && css.finding)}>
+      {!typed && <div className={css.toolbarFilters}>{filters}</div>}
+      {children && <div className={css.toolbarActions}>{children}</div>}
+    </div>
+  );
+}
+/** Turns its button into a field that looks through the whole section, right beside the filter. */
 export function FindButton() {
-  const open = useUi((s) => s.find !== null);
-  if (open) return null;
+  const typed = useUi((s) => s.find);
+  if (typed !== null) {
+    return (
+      <div data-find className={css.field}>
+        <Icon name="search" size={24} />
+        <input
+          type="search"
+          autoFocus
+          enterKeyHint="search"
+          aria-label={t().common.find}
+          placeholder={t().common.find}
+          value={typed}
+          onChange={(e) => setFind(e.target.value)}
+          onKeyDown={(e) => e.key === "Escape" && setFind(null)}
+        />
+        <button type="button" aria-label={t().common.close} onClick={() => setFind(null)}>
+          <Icon name="close" />
+        </button>
+      </div>
+    );
+  }
   return (
     <button type="button" className={css.find} aria-label={t().common.find} onClick={() => setFind("")}>
       <Icon name="search" size={24} />

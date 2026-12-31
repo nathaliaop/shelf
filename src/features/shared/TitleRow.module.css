@@ -60,7 +60,7 @@
 }
 /* On a desk, a filter with nothing beside it goes up to the line of the page's name, if there is one in sight. */
 @media (min-width: 1000px) {
-  :global(main) > :not(h1, [data-find]) + .lone {
+  :global(main) > :not(h1) + .lone {
     /* Only as wide as what is in it: the way back is under the rest of the line. */
     width: fit-content;
     justify-self: end;
@@ -80,6 +80,21 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+.finding {
+  flex-wrap: nowrap;
+  gap: 8px 10px;
+}
+.finding .toolbarFilters {
+  flex: 0 0 auto;
+}
+.finding .toolbarActions {
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: flex-end;
+}
+.finding .toolbarActions > :not([data-find]) {
+  display: none;
 }
 .section {
   display: flex;
@@ -123,4 +138,51 @@
   border-radius: 10px 8px 11px 7px;
   background: var(--track);
   color: var(--ink);
+}
+.field {
+  flex: 1;
+  min-width: 0;
+  max-width: 520px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 11px;
+  border: 2px solid var(--ink);
+  border-radius: 10px 8px 11px 7px;
+  background: var(--track);
+}
+.field:focus-within {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.field > svg {
+  flex: none;
+}
+.field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 20px;
+}
+.field input::-webkit-search-cancel-button {
+  display: none;
+}
+.field button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+@media (min-width: 860px) {
+  .field {
+    flex: 0 1 420px;
+  }
 }

@@ -58,8 +58,6 @@ export function ShelfApp({ openDemo = false, connect }: Props) {
   const sync = useSync();
   const section = useUi((s) => s.route.section);
   const side = useUi((s) => s.side);
-  const finding = useUi((s) => s.find !== null);
-  /** The page stays under the empty field, and gives way to what was found. */
   const typed = useUi((s) => Boolean(s.find?.trim()));
   const whole = useUi((s) => s.whole);
   const wide = useWide();
@@ -91,13 +89,15 @@ export function ShelfApp({ openDemo = false, connect }: Props) {
     <>
       {welcomed || signedIn ? (
         <Chrome>
-          {finding && !side && !waiting && <Find />}
           {waiting ? (
             <EmptyPage title={sync.state === "error" ? t().settings.sync : t().settings.loadingDiary}>
               {sync.state === "error" ? t().settings.syncFailed(sync.error) : null}
             </EmptyPage>
           ) : (
-            (side || !typed) && <Page />
+            <>
+              <Page />
+              {typed && !side && <Find />}
+            </>
           )}
         </Chrome>
       ) : (

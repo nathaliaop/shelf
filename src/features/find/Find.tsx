@@ -14,9 +14,7 @@ import { Rows, SectionTitle } from "@/features/shared/TitleRow";
 import { MovieRow } from "@/features/watch/MovieRow";
 import { SeriesRow } from "@/features/watch/SeriesRow";
 import { CourseRow } from "@/features/watch/UpNext";
-import { setFind, useUi } from "@/store/uiStore";
-import { Icon } from "@/ui/Icon";
-import { cx } from "@/ui/cx";
+import { useUi } from "@/store/uiStore";
 import css from "./Find.module.css";
 
 interface Shelf {
@@ -62,29 +60,22 @@ export function Find() {
   const typed = useUi((s) => s.find ?? "");
   const section = useUi((s) => s.route.section);
   const { items } = useLibrary();
-  if (section === "year") return null;
+  if (section === "year" || !typed.trim()) return null;
   const by = (fits: (name: string, typed: string) => boolean): MediaItem[] =>
-    typed.trim() ? items.filter((i) => mediumOf(i) === section && [i.title, i.subtitle, i.creator].some((name) => fits(name, typed))).sort(byWarmth) : [];
+    items.filter((i) => mediumOf(i) === section && [i.title, i.subtitle, i.creator].some((name) => fits(name, typed))).sort(byWarmth);
   const exact = by(mentions);
   /** Only when nothing is written that way was it a slip. */
   const found = exact.length ? exact : by(almostHas);
   const shelves = shelvesOf(section).map((shelf) => ({ ...shelf, list: found.filter(shelf.has) }));
   return (
-    <>
-      <div data-find className={cx(css.field, !typed.trim() && css.over)}>
-        <Icon name="search" size={24} />
-        <input type="search" autoFocus enterKeyHint="search" aria-label={t().common.find} placeholder={t().common.find} value={typed} onChange={(e) => setFind(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setFind(null)} />
-        <button type="button" aria-label={t().common.close} onClick={() => setFind(null)}>
-          <Icon name="close" />
-        </button>
-      </div>
+    <div data-find-results className={css.results}>
       {shelves.map(({ title, list, rows }) => list.length > 0 && (
         <section key={title}>
           <SectionTitle>{title}</SectionTitle>
           {rows(list)}
         </section>
       ))}
-      {typed.trim() && !found.length && <p>{t().common.noMatch}</p>}
-    </>
+      {!found.length && <p>{t().common.noMatch}</p>}
+    </div>
   );
 }

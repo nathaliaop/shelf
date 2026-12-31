@@ -52,6 +52,7 @@ export function Chrome({ children }: { children: ReactNode }) {
   const side = useUi((s) => s.side);
   const whole = useUi((s) => s.whole);
   const cameFrom = useUi((s) => s.cameFrom);
+  const typed = useUi((s) => Boolean(s.find?.trim()));
   const wide = useWide();
   const syncFailed = useSync((s) => s.state === "error");
   const pending = useHasPending();
@@ -71,11 +72,11 @@ export function Chrome({ children }: { children: ReactNode }) {
           <IconButton icon="settings" label={syncFailed ? t().nav.settingsAlert : t().nav.settings} dot={pending ? t().nav.settingsPending : undefined} className={syncFailed ? css.alert : undefined} aria-current={side === "settings" ? "page" : undefined} onClick={() => openSide("settings")} />
         </div>
       </header>
-      <main className={css.main} data-page={side ?? addressOf(route, whole)}>
+      <main className={css.main} data-page={side ?? addressOf(route, whole)} data-finding={typed && !side ? "" : undefined}>
         {side ? (
           <h1 className={css.title}>{t()[side].title}</h1>
         ) : wide && !whole ? (
-          <div className={css.back}>
+          <div data-back className={css.back}>
             <IconButton icon="left" label={t().nav.back(cameFrom ? nameOf(cameFrom) : t().sections[route.section])} onClick={() => (cameFrom ? goBack() : goSection(route.section))} />
             <h1>{t().tabs[route.tab]}</h1>
           </div>
@@ -91,7 +92,7 @@ export function Chrome({ children }: { children: ReactNode }) {
               onChange={(tab) => goSection(route.section, tab)}
             />
             {cameFrom && (
-              <button type="button" className={css.wayBack} aria-label={t().nav.back(nameOf(cameFrom))} onClick={goBack}>
+              <button data-back type="button" className={css.wayBack} aria-label={t().nav.back(nameOf(cameFrom))} onClick={goBack}>
                 <Icon name="left" size={18} /> {nameOf(cameFrom)}
               </button>
             )}
