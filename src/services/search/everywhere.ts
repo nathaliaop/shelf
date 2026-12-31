@@ -3,6 +3,8 @@ import { normalizeTitle } from "@/domain/text";
 import type { Category, MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { errorText } from "@/i18n/errors";
+import { STANDALONE } from "../capabilities";
+import { askSpelling } from "../wikipedia";
 import { canSearch, searchTitles } from ".";
 import type { SearchHit } from "./types";
 
@@ -16,6 +18,8 @@ export interface Found {
   done: boolean;
   /** Where the answer has not come from yet. */
   waiting: Category[];
+  /** What was looked for in the end, when what was typed had a slip in it. */
+  meant?: string;
 }
 
 const names = (hit: SearchHit): string[] => [hit.title, hit.subtitle].map(normalizeTitle).filter(Boolean);
@@ -29,6 +33,9 @@ export function distance(hit: SearchHit, query: string): number {
   const all = names(hit);
   return [...all, ...shortNames(hit)].includes(q) ? 0 : all.some((n) => n.startsWith(q)) ? 1 : all.some((n) => n.includes(q)) ? 2 : 3;
 }
+
+/** Has what was typed in its name, or is by who was typed. */
+export const isMeant = (hit: SearchHit, query: string): boolean => distance(hit, query) < 3 || normalizeTitle(hit.creator).includes(normalizeTitle(query));
 
 /** Closest titles first. Among those, the ones everybody knows, then the first of each place and then the second, beginning with the kind you were looking at: ten shows of one name never hide the game. */
 export function rank(lists: SearchHit[][], query: string, first: Category): SearchHit[] {
@@ -85,5 +92,11 @@ export async function searchEverywhere(query: string, first: Category, signal: A
     ),
   );
   clearTimeout(timer);
-  tell(true);
+  const all = [...shown, ...waiting.flat()];
+  const meant = STANDALONE || problems.size === asked.length || all.some((hit) => isMeant(hit, query)) ? null : await askSpelling(query);
+  if (!meant || signal.aborted) return tell(true);
+  const again = await Promise.all(asked.map((category) => searchTitles(meant, category, signal).catch(() => [])));
+  const right = withoutTwins(rank(again, meant, first));
+  if (!right.some((hit) => isMeant(hit, meant))) return tell(true);
+  if (!signal.aborted) onFound({ hits: right, problems: [...problems], done: true, waiting: [], meant });
 }

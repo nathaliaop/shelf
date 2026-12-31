@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { mediumOf } from "@/domain/kinds";
 import { byWarmth } from "@/domain/stats";
 import { mentions } from "@/domain/text";
+import { almostHas } from "@/domain/typos";
 import type { MediaItem, Medium } from "@/domain/types";
 import { t } from "@/i18n";
 import { BELONGS as OF_PLAY, BacklogRows, FinishedRows, PlayingRow } from "@/features/play/Play";
@@ -61,7 +62,11 @@ export function Find() {
   const section = useUi((s) => s.route.section);
   const { items } = useLibrary();
   if (section === "year") return null;
-  const found = typed.trim() ? items.filter((i) => mediumOf(i) === section && [i.title, i.subtitle, i.creator].some((name) => mentions(name, typed))).sort(byWarmth) : [];
+  const by = (fits: (name: string, typed: string) => boolean): MediaItem[] =>
+    typed.trim() ? items.filter((i) => mediumOf(i) === section && [i.title, i.subtitle, i.creator].some((name) => fits(name, typed))).sort(byWarmth) : [];
+  const exact = by(mentions);
+  /** Only when nothing is written that way was it a slip. */
+  const found = exact.length ? exact : by(almostHas);
   const shelves = shelvesOf(section).map((shelf) => ({ ...shelf, list: found.filter(shelf.has) }));
   return (
     <>

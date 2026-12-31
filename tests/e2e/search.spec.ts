@@ -300,3 +300,29 @@ test("the shelf stays under the search field until something is typed", async ({
   await page.getByRole("searchbox", { name: "Search here" }).fill("");
   await expect(titles).toHaveCount(before);
 });
+
+test("a slip of the finger still finds a title of yours", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "play", "playing");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  const field = page.getByRole("searchbox");
+  await field.fill("metafor refantasio");
+  await expect(row(page, "Metaphor: ReFantazio")).toBeVisible();
+  await field.fill("metabolism");
+  await expect(row(page, "Metaphor: ReFantazio")).toHaveCount(0);
+});
+
+test("a new title written wrong is looked for as it is written", async ({ page }) => {
+  const asked = new Set<string>();
+  await page.route("**/api/search?**", (r) => {
+    const at = new URL(r.request().url()).searchParams;
+    asked.add(at.get("q")!);
+    return r.fulfill({ json: { hits: at.get("q") === "Interstellar" && at.get("category") === "movies" ? [hit("movie", "Interstellar", 2014)] : [] } });
+  });
+  await page.route("https://*.wikipedia.org/**", (r) => r.fulfill({ json: ["intersteler", ["Interstellar (film)", "Interstellar travel"], [], []] }));
+  await openSample(page);
+  await page.getByRole("button", { name: "+ Add" }).click();
+  await page.getByRole("searchbox").fill("intersteler");
+  await expect(page.getByRole("dialog").getByRole("listitem")).toContainText(/Interstellar/);
+  expect([...asked]).toEqual(["intersteler", "Interstellar"]);
+});

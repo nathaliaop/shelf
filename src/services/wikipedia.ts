@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { normalizeTitle, opening } from "@/domain/text";
+import { almostHas } from "@/domain/typos";
 import type { Locale } from "@/i18n";
 
 const schema = z.object({ query: z.object({ pages: z.array(z.object({ title: z.string(), index: z.number(), extract: z.string().default("") })) }).optional() });
@@ -37,4 +38,22 @@ export async function askWikipedia(sought: Sought, lang: Locale): Promise<string
   if (!response.ok) return "";
   const pages = schema.parse(await response.json()).query?.pages ?? [];
   return articleFor(pages.sort((a, b) => a.index - b.index), sought);
+}
+
+/** The name of the closest article, without what tells namesakes apart. */
+export const spelledRight = (names: string[], typed: string): string | null =>
+  names.map((name) => name.replace(/\s*\([^)]*\)$/, "")).find((name) => almostHas(name, typed) && normalizeTitle(name) !== normalizeTitle(typed)) ?? null;
+
+const suggestions = z.tuple([z.string(), z.array(z.string())]).rest(z.unknown());
+const PATIENCE = 3000;
+/** What somebody meant to type, when no catalogue knows it as it was written. The whole world is there, mistakes and all. */
+export async function askSpelling(typed: string): Promise<string | null> {
+  const ask = async (lang: Locale): Promise<string[]> => {
+    const url = new URL(`https://${lang}.wikipedia.org/w/api.php`);
+    url.search = new URLSearchParams({ action: "opensearch", format: "json", origin: "*", profile: "fuzzy", limit: "8", search: typed }).toString();
+    const response = await fetch(url, { signal: AbortSignal.timeout(PATIENCE) });
+    return response.ok ? suggestions.parse(await response.json())[1] : [];
+  };
+  const answers = await Promise.all((["en", "pt"] as const).map((lang) => ask(lang).catch(() => [])));
+  return spelledRight(answers.flat(), typed);
 }

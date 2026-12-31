@@ -1,9 +1,12 @@
 import { countryCode } from "@/domain/schema";
 import { normalizeTitle } from "@/domain/text";
+import { today } from "@/domain/dates";
 import { isBook } from "@/domain/kinds";
-import type { MediaItem } from "@/domain/types";
+import { datedFinish } from "@/domain/mutations";
+import { lastFinished } from "@/domain/progress";
+import type { IsoDate, MediaItem } from "@/domain/types";
 import { parseCsv } from "./csv";
-import { bookTitle } from "./history";
+import { bookTitle, toDay } from "./history";
 import type { TextFile } from "./zip";
 
 /** What a list says about a title you already have. */
@@ -11,12 +14,13 @@ export interface Fill {
   title: string;
   country: string | null;
   coverUrl: string | null;
+  finishedAt: IsoDate | null;
 }
 
-const ONLY = ["title", "country", "cover"];
+const ONLY = ["title", "country", "cover", "finished"];
 const nameOf = (title: string): string => normalizeTitle(bookTitle(title));
 
-/** A list of titles with only a country or a cover beside them. Null for any other file. */
+/** A list of titles with only a country, a cover or the day they ended beside them. Null for any other file. */
 export function parseFill({ text }: TextFile): Fill[] | null {
   const rows = parseCsv(text);
   const columns = Object.keys(rows[0] ?? {});
@@ -25,6 +29,7 @@ export function parseFill({ text }: TextFile): Fill[] | null {
     title: row.title ?? "",
     country: countryCode.safeParse((row.country ?? "").toUpperCase()).data ?? null,
     coverUrl: /^https:\/\/\S+$/.test(row.cover ?? "") ? row.cover! : null,
+    finishedAt: toDay(row.finished ?? ""),
   }));
 }
 
@@ -36,7 +41,10 @@ export function fillIn(items: MediaItem[], fills: Fill[]): MediaItem[] {
     if (!fill) return [];
     const country = item.country ?? fill.country;
     const coverUrl = item.coverUrl ?? fill.coverUrl;
-    return country === item.country && coverUrl === item.coverUrl ? [] : [{ ...item, country, coverUrl }];
+    const date = item.status === "finished" && !lastFinished(item) ? fill.finishedAt : null;
+    if (country === item.country && coverUrl === item.coverUrl && !date) return [];
+    const filled = { ...item, country, coverUrl };
+    return [date ? datedFinish(date, today())(filled) : filled];
   });
 }
 

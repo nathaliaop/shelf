@@ -1,6 +1,5 @@
 import { categoryOf } from "@/domain/kinds";
-import { normalizeTitle } from "@/domain/text";
-import { distance } from "./everywhere";
+import { distance, isMeant } from "./everywhere";
 import type { SearchHit } from "./types";
 
 /**
@@ -9,8 +8,7 @@ import type { SearchHit } from "./types";
  * While places are still to answer, only what is sure to stay shows: nothing leaves the page when the next one comes.
  */
 export function shortlist(hits: SearchHit[], query: string, done = true): { best: SearchHit[]; rest: SearchHit[] } {
-  const q = normalizeTitle(query);
-  const meant = hits.filter((h) => distance(h, query) < 3 || normalizeTitle(h.creator).includes(q));
+  const meant = hits.filter((h) => isMeant(h, query));
   const covered = meant.filter((h) => h.coverUrl);
   // The very title, even without a cover, when no other of its kind has one: the film of a book is not the book.
   const isExact = (h: SearchHit): boolean => distance(h, query) === 0;

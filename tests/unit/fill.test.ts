@@ -1,6 +1,6 @@
 import { parseOwned } from "@/services/imports/steamOwned";
 import { expect, it } from "vitest";
-import { makeItem } from "@/domain/factory";
+import { makeItem, makeRun } from "@/domain/factory";
 import { fillIn, parseFill, tidyNames } from "@/services/imports/fill";
 
 const file = (text: string) => ({ name: "gaps.csv", text });
@@ -10,6 +10,13 @@ it("fills in only what is missing, on titles that are already here", () => {
   const game = makeItem({ kind: "game", title: "Moonlight Bakery" });
   const book = makeItem({ kind: "book_fiction", title: "Dom Casmurro", country: "BR", coverUrl: "https://mine/x.jpg" });
   expect(fillIn([game, book], fills)).toEqual([{ ...game, country: "BR", coverUrl: "https://a.b/c.jpg" }]);
+});
+
+it("gives a day to what ended nobody knows when, and to nothing else", () => {
+  const fills = parseFill(file("title,country,finished\nOne,,24/11/2015\nTwo,BR,24/11/2015\nThree,,24/11/2015\n"))!;
+  const book = (title: string, more = {}) => makeItem({ kind: "book_fiction", title, status: "finished", runs: [makeRun({})], ...more });
+  const items = [book("One"), book("Two", { runs: [makeRun({ finishedAt: "2020-01-01" })] }), book("Three", { status: "queued", runs: [] })];
+  expect(fillIn(items, fills).map((i) => [i.title, i.country, i.runs.at(-1)?.finishedAt])).toEqual([["One", null, "2015-11-24"], ["Two", "BR", "2020-01-01"]]);
 });
 
 it("leaves every other file to those who read it", () => {

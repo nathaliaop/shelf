@@ -6,6 +6,7 @@ import { CATEGORIES, isSeries } from "@/domain/kinds";
 import { doneBefore, startRun } from "@/domain/mutations";
 import { makePlanItem, plannable } from "@/domain/plan";
 import { isTyping } from "@/domain/text";
+import { almostHas } from "@/domain/typos";
 import type { Category, IsoDate, MediaItem, Quarter } from "@/domain/types";
 import { t } from "@/i18n";
 import { errorText } from "@/i18n/errors";
@@ -14,7 +15,7 @@ import { useLibrary, useToday } from "@/features/shared/hooks";
 import { STANDALONE } from "@/services/capabilities";
 import { applyDetails, fetchDetails, hitToItem, isSameTitle } from "@/services/search";
 import { picturesReady, shortlist, smallCover } from "@/services/search/shortlist";
-import { isOf, searchEverywhere, type Found } from "@/services/search/everywhere";
+import { isMeant, isOf, searchEverywhere, type Found } from "@/services/search/everywhere";
 import { addPlan, editItem, putItems } from "@/store/shelfStore";
 import { notify } from "@/store/toastStore";
 import { closeDialog, openItem, showItem } from "@/store/uiStore";
@@ -50,7 +51,7 @@ function useSearch(query: string, first: Category, only: Category | null): Found
     let latest = 0;
     const show = async (next: Found): Promise<void> => {
       const turn = ++latest;
-      await picturesReady(shortlist(next.hits, query, next.done).best.slice(0, IN_SIGHT).flatMap((hit) => (hit.coverUrl ? smallCover(hit.coverUrl) : [])));
+      await picturesReady(shortlist(next.hits, next.meant ?? query, next.done).best.slice(0, IN_SIGHT).flatMap((hit) => (hit.coverUrl ? smallCover(hit.coverUrl) : [])));
       if (turn === latest && !controller.signal.aborted) setFound(next);
     };
     const timer = setTimeout(() => void searchEverywhere(query, first, controller.signal, (next) => void show(next), only), STANDALONE ? 0 : 450);
@@ -122,10 +123,14 @@ export function AddSheet({ initial, plan, like }: { initial: Category; plan?: { 
     closeDialog();
   };
   const [upTo, setUpTo] = useState(AT_FIRST);
-  const have = (plan ? plannable(library, plan.year) : text.length > 1 ? library.items : []).filter((i) => fits(i) && isTyping([i.title, i.subtitle], text));
+  const yours = (plan ? plannable(library, plan.year) : text.length > 1 ? library.items : []).filter(fits);
+  const written = yours.filter((i) => isTyping([i.title, i.subtitle], text));
+  /** Written some other way only once nothing is written like that anywhere. */
+  const slipped = search?.done && !written.length && !search.hits.some((hit) => isMeant(hit, text));
+  const have = slipped ? yours.filter((i) => [i.title, i.subtitle].some((name) => almostHas(name, text))) : written;
   const mine = have.slice(0, plan ? upTo : AT_FIRST);
   const [all, showAll] = useState("");
-  const { best, rest } = shortlist((search?.hits ?? []).filter(fits), text, search?.done);
+  const { best, rest } = shortlist((search?.hits ?? []).filter(fits), search?.meant ?? text, search?.done);
   const isNew = (hit: MediaItem): boolean => !have.some((i) => isSameTitle(i, hit));
   const more = rest.map(hitToItem).filter(isNew);
   const shown = [...best.map(hitToItem).filter(isNew), ...(all === text ? more : [])];
