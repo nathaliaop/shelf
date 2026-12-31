@@ -29,7 +29,14 @@ export function EditForm({ item, onDone }: { item: MediaItem; onDone: () => void
         onDone();
       }}
     >
-      <YourFields item={{ ...item, ...patch }} onChange={(more) => setPatch({ ...patch, ...more })} />
+      <YourFields
+        item={{ ...item, ...patch }}
+        onChange={({ coverUrl, ...more }) => {
+          // A cover is chosen by looking at it: there is nothing left to confirm.
+          if (coverUrl !== undefined) editItem(item.id, (i) => ({ ...i, coverUrl }));
+          setPatch({ ...patch, ...more });
+        }}
+      />
       {!isCourse(item) && (
         <Select
           label={t().detail.country}

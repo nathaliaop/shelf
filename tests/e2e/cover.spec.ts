@@ -63,3 +63,17 @@ test("a book can have the cover of any of its editions, chosen while adding it",
   await goTo(page, "read", "want");
   await expect(row(page, "The Name of the Wind").locator("img")).toHaveAttribute("src", /\/2-L/);
 });
+
+test("a cover chosen for a book already on the shelf is kept at once, with nothing to save", async ({ page }) => {
+  await page.route("**/api/covers?**", (r) => r.fulfill({ json: { covers: [] } }));
+  await openSample(page);
+  await goTo(page, "read", "reading");
+  await page.getByRole("article").first().getByRole("heading").getByRole("button").click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "Edit", exact: true }).click();
+  await sheet.getByRole("group", { name: "Cover" }).locator("input[type=file]").setInputFiles("public/icon-512.png");
+  await expect(sheet.getByRole("group", { name: "Cover" }).locator("img")).toHaveAttribute("src", /^data:image\/jpeg/);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("article").first().locator("img").first()).toHaveAttribute("src", /^data:image\/jpeg/);
+  await saved(page, "data:image/jpeg");
+});
