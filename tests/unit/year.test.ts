@@ -46,7 +46,10 @@ describe("stats on the sample shelf", () => {
   it("adds up, and leaves courses out of the total", () => {
     expect(stats.groups.reduce((s, g) => s + g.mins, 0)).toBeCloseTo(stats.totalMins);
     expect(sumMins(stats.months.all)).toBeCloseTo(stats.totalMins);
-    expect(stats.courses.mins).toBeGreaterThan(0);
+    const course = makeItem({ kind: "course", title: "x", runs: [makeRun({ startedAt: "2026-01-02", timeMins: 90 })] });
+    const more = yearStats({ ...sample, items: [...sample.items, course] }, 2026, NOW);
+    expect(more.courses.mins).toBeCloseTo(90);
+    expect(more.totalMins).toBeCloseTo(stats.totalMins);
   });
   it("counts technical books as study, not among the books read", () => {
     const manual = makeItem({ kind: "book_technical", title: "x", totalUnits: 500, status: "finished", runs: [makeRun({ startedAt: "2026-01-02", finishedAt: "2026-02-02", progress: 40, timeMins: 90 })] });

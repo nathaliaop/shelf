@@ -71,7 +71,7 @@ export function Find() {
   const shelves = shelvesOf(section).map((shelf) => ({ ...shelf, list: found.filter(shelf.has) }));
   return (
     <>
-      <div className={cx(css.field, !typed.trim() && css.over)}>
+      <div data-find className={cx(css.field, !typed.trim() && css.over)}>
         <Icon name="search" size={24} />
         <input type="search" autoFocus enterKeyHint="search" aria-label={t().common.find} placeholder={t().common.find} value={typed} onChange={(e) => setFind(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setFind(null)} />
         <button type="button" aria-label={t().common.close} onClick={() => setFind(null)}>

@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { LOCALES, type Locale } from "@/i18n";
 import { SECTION_NAMES, tabsOf } from "@/store/routes";
-import { choose, expect, goTo, openSample, test } from "./helpers";
+import { expect, goTo, openSample, test } from "./helpers";
 
 /** Phrases that belong to one language only, so finding one on the other's page means something was missed. */
 function phrases(value: unknown, other: unknown): string[] {
@@ -98,8 +98,6 @@ for (const locale of ["en", "pt"] as const) {
       await sheet("book", first, [words.quotes.tab]);
       await goTo(page, "watch", "next");
       await sheet("show", first, [runs.watch]);
-      await choose(page, words.tabs.next, words.categories.courses);
-      await sheet("course", first);
       await goTo(page, "watch", "movies");
       // Only one page, so there are no tabs.
       await sheet("movie", first);

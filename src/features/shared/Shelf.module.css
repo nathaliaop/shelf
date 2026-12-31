@@ -25,27 +25,38 @@
 .head h2 button:hover svg {
   translate: 5px 0;
 }
-/* One wide shelf fills a line. Short ones stand side by side. */
+/* Shelves stand side by side, each as wide as what is on it, with more room between two of them than between two photos. */
 .shelves {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px 18px;
-  align-items: start;
+  --gap: 18px;
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 64px;
+  align-items: flex-start;
 }
 .shelf {
-  display: grid;
-  grid-template-columns: subgrid;
-}
-.shelf > * {
-  grid-column: 1 / -1;
+  /* Seven photos to a line, with room for two shelves on it. */
+  --photo: calc((100cqw - 5 * var(--gap) - 64px) / 7);
+  flex: none;
+  max-width: 100%;
 }
 .photos {
   --photo-w: 100%;
   --photo-h: 118px;
-  display: grid;
-  grid-template-columns: subgrid;
-  align-items: start;
+  display: flex;
+  gap: var(--gap);
+  align-items: flex-start;
   padding: 16px 0 10px;
+}
+/* A full line goes from edge to edge. */
+.photos:has(> :nth-child(7)) {
+  width: 100cqw;
+  justify-content: space-between;
+  gap: 0;
+}
+.photos > li {
+  flex: none;
+  width: var(--photo);
 }
 .photos button {
   width: 100%;

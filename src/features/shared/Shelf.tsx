@@ -11,8 +11,13 @@ import css from "./Shelf.module.css";
 
 /** As many photos as fit in one line of a wide page. */
 const FITS = 7;
-/** Leaves room for the heading. */
+/** What a heading takes, in photos. */
 const SHORTEST = 2;
+/** How many photos still fit on the line of a shelf that has `taken`; a whole line when too few would. */
+export function roomBeside(taken: number): number {
+  const left = taken ? FITS - Math.max(SHORTEST, taken) : FITS;
+  return left < SHORTEST ? FITS : left;
+}
 
 export const Shelves = ({ children }: { children: ReactNode }) => <div className={css.shelves}>{children}</div>;
 
@@ -48,7 +53,7 @@ export function Shelf({ title, items, onOpen, mixed, note = noteOf, onPick = (it
   if (!items.length) return null;
   const shown = items.slice(0, FITS);
   return (
-    <section className={css.shelf} style={{ gridColumn: `span ${Math.max(SHORTEST, shown.length)}` }}>
+    <section className={css.shelf}>
       <ShelfTitle onOpen={onOpen}>{title}</ShelfTitle>
       <ul className={css.photos}>
         {shown.map((item, i) => (

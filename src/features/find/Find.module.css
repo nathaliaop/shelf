@@ -46,8 +46,11 @@
     place-self: start end;
     width: 420px;
   }
-  /* Its own height and the space after it. */
+  /* Takes no room: not its own height, nor the space the page leaves after it. */
   .over {
-    margin-bottom: -58px;
+    margin-bottom: -44px;
+  }
+  .over + * {
+    margin-top: -14px;
   }
 }

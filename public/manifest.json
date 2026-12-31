@@ -4,8 +4,8 @@
   "description": "A scrapbook for everything you read, watch and play.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fafcff",
-  "theme_color": "#fafcff",
+  "background_color": "#6d1a27",
+  "theme_color": "#6d1a27",
   "icons": [
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
