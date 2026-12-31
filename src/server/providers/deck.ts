@@ -30,7 +30,7 @@ const NOTES: Record<string, DeckReport["notes"][number]> = {
 };
 const VALVE: Record<number, DeckReport["valve"]> = { 1: "unsupported", 2: "playable", 3: "verified" };
 
-async function steamId(title: string): Promise<string | null> {
+export async function steamId(title: string): Promise<string | null> {
   const url = new URL("https://store.steampowered.com/api/storesearch/");
   url.search = new URLSearchParams({ term: title, cc: "US", l: "en" }).toString();
   const { items } = await getJson("Steam", url, storeSchema);

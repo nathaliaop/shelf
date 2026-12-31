@@ -73,7 +73,7 @@ test("a quote from a paper book is typed, corrected, starred and removed", async
   await sheet.getByRole("button", { name: "Save" }).click();
   await sheet.getByRole("button", { name: "Favourite quote of this book" }).click();
   await saved(page, "Typed by hand");
-  await sheet.getByRole("button", { name: "Progress" }).click();
+  await sheet.getByRole("button", { name: "Overview" }).click();
   await expect(sheet.getByText("“Typed by hand”")).toBeVisible();
   await sheet.getByRole("button", { name: "Highlights" }).click();
   await sheet.getByRole("article").getByText("Typed by hand").click();
@@ -92,7 +92,7 @@ test("a book KOReader follows asks for nothing", async ({ page }) => {
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByText("KOReader keeps your place and your reading time.")).toBeVisible();
   await expect(sheet.getByLabel("Percent read")).toHaveCount(0);
-  await sheet.getByRole("button", { name: "Readings" }).click();
+  await expect(sheet.getByRole("heading", { name: "Readings" })).toBeVisible();
   // Dates and time write themselves. Only the note is yours.
   await sheet.getByRole("listitem").getByRole("button", { name: "Notes" }).click();
   await expect(sheet.getByRole("listitem").locator("input, textarea")).toHaveCount(1);

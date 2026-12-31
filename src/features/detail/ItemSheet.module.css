@@ -66,6 +66,46 @@
   display: grid;
   gap: 14px;
 }
+.stack h3 {
+  font-size: 23px;
+}
+/* What comes next beside what not to miss. One of them alone has the whole line. */
+.pair {
+  display: grid;
+  gap: 18px 24px;
+}
+.pair:empty {
+  display: none;
+}
+.all {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 17px;
+  text-decoration: underline;
+}
+.sticky label {
+  font-size: 23px;
+}
+.sticky textarea {
+  min-height: 78px;
+  margin-top: 5px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 0;
+  background: var(--sticky);
+  color: var(--card-ink);
+  box-shadow: 0 2px 6px var(--shadow);
+  rotate: -0.6deg;
+  resize: none;
+  field-sizing: content;
+}
+.sticky textarea::placeholder {
+  color: inherit;
+  opacity: 0.65;
+}
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -236,6 +276,9 @@
   white-space: pre-line;
 }
 @media (min-width: 860px) {
+  .pair:has(> :nth-child(2)) {
+    grid-template-columns: 1.3fr 1fr;
+  }
   .head {
     --photo-w: 190px;
     --photo-h: 236px;

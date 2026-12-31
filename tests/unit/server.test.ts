@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as audiobook } from "@/app/api/audiobook/route";
 import { GET as countries } from "@/app/api/countries/route";
 import { GET as covers } from "@/app/api/covers/route";
+import { GET as about } from "@/app/api/about/route";
 import { GET as deck } from "@/app/api/deck/route";
 import { GET as details } from "@/app/api/details/route";
 import { GET as search } from "@/app/api/search/route";
@@ -159,6 +160,15 @@ describe("details", () => {
     expect((await call(deck, "title=Bloodborne")).body).toMatchObject({ valve: null, app: null });
     wire({});
     expect((await call(deck, "title=x&steam=9")).status).toBe(502);
+  });
+  it("says what a game is about in your language, found by name when it has no Steam id", async () => {
+    const info = { response: { store_items: [{ basic_info: { short_description: " Suba a montanha. " } }] } };
+    wire({ storesearch: { items: [{ id: 504230, name: "Celeste", type: "app" }] }, GetItems: info });
+    expect((await call(about, "title=Celeste&lang=pt")).body).toEqual({ about: "Suba a montanha." });
+    expect(asked.at(-1)?.searchParams.get("input_json")).toMatch(/504230.*brazilian/);
+    wire({ storesearch: { items: [] } });
+    expect((await call(about, "title=Bloodborne&lang=en")).body).toEqual({ about: "" });
+    expect((await call(about, "title=x&lang=fr")).status).toBe(400);
   });
   it("finds an audiobook's length, only of the same book read whole", async () => {
     const product = (title: string, mins: number, author = "Andy Weir", format_type = "unabridged") => ({ title, runtime_length_min: mins, format_type, authors: [{ name: author }] });

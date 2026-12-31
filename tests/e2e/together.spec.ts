@@ -20,3 +20,20 @@ test("a name written in Edit shows by the title, in the filter and in the plan",
   await expect(page.getByRole("heading", { name: "With Bia" })).toBeVisible();
   await expect(page.locator("section").filter({ has: page.getByRole("heading", { name: "With Bia" }) }).getByRole("button")).toHaveCount(1);
 });
+
+test("a game has everything on one page", async ({ page }) => {
+  await page.route("**/api/about?*", (r) => r.fulfill({ json: { about: "Escape from the Underworld." } }));
+  await openSample(page);
+  await goTo(page, "play", "playing");
+  await row(page, "Metaphor: ReFantazio").getByRole("button", { name: "Metaphor: ReFantazio", exact: true }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText("Escape from the Underworld.")).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "Playthroughs" })).toBeVisible();
+  await expect(sheet.getByRole("group", { name: "About this title" }).getByRole("button")).toHaveText(["Overview", "Achievements"]);
+  await sheet.getByLabel("Do not miss").fill("The library");
+  await sheet.getByLabel("Do not miss").blur();
+  await sheet.getByRole("button", { name: "See all" }).click();
+  await expect(sheet.getByLabel("Add one")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(row(page, "Metaphor: ReFantazio")).toContainText("The library");
+});

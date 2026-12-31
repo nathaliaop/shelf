@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { parsePeople } from "@/domain/company";
 import { isIsoDate } from "@/domain/dates";
-import { categoryOf, isMovie } from "@/domain/kinds";
+import { categoryOf, isMovie, mediumOf } from "@/domain/kinds";
 import { logViewing, removeRun, updateRun } from "@/domain/mutations";
 import type { MediaItem, Run } from "@/domain/types";
 import { t } from "@/i18n";
@@ -112,7 +112,16 @@ function RunRow({ run, movie, onEdit }: { run: Run; movie: boolean; onEdit: () =
   );
 }
 
-export function Runs({ item, logging, onLogged }: { item: MediaItem; logging: boolean; onLogged: () => void }) {
+/** The same under its own heading, on a page with other things. Nothing before the first time. */
+export const Log = ({ item }: { item: MediaItem }) =>
+  item.runs.length > 0 && (
+    <section>
+      <h3>{t().detail.runs[mediumOf(item)]}</h3>
+      <Runs item={item} />
+    </section>
+  );
+
+export function Runs({ item, logging = false, onLogged = () => {} }: { item: MediaItem; logging?: boolean; onLogged?: () => void }) {
   const [editing, setEditing] = useState<string | null>(null);
   const movie = isMovie(item);
   return (

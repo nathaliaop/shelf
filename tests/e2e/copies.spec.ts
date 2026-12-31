@@ -44,7 +44,7 @@ test("with a book on paper and on the Kindle, a quote says which page it means",
   await sheet.getByRole("button", { name: "Highlights" }).click();
   const place = sheet.getByText(/^p\. \d+/).first();
   await expect(place).not.toContainText("Physical");
-  await sheet.getByRole("button", { name: "Progress" }).click();
+  await sheet.getByRole("button", { name: "Overview" }).click();
   await sheet.getByRole("button", { name: "Edit", exact: true }).click();
   await sheet.getByRole("button", { name: "Add another copy" }).click();
   await sheet.getByRole("button", { name: "Save", exact: true }).click();

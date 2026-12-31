@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { isGame } from "@/domain/kinds";
 import { addGoal, removeGoal, settleCompletion, toggleAchievement, toggleGoal } from "@/domain/mutations";
-import { aimsFor100, completion, isComplete100, totalMins } from "@/domain/progress";
+import { aimsFor100, completion, isComplete100, openRun, totalMins } from "@/domain/progress";
 import type { Achievement, MediaItem } from "@/domain/types";
 import { hoursByPlatform } from "@/features/shared/describe";
 import { useToday } from "@/features/shared/hooks";
@@ -11,11 +11,13 @@ import { ProgressLine } from "@/features/shared/ProgressLine";
 import { RunsOn } from "@/features/shared/RunsOn";
 import { t } from "@/i18n";
 import { hours, percentText, shortDate } from "@/i18n/format";
+import { useAbout } from "@/services/about";
 import { editItem } from "@/store/shelfStore";
 import { Button, IconButton } from "@/ui/Button";
 import { TextArea, TextField } from "@/ui/controls";
 import { CheckBox, Stamp } from "@/ui/marks";
 import { HoursButton } from "./HoursButton";
+import { Log } from "./Runs";
 import css from "./ItemSheet.module.css";
 
 function Goals({ item }: { item: MediaItem }) {
@@ -91,27 +93,60 @@ function HundredList({ item }: { item: MediaItem }) {
 function PlayTime({ item }: { item: MediaItem }) {
   const split = hoursByPlatform(item);
   const mins = totalMins(item);
+  const since = openRun(item)?.startedAt;
   const canLog = item.status === "active" || item.status === "finished";
-  if (!mins && !canLog) return null;
+  if (!mins && !canLog && !item.deck) return null;
   return (
     <div className={css.row}>
       {mins > 0 && <Stamp>{hours(mins)}</Stamp>}
       {split && <span>{split}</span>}
+      {since && <span>{t().describe.since(shortDate(since))}</span>}
+      <RunsOn item={item} />
       {canLog && <HoursButton item={item} />}
     </div>
   );
 }
 
+const NEXT = 3;
+/** The few things nearest at hand on the way to 100%: your own goals, then what most players have. */
+function NearBy({ item, onAll }: { item: MediaItem; onAll: () => void }) {
+  const now = useToday();
+  const goals = item.checklist.filter((g) => !g.done).slice(0, NEXT);
+  const list = item.achievements.filter((a) => !a.unlocked).sort((a, b) => (b.rarity ?? 0) - (a.rarity ?? 0));
+  if (!goals.length && !list.length) return null;
+  return (
+    <section>
+      <h3>{t().detail.nearBy}</h3>
+      <ul>
+        {goals.map((goal) => (
+          <li key={goal.id} className={css.goal}>
+            <CheckBox checked={false} onChange={() => editItem(item.id, toggleGoal(goal.id, now))}>
+              {goal.label}
+            </CheckBox>
+          </li>
+        ))}
+        <AchievementRows item={item} list={list.slice(0, NEXT - goals.length)} />
+      </ul>
+      <button type="button" className={css.all} onClick={onAll}>
+        {t().detail.seeAll}
+      </button>
+    </section>
+  );
+}
+
+/** A note stuck to the page, written on right there. */
 function Missables({ item }: { item: MediaItem }) {
   const [text, setText] = useState(item.missables);
   return (
-    <TextArea
-      label={t().detail.doNotMiss}
-      placeholder={t().detail.doNotMissPlaceholder}
-      value={text}
-      onChange={(e) => setText(e.target.value)}
-      onBlur={() => text !== item.missables && editItem(item.id, (i) => ({ ...i, missables: text.trim() }))}
-    />
+    <div className={css.sticky}>
+      <TextArea
+        label={t().detail.doNotMiss}
+        placeholder={t().detail.doNotMissPlaceholder}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => text !== item.missables && editItem(item.id, (i) => ({ ...i, missables: text.trim() }))}
+      />
+    </div>
   );
 }
 
@@ -134,13 +169,19 @@ export function Achievements({ item }: { item: MediaItem }) {
   );
 }
 
-export function Completion({ item }: { item: MediaItem }) {
+/** All there is about a game on one page: what it is, how far you are, what comes next and every time you played it. */
+export function Completion({ item, onAchievements }: { item: MediaItem; onAchievements: () => void }) {
+  const about = useAbout(item);
   return (
     <div className={css.stack}>
+      {about && <p>{about}</p>}
       <PlayTime item={item} />
-      <RunsOn item={item} />
       {(aimsFor100(item) || isComplete100(item)) && <ProgressLine progress={completion(item)} title={item.title} />}
-      {(item.status !== "finished" || item.missables) && <Missables item={item} />}
+      <div className={css.pair}>
+        {hasAchievements(item) && <NearBy item={item} onAll={onAchievements} />}
+        {(item.status !== "finished" || item.missables) && <Missables item={item} />}
+      </div>
+      <Log item={item} />
     </div>
   );
 }

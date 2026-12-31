@@ -56,6 +56,14 @@ function coverOf(item: StoreItem | undefined): string | null {
   return file && format ? `https://shared.akamai.steamstatic.com/store_item_assets/${format.replace("${FILENAME}", file)}` : null;
 }
 
+const aboutSchema = z.object({ response: z.object({ store_items: z.array(z.object({ basic_info: z.object({ short_description: z.string().optional() }).optional() })).default([]) }) });
+/** The few lines at the top of its store page, in that language when the store has them. */
+export async function steamAbout(appId: string, lang: Locale): Promise<string> {
+  const input = { ids: [{ appid: Number(appId) }], context: { language: STEAM_LANGUAGE[lang], country_code: "US" }, data_request: { include_basic_info: true } };
+  const { response } = await getJson("Steam", address("/IStoreBrowseService/GetItems/v1/", { input_json: JSON.stringify(input) }, false), aboutSchema);
+  return response.store_items[0]?.basic_info?.short_description?.trim() ?? "";
+}
+
 export async function steamGames(steamId: string): Promise<SteamGame[]> {
   const url = address("/IPlayerService/GetOwnedGames/v1/", { steamid: steamId, include_appinfo: "true", include_played_free_games: "true" });
   const { response } = await getJson("Steam", url, ownedSchema);

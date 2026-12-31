@@ -31,8 +31,10 @@ import { Runs } from "./Runs";
 type Pane = "main" | "achievements" | "runs" | "quotes" | "lookups";
 const mainLabel = (item: MediaItem): string => {
   if (isSeries(item)) return t().detail.episodes;
-  return item.kind === "course" ? t().detail.lessons : t().detail.progress;
+  return item.kind === "course" ? t().detail.lessons : t().detail.overview;
 };
+/** Games and books have everything on their first page, the log included. */
+const onePage = (item: MediaItem): boolean => isGame(item) || (mediumOf(item) === "read" && !isCourse(item));
 const runsLabel = (item: MediaItem): string => (isMovie(item) ? t().detail.viewings : t().detail.runs[mediumOf(item)]);
 
 /** Start, finish or reopen, whichever makes sense now. Movies are logged as viewings instead. */
@@ -73,8 +75,8 @@ function StatusButtons({ item, onLog }: { item: MediaItem; onLog: () => void }) 
   return <Button onClick={() => editItem(item.id, startRun(now))}>{item.runs.length ? t().common.resume : item.kind === "course" ? t().watch.startCourse : t()[medium].start}</Button>;
 }
 
-function MainPane({ item }: { item: MediaItem }): ReactNode {
-  if (isGame(item)) return <Completion item={item} />;
+function MainPane({ item, onAchievements }: { item: MediaItem; onAchievements: () => void }): ReactNode {
+  if (isGame(item)) return <Completion item={item} onAchievements={onAchievements} />;
   if (isSeries(item)) return <Episodes item={item} />;
   if (isCourse(item)) return <Lessons item={item} />;
   return <ReadingProgress item={item} />;
@@ -89,8 +91,8 @@ export function ItemSheet({ id }: { id: string }) {
   const now = useToday();
   const wide = useWide();
   if (!item) return null;
-  /** What you think now: the latest time you wrote something. */
-  const notes = item.runs.findLast((run) => run.notes)?.notes;
+  /** What you think now: the latest time you wrote something. On one page with the log it is there already. */
+  const notes = onePage(item) ? undefined : item.runs.findLast((run) => run.notes)?.notes;
   const log = (): void => {
     setEditing(false);
     setPane("runs");
@@ -112,11 +114,11 @@ export function ItemSheet({ id }: { id: string }) {
       }}
     />
   );
-  const shown: Pane = isMovie(item) && pane === "main" ? "runs" : pane;
+  const shown: Pane = isMovie(item) && pane === "main" ? "runs" : onePage(item) && pane === "runs" ? "main" : pane;
   const panes: { value: Pane; label: string }[] = [
     ...(isMovie(item) ? [] : [{ value: "main" as const, label: mainLabel(item) }]),
     ...(hasAchievements(item) ? [{ value: "achievements" as const, label: t().detail.achievements }] : []),
-    { value: "runs", label: runsLabel(item) },
+    ...(onePage(item) ? [] : [{ value: "runs" as const, label: runsLabel(item) }]),
     ...(mediumOf(item) === "read" ? [{ value: "quotes" as const, label: t().quotes.tab }] : []),
     ...(item.highlights.some((h) => h.kind === "lookup") ? [{ value: "lookups" as const, label: t().quotes.lookups }] : []),
   ];
@@ -159,7 +161,7 @@ export function ItemSheet({ id }: { id: string }) {
         setPane(next);
         setEditing(false);
       }} />
-      {shown === "main" && !editing && <MainPane item={item} />}
+      {shown === "main" && !editing && <MainPane item={item} onAchievements={() => setPane("achievements")} />}
       {shown === "achievements" && <Achievements item={item} />}
       {shown === "runs" && !editing && <Runs item={item} logging={logging} onLogged={() => setLogging(false)} />}
       {shown === "quotes" && <BookQuotes key="quotes" item={item} kind="quote" />}

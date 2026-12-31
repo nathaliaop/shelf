@@ -19,6 +19,7 @@ import { Fields, NumberField } from "@/ui/controls";
 import { Select } from "@/ui/Select";
 import { StickyNote } from "@/ui/marks";
 import quoteCss from "@/features/quotes/Quotes.module.css";
+import { Log } from "./Runs";
 import css from "./ItemSheet.module.css";
 
 function PrecisePlace({ item }: { item: MediaItem }) {
@@ -105,6 +106,7 @@ export function ReadingProgress({ item }: { item: MediaItem }) {
       ) : (
         <PrecisePlace key={`${item.format}-${run?.id}-${run?.progress}-${run?.percent}-${run?.timeMins}`} item={item} />
       )}
+      <Log item={item} />
     </div>
   );
 }
