@@ -1,11 +1,12 @@
 "use client";
 
-import { canPin } from "@/domain/progress";
+import { byShow } from "@/domain/groups";
 import { byWarmth } from "@/domain/stats";
-import type { MediaItem, Status } from "@/domain/types";
+import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
+import { Groups } from "@/features/shared/Groups";
 import { useFilter, useItems } from "@/features/shared/hooks";
-import { FindButton, Rows, Toolbar } from "@/features/shared/TitleRow";
+import { FindButton, Toolbar } from "@/features/shared/TitleRow";
 import { openDialog } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
 import { Select } from "@/ui/Select";
@@ -16,13 +17,12 @@ const isTv = (i: MediaItem): boolean => i.kind === "tv";
 const SHOWN = ["all", "active", "queued", "finished", "dropped"] as const;
 const shownLabel = (shown: (typeof SHOWN)[number]): string =>
   ({ all: t().common.all, active: t().watch.watching, queued: t().watch.watchlist, finished: t().watch.finishedShows, dropped: t().watch.putDownShows })[shown];
-const ORDER: Record<Status, number> = { active: 0, queued: 1, finished: 2, dropped: 3 };
 
 export function Tv() {
   const items = useItems(isTv);
   const [shown, setShown] = useFilter("watch-tv", SHOWN);
   const count = (value: string): number => items.filter((i) => value === "all" || i.status === value).length;
-  const list = items.filter((i) => shown === "all" || i.status === shown).sort((a, b) => ORDER[a.status] - ORDER[b.status] || byWarmth(a, b));
+  const list = items.filter((i) => shown === "all" || i.status === shown).sort(byWarmth);
   return (
     <>
       <Toolbar
@@ -31,11 +31,7 @@ export function Tv() {
         <FindButton />
       </Toolbar>
       {list.length ? (
-        <Rows>
-          {list.map((item, i) => (
-            <SeriesRow key={item.id} item={item} index={i} canPin={canPin(list, item)} />
-          ))}
-        </Rows>
+        <Groups groups={byShow(list)}>{(item, i) => <SeriesRow key={item.id} item={item} index={i} />}</Groups>
       ) : (
         <EmptyPage title={t().watch.tvEmptyTitle} action={<Button onClick={() => openDialog({ type: "add", category: "tv" })}>{t().watch.addShow}</Button>}>
           {t().watch.tvEmpty}

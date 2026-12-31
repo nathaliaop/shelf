@@ -1,13 +1,10 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { togglePin } from "@/domain/mutations";
-import { isPinned } from "@/domain/progress";
 import { saysMore } from "@/domain/text";
 import type { MediaItem } from "@/domain/types";
-import { editItem } from "@/store/shelfStore";
-import { hasArrived, openItem, setFind, useUi } from "@/store/uiStore";
 import { t } from "@/i18n";
+import { hasArrived, openItem, setFind, useUi } from "@/store/uiStore";
 import { cx } from "@/ui/cx";
 import { Icon } from "@/ui/Icon";
 import { Polaroid } from "@/ui/Polaroid";
@@ -20,18 +17,10 @@ interface Props {
   meta: ReactNode;
   children?: ReactNode;
   isNew?: boolean;
-  /** Offers the pin that keeps it on top. */
-  canPin?: boolean | undefined;
-}
-
-function pin(item: MediaItem): void {
-  editItem(item.id, togglePin);
-  // It has just gone up there.
-  if (!isPinned(item) && item.status === "active") window.scrollTo?.({ top: 0, behavior: "smooth" });
 }
 
 /** One title on the page: a taped photo with its notes beside it, swapping sides as you go down. */
-export function TitleRow({ item, index, meta, children, isNew, canPin }: Props) {
+export function TitleRow({ item, index, meta, children, isNew }: Props) {
   const runs = item.runs.length;
   const row = useRef<HTMLElement>(null);
   const arrived = useUi((s) => s.arrived === item.id);
@@ -50,11 +39,6 @@ export function TitleRow({ item, index, meta, children, isNew, canPin }: Props) 
               {item.title}
             </button>
           </h2>
-          {canPin && (
-            <button type="button" className={css.pin} aria-label={t().common.pin(item.title)} aria-pressed={isPinned(item)} onClick={() => pin(item)}>
-              <Icon name="pin" />
-            </button>
-          )}
         </div>
         {saysMore(item.subtitle, item.title) && <p className={css.subtitle}>{item.subtitle}</p>}
         <p className={css.meta}>{meta}</p>

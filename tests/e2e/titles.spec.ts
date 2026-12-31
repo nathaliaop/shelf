@@ -120,7 +120,8 @@ test("100% has only the games you add, playing or finished", async ({ page }) =>
   await goTo(page, "play", "complete");
   await expect(metaphor).toBeVisible();
   await goTo(page, "play", "finished");
-  await expect(page.getByRole("heading", { name: "100%", exact: true })).toBeVisible();
+  // Finished with every achievement: the stamp says so, with no heading of its own.
+  await expect(row(page, "Stardew Valley")).toContainText("100%");
   await expect(celeste).toBeVisible();
 });
 
@@ -268,14 +269,22 @@ test("books, shows and movies can be pinned too, above the ones like them", asyn
   await openSample(page);
   await goTo(page, "read", "reading");
   await expect(page.getByRole("article").first()).not.toContainText("コンビニ人間");
-  await page.getByRole("button", { name: "Keep コンビニ人間 on top" }).click();
+  const pin = page.getByRole("dialog").getByRole("button", { name: "Pin", exact: true });
+  await row(page, "コンビニ人間").getByRole("heading").getByRole("button").click();
+  await pin.click();
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("article").first()).toContainText("コンビニ人間");
   // What is over has nothing to be kept above.
   await goTo(page, "read", "done");
-  await expect(page.getByRole("button", { name: /^Keep .* on top$/ })).toHaveCount(0);
+  await page.getByRole("article").first().getByRole("heading").getByRole("button").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(pin).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await goTo(page, "watch", "next");
   const show = (await page.getByRole("article").nth(1).getByRole("heading").innerText()).trim();
-  await page.getByRole("button", { name: `Keep ${show} on top` }).click();
+  await row(page, show).getByRole("heading").getByRole("button").click();
+  await pin.click();
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("article").first()).toContainText(show);
 });
 
@@ -298,17 +307,20 @@ test("pinning a game keeps it on top until it is unpinned", async ({ page }) => 
   await nav(page, "Play");
   const first = page.getByRole("article").first();
   await expect(first).toContainText("Metaphor");
-  await page.getByRole("button", { name: "Keep Metaphor: ReFantazio on top" }).click();
-  const pin = page.getByRole("button", { name: "Keep Hollow Knight: Silksong on top" });
+  const pin = page.getByRole("dialog").getByRole("button", { name: "Pin", exact: true });
+  await row(page, "Metaphor: ReFantazio").getByRole("heading").getByRole("button").click();
+  await pin.click();
+  await page.keyboard.press("Escape");
+  await row(page, "Hollow Knight: Silksong").getByRole("heading").getByRole("button").click();
   await pin.click();
   await expect(pin).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
   await expect(first).toContainText("Silksong");
   await saved(page, '"pinned":true');
   await page.reload();
   await expect(first).toContainText("Silksong");
   await row(page, "Hollow Knight: Silksong").getByRole("heading").getByRole("button").click();
   await page.getByRole("dialog").getByRole("button", { name: "I finished it" }).click();
-  await page.keyboard.press("Escape");
   await expect(pin).toHaveCount(0);
 });
 
@@ -357,15 +369,15 @@ test("a show can wait: put out of the way on its own page, back with one tap", a
   await openSample(page);
   await goTo(page, "watch", "next");
   await row(page, "Severance").getByRole("heading").getByRole("button").click();
-  await page.getByRole("dialog").getByRole("button", { name: "Later", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Pause", exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(row(page, "Severance")).toBeHidden();
   await goTo(page, "year", "overview");
   await expect(page.getByRole("main").getByText("Severance")).toHaveCount(0);
   await goTo(page, "watch", "next");
-  await page.getByText("For later · 1").click();
-  await row(page, "Severance").getByRole("button", { name: "Bring it back" }).click();
-  await expect(page.getByText(/^For later/)).toHaveCount(0);
+  await page.getByText("Paused · 1").click();
+  await row(page, "Severance").getByRole("button", { name: "Resume" }).click();
+  await expect(page.getByText(/^Paused ·/)).toHaveCount(0);
   await expect(row(page, "Severance")).toBeVisible();
 });
 
@@ -430,4 +442,41 @@ test("Steam: a wrong guess is corrected in the list, before it comes", async ({ 
   await expect(row(page, "Tiny Gem")).toBeVisible();
   await goTo(page, "play", "complete");
   await expect(row(page, "Long One")).toBeVisible();
+});
+
+test("the story of an episode opens only when its name is tapped, and the tick is still its own", async ({ page }) => {
+  const hit = { source: "tmdb", externalId: "1", kind: "tv", title: "Station Eleven", subtitle: "", creator: "", year: 2022, coverUrl: null };
+  await page.route("**/api/search?**", (r) => r.fulfill({ json: { hits: r.request().url().includes("category=tv") ? [hit] : [] } }));
+  await page.route("**/api/details?**", (r) =>
+    r.fulfill({ json: { creator: "Patrick Somerville", episodes: [1, 2].map((number) => ({ id: `s1e${number}`, season: 1, number, title: `Part ${number}`, mins: 40, airDate: "2022-09-21" })) } }),
+  );
+  await page.route("**/api/about/screen?**", (r) => r.fulfill({ json: { about: "", episodes: { 1: "Somebody opens a door." } } }));
+  await openSample(page);
+  await nav(page, "Watch");
+  await page.getByRole("button", { name: "+ Add" }).click();
+  await page.getByLabel("Search for a title").fill("Station Eleven");
+  await page.getByRole("dialog").getByRole("listitem").getByRole("button", { name: /Station Eleven/ }).click();
+  await page.getByRole("button", { name: "Watching", exact: true }).click();
+  await row(page, "Station Eleven").getByRole("heading").getByRole("button").click();
+  const sheet = page.getByRole("dialog");
+  const name = sheet.getByRole("button", { name: "1. Part 1", exact: true });
+  await expect(name).toBeVisible();
+  // Nobody has said what the second one is about, so its name is only a name.
+  await expect(sheet.getByRole("button", { name: "2. Part 2", exact: true })).toHaveCount(0);
+  await expect(sheet.getByText("Somebody opens a door.")).toHaveCount(0);
+  await name.click();
+  await expect(sheet.getByText("Somebody opens a door.")).toBeVisible();
+  await expect(sheet.getByRole("checkbox", { name: "1. Part 1" })).not.toBeChecked();
+});
+
+test("a paused book has its own heading, and going on brings it back", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "read", "reading");
+  await expect(page.getByRole("heading", { name: "Paused" })).toHaveCount(0);
+  await row(page, "Piranesi").getByRole("heading").getByRole("button").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Pause", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "Paused" })).toBeVisible();
+  await row(page, "Piranesi").getByRole("button", { name: "Resume" }).click();
+  await expect(page.getByRole("heading", { name: "Paused" })).toHaveCount(0);
 });

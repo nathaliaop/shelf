@@ -12,12 +12,12 @@ import { Button } from "@/ui/Button";
 import { Stamp } from "@/ui/marks";
 import css from "./MovieRow.module.css";
 
-export function MovieRow({ item, index, canPin }: { item: MediaItem; index: number; canPin?: boolean }) {
+export function MovieRow({ item, index }: { item: MediaItem; index: number }) {
   const now = useToday();
   const run = currentRun(item);
   const seen = lastFinished(item);
   return (
-    <TitleRow item={item} index={index} canPin={canPin} meta={joined(item.year, item.minsPerUnit && `${item.minsPerUnit} min`, seen && t().describe.seenOn(shortDate(seen)))}>
+    <TitleRow item={item} index={index} meta={joined(item.year, item.minsPerUnit && `${item.minsPerUnit} min`, seen && t().describe.seenOn(shortDate(seen)))}>
       {seen && run ? (
         <div className={css.stubs}>
           {run.location && (

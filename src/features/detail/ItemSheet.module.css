@@ -299,3 +299,29 @@
     display: none;
   }
 }
+.goal[data-story] {
+  flex-wrap: wrap;
+}
+.goal[data-story] > :first-child {
+  flex: none;
+}
+.name {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  line-height: 1.1;
+  text-align: left;
+}
+.name[data-seen] {
+  color: var(--ink-soft);
+}
+.story {
+  flex-basis: 100%;
+  margin-bottom: 10px;
+  padding-left: 34px;
+  color: var(--ink-soft);
+}

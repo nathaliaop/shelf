@@ -11,6 +11,7 @@ import { hours, longDate } from "@/i18n/format";
 import { company, joined, place, runDates } from "@/features/shared/describe";
 import { useToday } from "@/features/shared/hooks";
 import { PeopleField } from "@/features/shared/PeopleField";
+import { useMovieAbout } from "@/services/about";
 import { editItem } from "@/store/shelfStore";
 import { Button, IconButton } from "@/ui/Button";
 import { ConfirmButton } from "@/ui/ConfirmButton";
@@ -120,6 +121,17 @@ export const Log = ({ item }: { item: MediaItem }) =>
       <Runs item={item} />
     </section>
   );
+
+/** The first page of a movie: what it is about, then every time you saw it. */
+export function Viewings(props: { item: MediaItem; logging: boolean; onLogged: () => void }) {
+  const about = useMovieAbout(props.item);
+  return (
+    <div className={css.stack}>
+      {about && <p>{about}</p>}
+      <Runs {...props} />
+    </div>
+  );
+}
 
 export function Runs({ item, logging = false, onLogged = () => {} }: { item: MediaItem; logging?: boolean; onLogged?: () => void }) {
   const [editing, setEditing] = useState<string | null>(null);

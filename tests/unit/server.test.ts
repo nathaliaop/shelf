@@ -5,6 +5,7 @@ import { GET as covers } from "@/app/api/covers/route";
 import { GET as isbnCovers } from "@/app/api/covers/isbn/route";
 import { isbn10 } from "@/server/providers/isbnCover";
 import { GET as about } from "@/app/api/about/route";
+import { GET as aboutScreen } from "@/app/api/about/screen/route";
 import { GET as deck } from "@/app/api/deck/route";
 import { GET as details } from "@/app/api/details/route";
 import { GET as search } from "@/app/api/search/route";
@@ -133,6 +134,16 @@ describe("details", () => {
     expect((await call(isbnCovers, "isbn=B00AAAAAAA")).body.url).toContain("/P/B00AAAAAAA.");
     expect((await call(isbnCovers, "isbn=12")).status).toBe(400);
     expect([isbn10("9780465050659"), isbn10("9791234567896")]).toEqual(["0465050654", null]);
+  });
+  it("tells what a movie or an episode is about, in English where nobody translated it", async () => {
+    vi.stubGlobal("fetch", async (input: URL) => {
+      const english = input.searchParams.get("language") === "en-US";
+      if (input.pathname.endsWith("/movie/5")) return Response.json({ overview: "Uma história." });
+      return Response.json({ episodes: [{ episode_number: 1, overview: english ? "One" : "Um" }, { episode_number: 2, overview: english ? "Two" : "" }] });
+    });
+    expect((await call(aboutScreen, "id=5&lang=pt")).body).toEqual({ about: "Uma história.", episodes: {} });
+    expect((await call(aboutScreen, "id=7&season=2&lang=pt")).body.episodes).toEqual({ 1: "Um", 2: "Two" });
+    expect((await call(aboutScreen, "id=x&lang=pt")).status).toBe(400);
   });
   it("finds where games were made, by Steam id or by title, and does not guess between two", async () => {
     const row = (key: string, made?: string, studio?: string) => ({ key: { value: key }, ...(made && { made: { value: made } }), ...(studio && { studio: { value: studio } }) });

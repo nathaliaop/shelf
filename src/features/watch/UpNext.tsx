@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { isCourse, isMovie, isSeries, mediumOf } from "@/domain/kinds";
 import { finishRun, logUnits, startRun } from "@/domain/mutations";
-import { canPin, isCaughtUp, isComing, isPinned, nextEpisode, nextLesson, progressOf, readyEpisodes, totalMins } from "@/domain/progress";
+import { isCaughtUp, isComing, isPinned, nextEpisode, nextLesson, progressOf, readyEpisodes, totalMins } from "@/domain/progress";
 import { byWarmth } from "@/domain/stats";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
@@ -29,11 +29,11 @@ import css from "./UpNext.module.css";
 export const activeSeries = (i: MediaItem): boolean => isSeries(i) && i.status === "active" && !i.later && !isCaughtUp(i);
 const forLater = (i: MediaItem): boolean => isSeries(i) && i.status === "active" && i.later;
 
-export function CourseRow({ item, index, canPin }: { item: MediaItem; index: number; canPin: boolean }) {
+export function CourseRow({ item, index }: { item: MediaItem; index: number }) {
   const now = useToday();
   const lesson = nextLesson(item);
   return (
-    <TitleRow item={item} index={index} canPin={canPin} meta={item.status === "active" ? joined(item.provider, lesson?.title && t().watch.nextLesson(lesson.title)) : describe(item)}>
+    <TitleRow item={item} index={index} meta={item.status === "active" ? joined(item.provider, lesson?.title && t().watch.nextLesson(lesson.title)) : describe(item)}>
       {item.status === "active" && <ProgressLine progress={progressOf(item)} mins={totalMins(item)} title={item.title} />}
       <Actions>
         {item.status === "active" && lesson && (
@@ -126,7 +126,7 @@ export function UpNext() {
       </Toolbar>}
       {view === "shows" ? (
         queue.length ? (
-          <FewRows items={queue}>{(item, i) => <SeriesRow key={item.id} item={item} index={i} canPin={canPin(queue, item)} />}</FewRows>
+          <FewRows items={queue}>{(item, i) => <SeriesRow key={item.id} item={item} index={i} />}</FewRows>
         ) : (
           <EmptyPage title={t().watch.nextEmptyTitle} action={none ? <Button onClick={() => openDialog({ type: "add", category: "tv" })}>{t().watch.addShow}</Button> : <Button onClick={() => goSection("watch", "tv")}>{t().watch.seeShows}</Button>}>
             {none ? t().watch.nextNone : t().watch.nextEmpty}
@@ -135,7 +135,7 @@ export function UpNext() {
       ) : shown.length ? (
         <Rows>
           {shown.map((item, i) => (
-            <CourseRow key={item.id} item={item} index={i} canPin={canPin(shown, item)} />
+            <CourseRow key={item.id} item={item} index={i} />
           ))}
         </Rows>
       ) : (
@@ -156,7 +156,7 @@ export function UpNext() {
           <summary>{t().watch.forLater(later.length)}</summary>
           <Rows>
             {later.map((item, i) => (
-              <SeriesRow key={item.id} item={item} index={i} canPin={false} />
+              <SeriesRow key={item.id} item={item} index={i} />
             ))}
           </Rows>
         </details>

@@ -1,12 +1,14 @@
 "use client";
 
-import { canPin, isComing, isPinned, lastFinished } from "@/domain/progress";
+import { byYear } from "@/domain/groups";
+import { isComing, isPinned, lastFinished } from "@/domain/progress";
 import { byWarmth } from "@/domain/stats";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
+import { Groups } from "@/features/shared/Groups";
 import { useFilter, useItems, useToday } from "@/features/shared/hooks";
 import { isWith, withOptions } from "@/features/shared/withFilter";
-import { FindButton, Rows, Toolbar } from "@/features/shared/TitleRow";
+import { FindButton, Toolbar } from "@/features/shared/TitleRow";
 import { openDialog } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
 import { Select } from "@/ui/Select";
@@ -44,11 +46,7 @@ export function Movies() {
         {places.length + people.length > 1 && <Select narrow label={t().common.where} value={place} onChange={setPlace} options={[...places.map((value) => ({ value: value as string, label: value === "all" ? (shown === "watchlist" ? t().common.all : t().watch.theaterAndHome) : t().common[value], count: items.filter((i) => KEEP[shown](i) && seenAt(i, value)).length })), ...people]} />}
       </Toolbar>
       {list.length ? (
-        <Rows>
-          {list.map((item, i) => (
-            <MovieRow key={item.id} item={item} index={i} canPin={canPin(list, item)} />
-          ))}
-        </Rows>
+        <Groups groups={shown === "watched" ? byYear(list, lastFinished) : [{ name: "watchlist", items: list }]}>{(item, i) => <MovieRow key={item.id} item={item} index={i} />}</Groups>
       ) : (
         <EmptyPage title={t().watch.moviesEmptyTitle} action={<Button onClick={() => openDialog({ type: "add", category: "movies" })}>{t().watch.addMovie}</Button>}>
           {t().watch.moviesEmpty}

@@ -1,8 +1,9 @@
 "use client";
 
+import { byPause, byYear } from "@/domain/groups";
 import { KINDS, mediumOf } from "@/domain/kinds";
 import { logUnits, startRun } from "@/domain/mutations";
-import { canPin, currentRun, isIn, lastFinished, progressOf, totalMins } from "@/domain/progress";
+import { currentRun, isIn, lastFinished, progressOf, totalMins } from "@/domain/progress";
 import { followsReader } from "@/domain/reader";
 import { FORMATS } from "@/domain/schema";
 import { byWarmth } from "@/domain/stats";
@@ -10,6 +11,8 @@ import type { Format, MediaItem, MediaKind } from "@/domain/types";
 import { t } from "@/i18n";
 import { progressUnit } from "@/i18n/format";
 import { describe, formatNames, joined, volumes } from "@/features/shared/describe";
+import { Groups } from "@/features/shared/Groups";
+import { ResumeButton } from "@/features/shared/ResumeButton";
 import { useFilter, useItems, useToday } from "@/features/shared/hooks";
 import { ProgressLine } from "@/features/shared/ProgressLine";
 import { isWith, withOptions } from "@/features/shared/withFilter";
@@ -84,7 +87,7 @@ export function useReadFilters(items: MediaItem[]) {
   return { list, toolbar, manga: genre === "manga" };
 }
 
-export function ReadingRow({ item, index, canPin }: { item: MediaItem; index: number; canPin: boolean }) {
+export function ReadingRow({ item, index }: { item: MediaItem; index: number }) {
   const now = useToday();
   const unit = KINDS[item.kind].unit;
   const progress = progressOf(item);
@@ -93,9 +96,10 @@ export function ReadingRow({ item, index, canPin }: { item: MediaItem; index: nu
   const begun = Boolean(progress?.done);
   const length = !begun && progress?.total ? progressUnit(progress.total, unit.name) : "";
   return (
-    <TitleRow item={item} index={index} canPin={canPin} meta={item.status === "active" ? joined(item.runs.length > 1 && t().read.rereading, item.creator, formatNames(item), volumes(item), length) : describe(item)}>
+    <TitleRow item={item} index={index} meta={item.status === "active" ? joined(item.runs.length > 1 && t().read.rereading, item.creator, formatNames(item), volumes(item), length) : describe(item)}>
       {item.status === "active" && begun && <ProgressLine progress={progress} mins={totalMins(item)} title={item.title} />}
-      {item.status === "active" && (
+      <ResumeButton item={item} />
+      {item.status === "active" && !item.later && (
         <Actions>
           {unit.step ? <Button onClick={() => editReading(item, logUnits(1, now))}>+{progressUnit(1, unit.name)}</Button> : !followsReader(item) && <PlaceButton item={item} />}
         </Actions>
@@ -112,7 +116,7 @@ export function ReadingRow({ item, index, canPin }: { item: MediaItem; index: nu
 export const ReadingRows = ({ list }: { list: MediaItem[] }) => (
   <Rows>
     {list.map((item, i) => (
-      <ReadingRow key={item.id} item={item} index={i} canPin={canPin(list, item)} />
+      <ReadingRow key={item.id} item={item} index={i} />
     ))}
   </Rows>
 );
@@ -129,7 +133,9 @@ export function Read() {
     <>
       {any && toolbar}
       {tab === "reading" && <LookUpNote />}
-      {main.length > 0 && <ReadingRows list={main} />}
+      <Groups groups={tab === "done" ? byYear(main, lastFinished) : tab === "reading" ? byPause(main) : main.length ? [{ name: "watchlist", items: main }] : []}>
+        {(item, i) => <ReadingRow key={item.id} item={item} index={i} />}
+      </Groups>
       {dropped.length > 0 && (
         <>
           <SectionTitle>{t().common.putDown}</SectionTitle>

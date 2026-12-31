@@ -2,8 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import { isCourse, isGame, isMovie, isSeries, mediumOf } from "@/domain/kinds";
-import { finishRun, reopen, startRun, toggleFavorite, toggleLater } from "@/domain/mutations";
-import { aimsFor100, isComing, isComplete100 } from "@/domain/progress";
+import { finishRun, reopen, startRun, toggleFavorite, toggleLater, togglePin } from "@/domain/mutations";
+import { aimsFor100, canPin, isComing, isComplete100, isPinned } from "@/domain/progress";
 import { saysMore } from "@/domain/text";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
@@ -27,7 +27,7 @@ import css from "./ItemSheet.module.css";
 import { Lessons } from "./Lessons";
 import { PlanLine } from "./PlanLine";
 import { ReadingProgress } from "./ReadingProgress";
-import { Runs } from "./Runs";
+import { Runs, Viewings } from "./Runs";
 
 type Pane = "main" | "achievements" | "runs" | "quotes" | "lookups";
 const mainLabel = (item: MediaItem): string => {
@@ -52,7 +52,7 @@ function StatusButtons({ item, onLog }: { item: MediaItem; onLog: () => void }) 
             {t().detail.finished[medium]}
           </Button>
         )}
-        {isSeries(item) && (
+        {!isCourse(item) && (
           <Button tone="plain" onClick={() => editItem(item.id, toggleLater)}>
             {item.later ? t().watch.backInLine : t().watch.later}
           </Button>
@@ -145,6 +145,11 @@ export function ItemSheet({ id }: { id: string }) {
                 <Icon name="trophy" size={22} /> 100%
               </button>
             )}
+            {canPin(item) && (
+              <button type="button" className={css.favorite} aria-pressed={isPinned(item)} onClick={() => editItem(item.id, togglePin)}>
+                <Icon name="pin" size={22} /> {t().common.pin}
+              </button>
+            )}
             <PlanLine item={item} />
             {item.withWhom.length > 0 && <span className={css.favorite}><Icon name="heart" size={20} /> {t().describe.withPerson(item.withWhom.join(", "))}</span>}
             </div>
@@ -164,7 +169,7 @@ export function ItemSheet({ id }: { id: string }) {
       }} />
       {shown === "main" && !editing && <MainPane item={item} onAchievements={() => setPane("achievements")} />}
       {shown === "achievements" && <Achievements item={item} />}
-      {shown === "runs" && !editing && <Runs item={item} logging={logging} onLogged={() => setLogging(false)} />}
+      {shown === "runs" && !editing && (isMovie(item) ? <Viewings item={item} logging={logging} onLogged={() => setLogging(false)} /> : <Runs item={item} logging={logging} onLogged={() => setLogging(false)} />)}
       {shown === "quotes" && <BookQuotes key="quotes" item={item} kind="quote" />}
       {shown === "lookups" && <BookQuotes key="lookups" item={item} kind="lookup" />}
       {editing && <EditForm item={item} onDone={() => setEditing(false)} />}

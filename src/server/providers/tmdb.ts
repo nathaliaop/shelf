@@ -162,3 +162,18 @@ export async function tmdbDetails(id: string, kind: "tv" | "movie", language: Lo
   );
   return { creator: show.created_by.map((c) => c.name).join(", "), country: show.origin_country[0] ?? null, episodes: episodes.sort((a, b) => a.season - b.season || a.number - b.number) };
 }
+
+const aboutSchema = z.object({ overview: z.string().nullish(), episodes: z.array(z.object({ episode_number: z.number(), overview: z.string().nullish() })).default([]) });
+
+/** The story in your language, and in English where nobody has translated it. */
+export async function tmdbAbout(id: string, season: number | null, language: Locale): Promise<{ about: string; episodes: Record<number, string> }> {
+  const ask = async (lang: Locale): Promise<{ about: string; episodes: Record<number, string> }> => {
+    const { overview, episodes } = await request(season ? `/tv/${id}/season/${season}` : `/movie/${id}`, aboutSchema, { language: LANGUAGE[lang] });
+    return { about: overview ?? "", episodes: Object.fromEntries(episodes.map((e) => [e.episode_number, e.overview ?? ""])) };
+  };
+  const mine = await ask(language);
+  const whole = season ? Object.values(mine.episodes).every(Boolean) : mine.about;
+  if (whole || language === "en") return mine;
+  const english = await ask("en").catch(() => mine);
+  return { about: mine.about || english.about, episodes: Object.fromEntries(Object.entries(mine.episodes).map(([number, text]) => [number, text || (english.episodes[Number(number)] ?? "")])) };
+}

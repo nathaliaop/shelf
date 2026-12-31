@@ -12,12 +12,12 @@ import { openItem } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
 
 /** A show you are following: the next episode is one tap away. */
-export function SeriesRow({ item, index, canPin }: { item: MediaItem; index: number; canPin: boolean }) {
+export function SeriesRow({ item, index }: { item: MediaItem; index: number }) {
   const now = useToday();
   const next = nextEpisode(item);
   if (item.status === "queued" || item.status === "dropped") {
     return (
-      <TitleRow item={item} index={index} canPin={canPin} meta={joined(describe(item), item.episodes.length > 0 && t().describe.episodes(item.episodes.length))}>
+      <TitleRow item={item} index={index} meta={joined(describe(item), item.episodes.length > 0 && t().describe.episodes(item.episodes.length))}>
         <Actions>
           <Button onClick={() => editItem(item.id, startRun(now))}>{item.runs.length ? t().common.resume : t().watch.start}</Button>
         </Actions>
@@ -31,7 +31,7 @@ export function SeriesRow({ item, index, canPin }: { item: MediaItem; index: num
     <TitleRow
       item={item}
       index={index}
-      canPin={canPin}
+     
       isNew={ready > 0}
       meta={next ? (canWatch ? joined(episodeTitle(next), ready > 1 && t().watch.ready(ready)) : airingText(item, now)) : item.episodes.length ? t().watch.caughtUp : t().watch.noEpisodes}
     >

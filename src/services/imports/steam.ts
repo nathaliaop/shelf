@@ -83,6 +83,8 @@ export const applySteam =
         ? { source: "steam" as const, externalId: game.appId, platform: steamPlatform(game), deckMins: game.deckMins, ...(game.cover && (!item.coverUrl || isSteamPicture(item.coverUrl)) && { coverUrl: game.cover }) }
         : { alsoOn: [...item.alsoOn.filter((o) => o.platform !== "Steam" && o.platform !== "Steam Deck"), ...steam] }),
       status: item.status === "queued" && extra > 0 ? "active" : item.status,
+      // Played again, so it is not paused any more.
+      later: item.later && !extra,
       runs: runs.map((r, i) => (i === runs.length - 1 ? { ...r, timeMins: r.timeMins + extra } : r)),
       achievements: achievements.length ? achievements : item.achievements,
       achievementTotals: achievements.length ? null : item.achievementTotals,

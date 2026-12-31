@@ -23,14 +23,14 @@ interface Shelf {
   rows: (list: MediaItem[]) => ReactNode;
 }
 
-type Row = (props: { item: MediaItem; index: number; canPin: boolean }) => ReactNode;
+type Row = (props: { item: MediaItem; index: number }) => ReactNode;
 const AnimeRow: Row = (props) => (props.item.kind === "anime_movie" ? <MovieRow {...props} /> : <SeriesRow {...props} />);
 const each = (Row: Row) =>
   function rows(list: MediaItem[]): ReactNode {
     return (
       <Rows>
         {list.map((item, i) => (
-          <Row key={item.id} item={item} index={i} canPin={false} />
+          <Row key={item.id} item={item} index={i} />
         ))}
       </Rows>
     );

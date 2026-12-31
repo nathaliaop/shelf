@@ -1,7 +1,7 @@
 "use client";
 
 import { isCourse } from "@/domain/kinds";
-import { canPin, isComing } from "@/domain/progress";
+import { isComing } from "@/domain/progress";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { comesOut } from "@/i18n/format";
@@ -36,7 +36,7 @@ export function WatchSpread() {
           </ShelfTitle>
           <Rows>
             {queue.slice(0, TONIGHT).map((item, i) => (
-              <SeriesRow key={item.id} item={item} index={i} canPin={canPin(queue, item)} />
+              <SeriesRow key={item.id} item={item} index={i} />
             ))}
           </Rows>
         </section>
@@ -57,7 +57,7 @@ export function WatchSpread() {
           <ShelfTitle onOpen={openCourses}>{t().categories.courses}</ShelfTitle>
           <Rows>
             {studying.map((item, i) => (
-              <CourseRow key={item.id} item={item} index={i} canPin={canPin(studying, item)} />
+              <CourseRow key={item.id} item={item} index={i} />
             ))}
           </Rows>
         </section>

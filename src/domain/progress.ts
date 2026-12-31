@@ -140,11 +140,10 @@ export const finishedByConsole = (item: MediaItem): boolean => {
   const run = currentRun(item);
   return item.status === "finished" && Boolean(run?.finishedAt) && run?.finishedAt === run?.lastAt;
 };
-const canWait = (item: MediaItem): boolean => item.status === "active" || item.status === "queued";
+/** Still ahead of you, so it can be kept on top. */
+export const canPin = (item: MediaItem): boolean => (item.status === "active" && !item.later) || item.status === "queued";
 /** On top of the ones like it. Finishing or putting down takes it off. */
-export const isPinned = (item: MediaItem): boolean => item.pinned && canWait(item);
-/** With nothing of its kind beside it, there is nothing to put it above. */
-export const canPin = (list: MediaItem[], item: MediaItem): boolean => isPinned(item) || (canWait(item) && list.filter((i) => i.status === item.status).length > 1);
+export const isPinned = (item: MediaItem): boolean => item.pinned && canPin(item);
 /** Only the games you put on the 100% page yourself, playing or finished. */
 export const aimsFor100 = (item: MediaItem): boolean => isGame(item) && item.goal100 === true;
 

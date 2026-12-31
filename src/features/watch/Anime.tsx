@@ -1,9 +1,10 @@
 "use client";
 
-import { canPin } from "@/domain/progress";
+import { byShow } from "@/domain/groups";
 import { byWarmth } from "@/domain/stats";
 import type { MediaItem, Status } from "@/domain/types";
 import { t } from "@/i18n";
+import { Groups } from "@/features/shared/Groups";
 import { useFilter, useItems } from "@/features/shared/hooks";
 import { FindButton, Rows, SectionTitle, Toolbar } from "@/features/shared/TitleRow";
 import { openDialog } from "@/store/uiStore";
@@ -45,12 +46,8 @@ export function Anime() {
       </Toolbar>
       {showSeries && (
         <>
-          {showMovies && <SectionTitle>{t().watch.series}</SectionTitle>}
-          <Rows>
-            {series.map((item, i) => (
-              <SeriesRow key={item.id} item={item} index={i} canPin={canPin(series, item)} />
-            ))}
-          </Rows>
+          {showMovies && byShow(series).length === 1 && <SectionTitle>{t().watch.series}</SectionTitle>}
+          <Groups groups={byShow(series)}>{(item, i) => <SeriesRow key={item.id} item={item} index={i} />}</Groups>
         </>
       )}
       {showMovies && (
@@ -58,7 +55,7 @@ export function Anime() {
           {showSeries && <SectionTitle>{t().categories.movies}</SectionTitle>}
           <Rows>
             {movies.map((item, i) => (
-              <MovieRow key={item.id} item={item} index={i} canPin={canPin(movies, item)} />
+              <MovieRow key={item.id} item={item} index={i} />
             ))}
           </Rows>
         </>

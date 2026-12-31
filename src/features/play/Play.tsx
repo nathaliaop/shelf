@@ -3,13 +3,16 @@
 import { Fragment, type ReactNode } from "react";
 import { PLATFORMS } from "@/domain/schema";
 import { isGame } from "@/domain/kinds";
+import { byPause, byYear } from "@/domain/groups";
 import { finishedBack, startRun, stillPlaying, toggleGoal } from "@/domain/mutations";
-import { aimsFor100, canPin, completion, currentRun, deckVerdict, finishedByConsole, isComplete100, isOn, lastFinished, totalMins } from "@/domain/progress";
+import { aimsFor100, completion, currentRun, deckVerdict, finishedByConsole, isComplete100, isOn, lastFinished, totalMins } from "@/domain/progress";
 import { byWarmth } from "@/domain/stats";
 import type { MediaItem, Platform } from "@/domain/types";
 import { t } from "@/i18n";
 import { hours, longDate, platformName, shortDate } from "@/i18n/format";
 import { formatNames, hoursByPlatform, joined, runDates } from "@/features/shared/describe";
+import { Groups } from "@/features/shared/Groups";
+import { ResumeButton } from "@/features/shared/ResumeButton";
 import { useFilter, useItems, useToday } from "@/features/shared/hooks";
 import { ProgressLine } from "@/features/shared/ProgressLine";
 import { RunsOn } from "@/features/shared/RunsOn";
@@ -46,11 +49,11 @@ function GoalPeek({ item }: { item: MediaItem }) {
   );
 }
 
-export function PlayingRow({ item, index, canPin }: { item: MediaItem; index: number; canPin: boolean }) {
+export function PlayingRow({ item, index }: { item: MediaItem; index: number }) {
   const run = currentRun(item);
   const split = hoursByPlatform(item);
   return (
-    <TitleRow item={item} index={index} meta={joined(place(item), run?.startedAt && t().describe.since(shortDate(run.startedAt)))} canPin={canPin}>
+    <TitleRow item={item} index={index} meta={joined(place(item), run?.startedAt && t().describe.since(shortDate(run.startedAt)))}>
       {totalMins(item) > 0 && <Stamp>{hours(totalMins(item))}</Stamp>}
       {split && <p>{split}</p>}
       {aimsFor100(item) && <ProgressLine progress={completion(item)} title={item.title} />}
@@ -59,7 +62,8 @@ export function PlayingRow({ item, index, canPin }: { item: MediaItem; index: nu
           <strong>{t().play.missable}</strong> {item.missables}
         </StickyNote>
       )}
-      {aimsFor100(item) && <GoalPeek item={item} />}
+      {aimsFor100(item) && !item.later && <GoalPeek item={item} />}
+      <ResumeButton item={item} />
     </TitleRow>
   );
 }
@@ -67,11 +71,7 @@ export function PlayingRow({ item, index, canPin }: { item: MediaItem; index: nu
 export function Playing({ games }: { games: MediaItem[] }) {
   const list = [...games].sort(byWarmth);
   return list.length ? (
-    <Rows>
-      {list.map((item, i) => (
-        <PlayingRow key={item.id} item={item} index={i} canPin={canPin(list, item)} />
-      ))}
-    </Rows>
+    <Groups groups={byPause(list)}>{(item, i) => <PlayingRow key={item.id} item={item} index={i} />}</Groups>
   ) : (
     <NoGames title={t().play.playingEmptyTitle}>{t().play.playingEmpty}</NoGames>
   );
@@ -110,7 +110,7 @@ export function BacklogRows({ list }: { list: MediaItem[] }) {
       {list.map((item, i) => {
         const last = item.status === "dropped" ? currentRun(item)?.lastAt : null;
         return (
-          <TitleRow key={item.id} item={item} index={i} meta={joined(item.creator, place(item), last && t().play.lastPlayed(longDate(last)))} canPin={canPin(list, item)}>
+          <TitleRow key={item.id} item={item} index={i} meta={joined(item.creator, place(item), last && t().play.lastPlayed(longDate(last)))}>
             {totalMins(item) > 0 && <Stamp>{hours(totalMins(item))}</Stamp>}
             <RunsOn item={item} />
             <Actions>
@@ -159,9 +159,12 @@ function Backlog({ games, platform }: { games: MediaItem[]; platform: string }) 
   );
 }
 
+const finishedAt = (game: MediaItem): string | null => lastFinished(game) ?? game.completedAt;
+
+/** Favourites, then the years. The stamp says which ones are at 100%. */
 export const FinishedRows = ({ list }: { list: MediaItem[] }) => (
-  <Rows>
-    {list.map((item, i) => {
+  <Groups groups={byYear(list, finishedAt)}>
+    {(item, i) => {
       const run = currentRun(item);
       return (
         <TitleRow key={item.id} item={item} index={i} meta={joined(place(item), run && runDates(run))}>
@@ -175,23 +178,14 @@ export const FinishedRows = ({ list }: { list: MediaItem[] }) => (
           )}
         </TitleRow>
       );
-    })}
-  </Rows>
+    }}
+  </Groups>
 );
 
 function Finished({ games }: { games: MediaItem[] }) {
-  const list = [...games].sort((a, b) => (lastFinished(b) ?? b.completedAt ?? "").localeCompare(lastFinished(a) ?? a.completedAt ?? ""));
-  const groups = [
-    { title: "100%", games: list.filter(isComplete100) },
-    { title: t().tabs.finished, games: list.filter((g) => !isComplete100(g)) },
-  ].filter((g) => g.games.length > 0);
+  const list = [...games].sort((a, b) => (finishedAt(b) ?? "").localeCompare(finishedAt(a) ?? ""));
   if (!list.length) return <NoGames title={t().play.finishedEmptyTitle}>{t().play.finishedEmpty}</NoGames>;
-  return groups.map((g) => (
-    <Fragment key={g.title}>
-      <SectionTitle>{g.title}</SectionTitle>
-      <FinishedRows list={g.games} />
-    </Fragment>
-  ));
+  return <FinishedRows list={list} />;
 }
 
 const NoGames = ({ title, children }: { title: string; children: ReactNode }) => (

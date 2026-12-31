@@ -7,6 +7,7 @@ import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { airLabel, episodeTitle } from "@/i18n/format";
 import { useToday } from "@/features/shared/hooks";
+import { useSeasonAbout } from "@/services/about";
 import { editItem } from "@/store/shelfStore";
 import { Button } from "@/ui/Button";
 import { Fields, Filters, NumberField } from "@/ui/controls";
@@ -40,12 +41,15 @@ export function Episodes({ item }: { item: MediaItem }) {
   const now = useToday();
   const seasons = seasonsOf(item);
   const [picked, setPicked] = useState<number | null>(null);
+  /** The episode whose story is open. */
+  const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const season = picked ?? currentSeason(item);
   const seen = new Map(currentRun(item)?.watched.map((w) => [w.episodeId, w.at]));
   const episodes = item.episodes.filter((e) => e.season === season);
   // Seasons with air dates came from TMDB or AniList, which bring the next ones too.
   const byHand = !item.externalId && !item.episodes.some((e) => e.airDate);
+  const about = useSeasonAbout(item, season ?? 0);
   if (!item.episodes.length) return <SeasonForm item={item} />;
   return (
     <div className={css.stack}>
@@ -54,12 +58,21 @@ export function Episodes({ item }: { item: MediaItem }) {
         {episodes.map((e) => {
           const at = seen.get(e.id);
           const aired = hasAired(e, now);
+          const story = about[e.number];
+          const name = `${e.number}. ${episodeTitle(e)}`;
           return (
-            <li key={e.id} className={css.goal}>
+            <li key={e.id} className={css.goal} data-story={story ? "" : undefined}>
               <CheckBox checked={seen.has(e.id)} disabled={!aired && !seen.has(e.id)} onChange={() => editItem(item.id, toggleEpisode(e.id, now))}>
-                {e.number}. {episodeTitle(e)}
+                {story ? <span className="visually-hidden">{name}</span> : name}
               </CheckBox>
+              {/* The story could spoil it, so it waits to be asked for. */}
+              {story && (
+                <button type="button" className={css.name} data-seen={seen.has(e.id) || undefined} aria-expanded={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)}>
+                  {name}
+                </button>
+              )}
               <span className={css.when}>{at ? airLabel(at, now) : aired ? `${e.mins}m` : e.airDate === UNDATED ? t().detail.noDate : t().detail.airs(airLabel(e.airDate ?? now, now))}</span>
+              {story && open === e.id && <p className={css.story}>{story}</p>}
             </li>
           );
         })}
