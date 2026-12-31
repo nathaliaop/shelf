@@ -23,6 +23,8 @@ export function Dlcs({ item, known }: { item: MediaItem; known: KnownDlc[] }) {
   /** Open while you pick the first ones, and it does not close on you after each. */
   const [unfolded, setUnfolded] = useState(!mine.length);
   const others = otherDlcs(known, mine);
+  const played = mine.filter((d) => d.played).length;
+  const lead = !mine.length ? t().detail.dlcPick : played ? t().detail.dlcPlayed(played, mine.length) : t().detail.dlcTick;
   const rest = (
     <ul className={css.grid}>
       {others.map((dlc) => (
@@ -36,7 +38,7 @@ export function Dlcs({ item, known }: { item: MediaItem; known: KnownDlc[] }) {
   );
   return (
     <>
-      <p className={css.lead}>{mine.length ? t().detail.dlcPlayed(mine.filter((d) => d.played).length, mine.length) : t().detail.dlcPick}</p>
+      <p className={css.lead}>{lead}</p>
       {mine.length > 0 && <ul className={css.grid}>
         {mine.map((dlc) => (
           <li key={dlc.id}>

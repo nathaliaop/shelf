@@ -71,7 +71,7 @@ src/
   data/       The sample diary and the offline search list.
   i18n/       Every word the app says, in English and Portuguese, and how dates and numbers are written.
   store/      State on this device: library, navigation, toasts, local storage.
-  services/   The outside world, seen from the browser: search, Steam, Switch imports, sync.
+  services/   The outside world, seen from the browser: search, Steam, Switch imports, sync, and what Wikipedia and TVmaze tell.
   server/     The outside world, seen from the server: TMDB, AniList, Open Library, Wikidata, Audible, RAWG, Steam, ProtonDB, and Resend for the backup email.
   ui/         Scrapbook pieces: polaroids, tape, crayon bars, sheets.
   features/   Screens: year, read, watch, play, detail, add, settings, imports, about, welcome.

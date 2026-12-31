@@ -7,12 +7,25 @@ import css from "./About.module.css";
 
 /** Each service, and what only it knows. */
 const SOURCES = [
-  { covers: "tvMovies", from: [["TMDB", "https://www.themoviedb.org", null]] },
-  { covers: "animeManga", from: [["AniList", "https://anilist.co", null]] },
+  {
+    covers: "tvMovies",
+    from: [
+      ["TMDB", "https://www.themoviedb.org", "titlesAbout"],
+      ["TVmaze", "https://www.tvmaze.com", "episodes"],
+    ],
+  },
+  {
+    covers: "animeManga",
+    from: [
+      ["AniList", "https://anilist.co", "titles"],
+      ["TVmaze", "https://www.tvmaze.com", "episodes"],
+    ],
+  },
   {
     covers: "books",
     from: [
       ["Open Library", "https://openlibrary.org", "titles"],
+      ["Amazon", "https://www.amazon.com", "isbnCovers"],
       ["Wikidata", "https://www.wikidata.org", "country"],
       ["Wikipedia", "https://www.wikipedia.org", "about"],
       ["Audible", "https://www.audible.com", "audioLength"],
@@ -45,7 +58,7 @@ export function About() {
               <dd>
                 {from.map(([name, href, gives]) => (
                   <span key={name}>
-                    {gives && `${words.gives[gives]}: `}
+                    {`${words.gives[gives]}: `}
                     <a href={href} target="_blank" rel="noreferrer">
                       {name}
                     </a>

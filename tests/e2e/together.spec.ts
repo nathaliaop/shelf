@@ -47,7 +47,7 @@ test("a game with DLCs has a tab for the ones you have, and the others stay fold
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("button", { name: "DLCs", exact: true }).click();
   await sheet.getByRole("button", { name: "Magic", exact: true }).click();
-  await expect(sheet.getByText("0 of 1 played")).toBeVisible();
+  await expect(sheet.getByText("Tap the ones you played.")).toBeVisible();
   // Still open, to pick the next one.
   await expect(sheet.getByRole("button", { name: "Steampunk", exact: true })).toBeVisible();
   await sheet.getByRole("button", { name: "Magic", exact: true }).click();
@@ -73,7 +73,7 @@ test("Steam's list of what you have marks the DLCs as each game is opened, and o
   await open();
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("button", { name: "DLCs", exact: true }).click();
-  await expect(sheet.getByText("0 of 1 played")).toBeVisible();
+  await expect(sheet.getByText("Tap the ones you played.")).toBeVisible();
   await sheet.getByRole("button", { name: "I do not have Magic" }).click();
   await page.keyboard.press("Escape");
   await open();
