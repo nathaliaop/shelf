@@ -7,7 +7,7 @@ import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { useItems } from "@/features/shared/hooks";
 import { glimpse, Shelf, ShelfTitle, Shelves } from "@/features/shared/Shelf";
-import { Rows } from "@/features/shared/TitleRow";
+import { FindButton, Rows, Toolbar } from "@/features/shared/TitleRow";
 import { goSection } from "@/store/uiStore";
 import { BELONGS, byGoal, percent, Play, PlayingRow } from "./Play";
 
@@ -23,6 +23,9 @@ export function PlaySpread() {
   if (!games.length) return <Play />;
   return (
     <>
+      <Toolbar>
+        <FindButton />
+      </Toolbar>
       {playing.length > 0 && (
         <section>
           <ShelfTitle onOpen={() => goSection("play", "playing")}>

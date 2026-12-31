@@ -5,7 +5,7 @@ import { byWarmth } from "@/domain/stats";
 import type { MediaItem, Status } from "@/domain/types";
 import { t } from "@/i18n";
 import { useFilter, useItems } from "@/features/shared/hooks";
-import { Rows, SectionTitle, Toolbar } from "@/features/shared/TitleRow";
+import { FindButton, Rows, SectionTitle, Toolbar } from "@/features/shared/TitleRow";
 import { openDialog } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
 import { Select } from "@/ui/Select";
@@ -40,7 +40,9 @@ export function Anime() {
             ]}
           />
         }
-      />
+      >
+        <FindButton />
+      </Toolbar>
       {showSeries && (
         <>
           {showMovies && <SectionTitle>{t().watch.series}</SectionTitle>}

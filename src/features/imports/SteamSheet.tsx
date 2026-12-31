@@ -90,6 +90,8 @@ export function SteamSheet() {
     };
     // Once for each library that arrives.
   }, [games]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Those never played have nothing to look at, so they are counted along with the others: from 1 up to all that came. */
+  const coming = games ? untracked.length + unplayed.length : 0;
   const ready = seen >= untracked.length;
   const come = (game: SteamGame, word?: SteamState): MediaItem => bringSteam(game, unlocked[game.appId] ?? [], now, word);
   /** By what was guessed, so a game you correct stays where it is. */
@@ -123,7 +125,7 @@ export function SteamSheet() {
   return (
     <Sheet title={t().common.syncSteam} onClose={closeDialog}>
       {error && <p role="alert">{error}</p>}
-      {steamId && !error && (!games || !ready) && <p>{t().imports.steamLooking(unplayed.length + seen, unplayed.length + untracked.length)}</p>}
+      {steamId && !error && (!games || !ready) && <p>{t().imports.steamLooking(Math.max(1, Math.floor((seen / untracked.length) * coming)), coming)}</p>}
       {games && ready && (
         <>
           {tracked.length > 0 && <p>{t().imports.steamTracked(tracked.length)}</p>}

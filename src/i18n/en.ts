@@ -45,6 +45,7 @@ export const en = {
   },
 
   common: {
+    find: "Search here",
     seeMore: (n: number) => `See ${n} more`,
     pin: (title: string) => `Keep ${title} on top`,
     yesRemove: "Yes, remove",

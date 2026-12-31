@@ -130,3 +130,13 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+.find {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  min-height: 44px;
+  border: 2px solid var(--ink);
+  border-radius: 10px 8px 11px 7px;
+  background: var(--track);
+  color: var(--ink);
+}

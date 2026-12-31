@@ -1,5 +1,5 @@
 import { expect, it, test } from "vitest";
-import { hasWords, isTyping } from "@/domain/text";
+import { hasWords, isTyping, mentions } from "@/domain/text";
 
 test("a title is matched from the start of its words, never from the middle of one", () => {
   expect(hasWords("How I Met Your Mother", "met")).toBe(true);
@@ -13,4 +13,8 @@ it("a few letters only find names that begin with them", () => {
   const mother = ["How I Met Your Mother", ""];
   expect([isTyping(mother, "me"), isTyping(mother, "met"), isTyping(mother, "moth"), isTyping(mother, "ho"), isTyping(mother, "")]).toEqual([false, false, true, true, true]);
   expect(isTyping(["A Espada", "Metal"], "me")).toBe(true);
+});
+
+it("finds Japanese anywhere in a title, and other words from their start", () => {
+  expect([mentions("葬送のフリーレン", "フリーレン"), mentions("Café: o livro", "livro"), mentions("Mother", "oth")]).toEqual([true, true, false]);
 });

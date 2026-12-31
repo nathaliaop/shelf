@@ -5,7 +5,7 @@ import { togglePin } from "@/domain/mutations";
 import { isPinned } from "@/domain/progress";
 import type { MediaItem } from "@/domain/types";
 import { editItem } from "@/store/shelfStore";
-import { hasArrived, openItem, useUi } from "@/store/uiStore";
+import { hasArrived, openItem, setFind, useUi } from "@/store/uiStore";
 import { t } from "@/i18n";
 import { cx } from "@/ui/cx";
 import { Icon } from "@/ui/Icon";
@@ -72,6 +72,12 @@ export const Toolbar = ({ filters, children }: { filters?: ReactNode; children?:
     <div className={css.toolbarFilters}>{filters}</div>
     {children && <div className={css.toolbarActions}>{children}</div>}
   </div>
+);
+/** Turns the line above the list into a field that looks through the whole section. */
+export const FindButton = () => (
+  <button type="button" className={css.find} aria-label={t().common.find} onClick={() => setFind("")}>
+    <Icon name="search" size={24} />
+  </button>
 );
 export const SectionTitle = ({ children, aside }: { children: ReactNode; aside?: ReactNode }) => (
   <div className={css.section}>

@@ -13,7 +13,7 @@ import { formatNames, hoursByPlatform, joined, runDates } from "@/features/share
 import { useFilter, useItems, useToday } from "@/features/shared/hooks";
 import { ProgressLine } from "@/features/shared/ProgressLine";
 import { RunsOn } from "@/features/shared/RunsOn";
-import { Actions, Rows, SectionTitle, TitleRow, Toolbar } from "@/features/shared/TitleRow";
+import { Actions, FindButton, Rows, SectionTitle, TitleRow, Toolbar } from "@/features/shared/TitleRow";
 import { editItem, setGoal100 } from "@/store/shelfStore";
 import { openDialog, openItem, useUi } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
@@ -63,7 +63,7 @@ export function PlayingRow({ item, index, canPin }: { item: MediaItem; index: nu
   );
 }
 
-function Playing({ games }: { games: MediaItem[] }) {
+export function Playing({ games }: { games: MediaItem[] }) {
   const list = [...games].sort(byWarmth);
   return list.length ? (
     <Rows>
@@ -102,7 +102,7 @@ function Goals({ games }: { games: MediaItem[] }) {
   );
 }
 
-function BacklogRows({ list }: { list: MediaItem[] }) {
+export function BacklogRows({ list }: { list: MediaItem[] }) {
   const now = useToday();
   return (
     <Rows>
@@ -144,7 +144,7 @@ function Backlog({ games }: { games: MediaItem[] }) {
   );
 }
 
-const FinishedRows = ({ list }: { list: MediaItem[] }) => (
+export const FinishedRows = ({ list }: { list: MediaItem[] }) => (
   <Rows>
     {list.map((item, i) => {
       const run = currentRun(item);
@@ -205,15 +205,16 @@ export function Play() {
   const Tab = TABS[tab];
   return (
     <>
-      {platforms.length > 0 && (
+      {all.length > 0 && (
         <Toolbar>
-          <Select
+          <FindButton />
+          {platforms.length > 0 && <Select
             narrow
             label={t().common.platform}
             value={platform}
             onChange={setPlatform}
             options={[{ value: "all", label: t().play.allPlatforms, count: games.length }, ...platforms.map((p) => ({ value: p as string, label: platformName(p), count: games.filter((g) => isOn(g, p)).length }))]}
-          />
+          />}
         </Toolbar>
       )}
       <Tab games={platform === "all" ? games : games.filter((g) => isOn(g, platform as Platform))} />

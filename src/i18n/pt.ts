@@ -45,6 +45,7 @@ export const pt: Messages = {
   },
 
   common: {
+    find: "Procurar aqui",
     seeMore: (n) => `Ver mais ${n}`,
     pin: (title) => `Fixar ${title} no topo`,
     yesRemove: "Sim, remover",

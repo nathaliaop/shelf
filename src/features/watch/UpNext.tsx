@@ -12,7 +12,7 @@ import { describe, joined } from "@/features/shared/describe";
 import { FewRows } from "@/features/shared/FewRows";
 import { useFilter, useItems, useToday } from "@/features/shared/hooks";
 import { ProgressLine } from "@/features/shared/ProgressLine";
-import { Actions, Rows, SectionTitle, TitleRow, Toolbar } from "@/features/shared/TitleRow";
+import { Actions, FindButton, Rows, SectionTitle, TitleRow, Toolbar } from "@/features/shared/TitleRow";
 import { STANDALONE } from "@/services/capabilities";
 import { askNews, hasNews } from "@/services/news";
 import { useSync } from "@/services/sync/engine";
@@ -114,6 +114,7 @@ export function UpNext() {
           />
         }
       >
+        <FindButton />
         {view === "shows" ? (
           <RefreshShows />
         ) : (

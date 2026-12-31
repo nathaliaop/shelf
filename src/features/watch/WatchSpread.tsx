@@ -8,7 +8,7 @@ import { comesOut } from "@/i18n/format";
 import { useItems, useToday } from "@/features/shared/hooks";
 import { TONIGHT } from "@/features/shared/FewRows";
 import { glimpse, Shelf, ShelfTitle, Shelves } from "@/features/shared/Shelf";
-import { Rows } from "@/features/shared/TitleRow";
+import { FindButton, Rows, Toolbar } from "@/features/shared/TitleRow";
 import { go, goSection } from "@/store/uiStore";
 import { SeriesRow } from "./SeriesRow";
 import { activeSeries, CourseRow, inQueue, RefreshShows, UpNext } from "./UpNext";
@@ -27,6 +27,9 @@ export function WatchSpread() {
   if (!items.length) return <UpNext />;
   return (
     <>
+      <Toolbar>
+        <FindButton />
+      </Toolbar>
       {queue.length > 0 && (
         <section>
           <ShelfTitle onOpen={() => go({ section: "watch", tab: "next" }, "shows")} aside={<RefreshShows />}>

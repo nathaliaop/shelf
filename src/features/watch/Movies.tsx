@@ -5,7 +5,7 @@ import { byWarmth } from "@/domain/stats";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { useFilter, useItems, useToday } from "@/features/shared/hooks";
-import { Rows, Toolbar } from "@/features/shared/TitleRow";
+import { FindButton, Rows, Toolbar } from "@/features/shared/TitleRow";
 import { openDialog } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
 import { Select } from "@/ui/Select";
@@ -37,6 +37,7 @@ export function Movies() {
   return (
     <>
       <Toolbar filters={<Select bare label={t().categories.movies} value={shown} onChange={setShown} options={SHOWN.map((value) => ({ value, label: shownLabel(value), count: items.filter(KEEP[value]).length }))} />}>
+        <FindButton />
         {shown !== "watchlist" && <Select narrow label={t().common.where} value={place} onChange={setPlace} options={PLACES.map((value) => ({ value, label: value === "all" ? t().watch.theaterAndHome : t().common[value], count: items.filter((i) => KEEP[shown](i) && seenAt(i, value)).length }))} />}
       </Toolbar>
       {list.length ? (

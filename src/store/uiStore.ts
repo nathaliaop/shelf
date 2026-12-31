@@ -26,6 +26,8 @@ interface UiState {
   archive: ArchiveFilter;
   archiveView: "list" | "grid";
   dialog: Dialog | null;
+  /** What is being looked for on this section's shelves, or null when nothing is. */
+  find: string | null;
   /** Just added: its row comes into sight. */
   arrived: string | null;
 }
@@ -41,6 +43,7 @@ export const useUi = create<UiState>()(() => ({
   archive: ALL,
   archiveView: "list",
   dialog: null,
+  find: null,
   arrived: null,
 }));
 const set = useUi.setState;
@@ -73,7 +76,7 @@ export function showItem(item: MediaItem): void {
   const route = shelfOf(item);
   const { route: here, whole, side } = useUi.getState();
   if (side || !whole || here.section !== route.section) go(route);
-  set((s) => ({ dialog: null, arrived: item.id, filters: { ...(s.filters["audiobook-side"] && { "audiobook-side": s.filters["audiobook-side"] }), "watch-next": isCourse(item) ? "courses" : "shows", courses: item.status, "watch-movies": item.status === "queued" ? "watchlist" : "" } }));
+  set((s) => ({ dialog: null, find: null, arrived: item.id, filters: { ...(s.filters["audiobook-side"] && { "audiobook-side": s.filters["audiobook-side"] }), "watch-next": isCourse(item) ? "courses" : "shows", courses: item.status, "watch-movies": item.status === "queued" ? "watchlist" : "" } }));
 }
 export const hasArrived = (): void => set({ arrived: null });
 export function openSide(side: SidePage): void {
@@ -98,9 +101,16 @@ export function openArchive(filter: Partial<ArchiveFilter>): void {
   go({ section: "year", tab: "archive" });
 }
 
+export const setFind = (find: string | null): void => set({ find });
+
 export const openDialog = (dialog: Dialog): void => set({ dialog });
 export const closeDialog = (): void => set({ dialog: null });
 export const openItem = (id: string): void => openDialog({ type: "item", id });
+
+/** A search belongs to the page it was made on. */
+useUi.subscribe((now, before) => {
+  if (now.find !== null && (now.side !== before.side || addressOf(now.route, now.whole) !== addressOf(before.route, before.whole))) set({ find: null });
+});
 
 export function connectHash(): () => void {
   const read = (): void => {

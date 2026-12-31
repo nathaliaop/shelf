@@ -8,6 +8,7 @@ import { Play } from "@/features/play/Play";
 import { PlaySpread } from "@/features/play/PlaySpread";
 import { Read } from "@/features/read/Read";
 import { ReadSpread } from "@/features/read/ReadSpread";
+import { Find } from "@/features/find/Find";
 import { useWide } from "@/features/shared/hooks";
 import { Watch } from "@/features/watch/Watch";
 import { WatchSpread } from "@/features/watch/WatchSpread";
@@ -51,6 +52,7 @@ export function ShelfApp({ openDemo = false, connect }: Props) {
   const demo = useShelf((s) => s.demo);
   const section = useUi((s) => s.route.section);
   const side = useUi((s) => s.side);
+  const finding = useUi((s) => s.find !== null);
   const whole = useUi((s) => s.whole);
   const wide = useWide();
 
@@ -72,7 +74,7 @@ export function ShelfApp({ openDemo = false, connect }: Props) {
   }, [language, ready, demo]);
 
   if (!ready) return null;
-  const Page = side ? SIDES[side] : (whole && wide ? SPREADS : PAGES)[section];
+  const Page = side ? SIDES[side] : finding ? Find : (whole && wide ? SPREADS : PAGES)[section];
   return (
     <>
       {welcomed ? (

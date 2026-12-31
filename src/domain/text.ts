@@ -4,6 +4,8 @@ export const plain = (text: string): string => text.normalize("NFD").replace(/[\
 const spaced = (text: string): string => ` ${plain(text).replace(/[^\p{L}\p{N}]+/gu, " ").trim()}`;
 /** Whether a title has what was typed, from the start of one of its words: "met" is in "How I Met Your Mother", "eth" is not in "Something". */
 export const hasWords = (title: string, typed: string): boolean => spaced(title).includes(spaced(typed));
+/** As above, but writing that puts no space between words, such as Japanese, is found anywhere in it. */
+export const mentions = (name: string, typed: string): boolean => (/[\u3040-\u30ff\u3400-\u9fff]/.test(typed) ? plain(name).includes(plain(typed.trim())) : hasWords(name, typed));
 
 const FEW = 4;
 /** As above, but a few letters only find the names that begin with them: "me" is somebody typing "Metaphor", not looking for "How I Met Your Mother". */

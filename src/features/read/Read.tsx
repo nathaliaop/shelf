@@ -12,7 +12,7 @@ import { progressUnit } from "@/i18n/format";
 import { describe, formatNames, joined, volumes } from "@/features/shared/describe";
 import { useFilter, useItems, useToday } from "@/features/shared/hooks";
 import { ProgressLine } from "@/features/shared/ProgressLine";
-import { Actions, Rows, SectionTitle, TitleRow, Toolbar } from "@/features/shared/TitleRow";
+import { Actions, FindButton, Rows, SectionTitle, TitleRow, Toolbar } from "@/features/shared/TitleRow";
 import { PlaceButton } from "@/features/shared/PlaceButton";
 import { LookUpNote } from "@/features/quotes/LookUps";
 import { editReading } from "@/features/shared/editReading";
@@ -58,6 +58,7 @@ export function useReadFilters(items: MediaItem[]) {
         />
       }
     >
+      <FindButton />
       <Select
         narrow
         label={t().common.format}
@@ -94,7 +95,7 @@ export function ReadingRow({ item, index, canPin }: { item: MediaItem; index: nu
   );
 }
 
-const ReadingRows = ({ list }: { list: MediaItem[] }) => (
+export const ReadingRows = ({ list }: { list: MediaItem[] }) => (
   <Rows>
     {list.map((item, i) => (
       <ReadingRow key={item.id} item={item} index={i} canPin={canPin(list, item)} />

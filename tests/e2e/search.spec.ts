@@ -199,3 +199,30 @@ test("a folder of Obsidian notes comes in with its quotes", async ({ page }) => 
   await expect(dialog.getByRole("status")).toContainText("2 titles brought in");
   await saved(page, "Passage 11.");
 });
+
+test("a search on the page looks through every shelf of its section", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "read", "done");
+  await page.getByRole("button", { name: "Search here" }).click();
+  const field = page.getByRole("searchbox", { name: "Search here" });
+  await expect(field).toBeFocused();
+  await field.fill("the");
+  await expect(page.locator("main h2").filter({ hasText: /^(Reading|Finished|Read)$/ })).toHaveCount(2);
+  await expect(row(page, "The Design of Everyday Things")).toBeVisible();
+  await expect(row(page, "The Left Hand of Darkness")).toBeVisible();
+  // By who made it too, and only what is in this section.
+  await field.fill("le guin");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await field.fill("stardew");
+  await expect(page.getByRole("article")).toHaveCount(0);
+  // Leaving puts the page back, and another page starts with no search.
+  await field.press("Escape");
+  await expect(field).toHaveCount(0);
+  await expect(row(page, "The Left Hand of Darkness")).toBeVisible();
+  await page.getByRole("button", { name: "Search here" }).click();
+  await goTo(page, "play", "playing");
+  await expect(field).toHaveCount(0);
+  await page.getByRole("button", { name: "Search here" }).click();
+  await field.fill("stardew");
+  await expect(row(page, "Stardew Valley")).toBeVisible();
+});

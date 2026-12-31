@@ -5,7 +5,7 @@ import { byWarmth } from "@/domain/stats";
 import type { MediaItem, Status } from "@/domain/types";
 import { t } from "@/i18n";
 import { useFilter, useItems } from "@/features/shared/hooks";
-import { Rows, Toolbar } from "@/features/shared/TitleRow";
+import { FindButton, Rows, Toolbar } from "@/features/shared/TitleRow";
 import { openDialog } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
 import { Select } from "@/ui/Select";
@@ -27,7 +27,9 @@ export function Tv() {
     <>
       <Toolbar
         filters={<Select bare label={t().common.status} value={shown} onChange={setShown} options={SHOWN.map((value) => ({ value, label: shownLabel(value), count: count(value) })).filter((s) => s.value !== "dropped" || s.count > 0)} />}
-      />
+      >
+        <FindButton />
+      </Toolbar>
       {list.length ? (
         <Rows>
           {list.map((item, i) => (

@@ -190,7 +190,7 @@ test("Steam: hours and achievements arrive together", async ({ page }) => {
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByLabel("Steam ID").fill("76561190000000000");
   await page.getByRole("button", { name: "Sync Steam" }).click();
-  // The count is of everything that came, with the one never played, which has nothing to look at.
+  // The count goes from 1 to everything that came, with the one never played.
   await expect(page.getByText("Looking at your library… 1 of 3")).toBeVisible();
   answer();
   // Everything comes, but for what is unticked.
