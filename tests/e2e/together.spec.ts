@@ -1,4 +1,4 @@
-import { choose, expect, goTo, nav, openSample, row, test } from "./helpers";
+import { choose, expect, goTo, nav, openSample, row, saved, test } from "./helpers";
 
 test("a name written in Edit shows by the title, in the filter and in the plan", async ({ page }) => {
   await openSample(page);
@@ -79,6 +79,26 @@ test("Steam's list of what you have marks the DLCs as each game is opened, and o
   await open();
   await sheet.getByRole("button", { name: "DLCs", exact: true }).click();
   await expect(sheet.getByText("Tap the ones you have.")).toBeVisible();
+});
+
+test("a game opened again has everything there at once, without asking anybody", async ({ page }) => {
+  let asked = 0;
+  await page.route("**/api/about?*", (r) => (asked++, r.fulfill({ json: { about: "Escape from the Underworld, and what it is to go back to it." } })));
+  await page.route("**/api/about/dlc?*", (r) => (asked++, r.fulfill({ json: { dlcs: [{ id: "71", title: "Magic", coverUrl: null }] } })));
+  const open = async (): Promise<void> => {
+    await goTo(page, "play", "playing");
+    await row(page, "Metaphor: ReFantazio").getByRole("button", { name: "Metaphor: ReFantazio", exact: true }).click();
+    await expect(page.getByRole("dialog").getByText("Escape from the Underworld")).toBeVisible();
+    await expect(page.getByRole("dialog").getByRole("button", { name: "DLCs", exact: true })).toBeVisible();
+  };
+  await openSample(page);
+  await open();
+  const before = asked;
+  await saved(page, "Metaphor");
+  await page.reload();
+  await open();
+  expect(before).toBeGreaterThan(0);
+  expect(asked).toBe(before);
 });
 
 test("what nobody wrote in Portuguese is translated by the browser, once a tap lets it", async ({ page }) => {

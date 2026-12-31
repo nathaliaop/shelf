@@ -19,6 +19,7 @@ import { DateField, Fields, TextArea, TextField } from "@/ui/controls";
 import { Select } from "@/ui/Select";
 import { Paper } from "@/ui/marks";
 import { Tape, TAPE_OF } from "@/ui/Polaroid";
+import { About } from "./About";
 import css from "./ItemSheet.module.css";
 
 type Place = "home" | "theater" | "none";
@@ -127,7 +128,7 @@ export function Viewings(props: { item: MediaItem; logging: boolean; onLogged: (
   const about = useMovieAbout(props.item);
   return (
     <div className={css.stack}>
-      {about && <p>{about}</p>}
+      <About text={about} />
       <Runs {...props} />
     </div>
   );

@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { KnownDlc } from "@/domain/dlc";
-import { isBook, isGame } from "@/domain/kinds";
+import { isBook, isGame, isSeries } from "@/domain/kinds";
 import { isWrittenIn } from "@/domain/text";
 import { dlcSchema } from "@/domain/schema";
 import type { MediaItem } from "@/domain/types";
@@ -9,7 +9,9 @@ import { locale } from "@/i18n";
 import { STANDALONE } from "./capabilities";
 import { cleanTitle } from "./countries";
 import { callApi } from "./http";
+import { asText, lasting } from "./lasting";
 import { useTranslated } from "./translate";
+import { askTvmaze } from "./tvmaze";
 import { askWikipedia, type Sought } from "./wikipedia";
 
 const answer = z.object({
@@ -19,26 +21,35 @@ const answer = z.object({
 });
 type About = z.infer<typeof answer>;
 const NOTHING: About = { about: "", episodes: {}, dlcs: [] };
-/** Kept until the page is closed. It is not yours, so it stays out of the diary. */
-const kept = new Map<string, About>();
+const kept = lasting("shelf:about", (value) => answer.safeParse(value).data);
 
-/** Asked for when it is opened. Empty while nobody has said, and with no path there is nobody to ask. */
-function useAsked(path: string | null): About {
-  const [, arrived] = useState("");
+/** Asks for what is not known or is old, once at a time. What is known shows at once, and nothing is ever waited for twice. */
+function useLookup<T>(memory: { get: (key: string) => T | undefined; isOld: (key: string) => boolean; set: (key: string, value: T) => void }, key: string | null, ask: () => Promise<T>): { value: T | undefined; asking: boolean } {
+  const [failed, setFailed] = useState<string | null>(null);
+  const [, arrived] = useState(0);
+  const asked = useRef(ask);
+  useEffect(() => void (asked.current = ask));
   useEffect(() => {
-    if (STANDALONE || !path || kept.has(path)) return;
+    if (STANDALONE || !key || !memory.isOld(key)) return;
     let gone = false;
-    callApi(path, answer).then(
-      (about) => {
-        kept.set(path, about);
-        if (!gone) arrived(path);
+    asked.current().then(
+      (value) => {
+        memory.set(key, value);
+        if (!gone) arrived((n) => n + 1);
       },
       // The page is whole without it.
-      () => {},
+      () => !gone && setFailed(key),
     );
     return () => void (gone = true);
-  }, [path]);
-  return (path && kept.get(path)) || NOTHING;
+  }, [memory, key]);
+  const value = key === null ? undefined : memory.get(key);
+  return { value, asking: !STANDALONE && key !== null && value === undefined && failed !== key };
+}
+
+/** Empty while nobody has said, and with no path there is nobody to ask. */
+function useAsked(path: string | null): About & { asking: boolean } {
+  const { value, asking } = useLookup(kept, path, () => callApi(path!, answer));
+  return { ...(value ?? NOTHING), asking };
 }
 
 const inStore = (item: MediaItem, what = ""): string | null => {
@@ -47,46 +58,44 @@ const inStore = (item: MediaItem, what = ""): string | null => {
   return title ? `/api/about${what}?${new URLSearchParams({ title, lang: locale(), ...(steam && { steam }) })}` : null;
 };
 
-const read = new Map<string, string>();
-/** The answer in your language if there is one: when ours is missing or in another, Wikipedia is asked before it is shown. What nobody wrote in it is translated, where the browser can. */
-function useInYourLanguage(path: string | null, sought: Sought): string {
-  const { about } = useAsked(path);
-  const [, arrived] = useState("");
+const read = lasting("shelf:wikipedia", asText);
+/** The answer in your language if there is one: when ours is missing or in another, Wikipedia is asked before it is shown. What nobody wrote in it is translated, where the browser can. Null until it is known. */
+function useInYourLanguage(path: string | null, sought: Sought): string | null {
+  const { about, asking } = useAsked(path);
   const lang = locale();
   const { kind, title, author } = sought;
-  const key = JSON.stringify([kind, title, author, lang]);
-  const answered = Boolean(path && kept.has(path));
   const enough = Boolean(about) && isWrittenIn(about, lang);
-  useEffect(() => {
-    if (STANDALONE || !answered || enough || !title || read.has(key)) return;
-    let gone = false;
-    void askWikipedia({ kind, title, author }, lang)
-      .catch(() => "")
-      .then((text) => {
-        read.set(key, text);
-        if (!gone) arrived(key);
-      });
-    return () => void (gone = true);
-  }, [answered, enough, kind, title, author, lang, key]);
-  return useTranslated(enough ? about : read.has(key) ? read.get(key) || about : "");
+  const wiki = useLookup(read, path && title && !asking && !enough ? JSON.stringify([kind, title, author, lang]) : null, () => askWikipedia(sought, lang));
+  return useTranslated(enough ? about : asking || wiki.asking ? null : wiki.value || about);
 }
 
 /** What a game is about. */
-export const useAbout = (item: MediaItem): string => useInYourLanguage(inStore(item), { kind: "game", title: cleanTitle(item.title).slice(0, 200), author: "" });
+export const useAbout = (item: MediaItem): string | null => useInYourLanguage(inStore(item), { kind: "game", title: cleanTitle(item.title).slice(0, 200), author: "" });
 /** What a book is about. Manga have their own catalogue. */
-export function useBookAbout(item: MediaItem): string {
+export function useBookAbout(item: MediaItem): string | null {
   const work = item.source === "openlibrary" ? item.externalId : null;
   const title = cleanTitle(item.title).slice(0, 200);
   const author = item.creator.slice(0, 200);
   return useInYourLanguage(isBook(item) && title ? `/api/about/book?${new URLSearchParams({ title, author, ...(work && { work }) })}` : null, { kind: "book", title, author });
 }
 /** The paid DLCs of a game. */
-export const useDlcs = (item: MediaItem | undefined): KnownDlc[] => useAsked(item && isGame(item) ? inStore(item, "/dlc") : null).dlcs;
+export const useDlcs = (item: MediaItem | undefined): { dlcs: KnownDlc[]; asking: boolean } => useAsked(item && isGame(item) ? inStore(item, "/dlc") : null);
 
 const onTmdb = (item: MediaItem, more: Record<string, string> = {}): string | null =>
   item.source === "tmdb" && item.externalId ? `/api/about/screen?${new URLSearchParams({ id: item.externalId, lang: locale(), ...more })}` : null;
 
 /** What a movie is about. */
-export const useMovieAbout = (item: MediaItem): string => useTranslated(useAsked(onTmdb(item)).about);
-/** What happens in each episode of a season, by its number. */
-export const useSeasonAbout = (item: MediaItem, season: number): Record<string, string> => useAsked(season ? onTmdb(item, { season: String(season) }) : null).episodes;
+export function useMovieAbout(item: MediaItem): string | null {
+  const { about, asking } = useAsked(onTmdb(item));
+  return useTranslated(asking ? null : about);
+}
+
+const stories = lasting("shelf:episodes", (value) => z.record(z.string(), z.string()).safeParse(value).data);
+/** What happens in each episode of a season, by its number. The ones TMDB has nothing about are looked for in TVmaze. */
+export function useSeasonAbout(item: MediaItem, season: number, aired: number[]): Record<string, string> {
+  const { episodes, asking } = useAsked(season ? onTmdb(item, { season: String(season) }) : null);
+  const missing = isSeries(item) && season > 0 && !asking && aired.some((number) => !episodes[number]);
+  const title = cleanTitle(item.title).slice(0, 200);
+  const more = useLookup(stories, missing && title ? JSON.stringify([title, item.year, season]) : null, () => askTvmaze(title, item.year, season));
+  return { ...more.value, ...Object.fromEntries(Object.entries(episodes).filter(([, text]) => text)) };
+}

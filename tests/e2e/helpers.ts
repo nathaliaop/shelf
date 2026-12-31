@@ -7,7 +7,7 @@ export const test = base.extend({
   page: async ({ page }, use) => {
     const errors: string[] = [];
     // The covers of the sample are on other sites. The drawings under them are always there.
-    await page.route(/image\.tmdb\.org|covers\.openlibrary\.org|s4\.anilist\.co|steamstatic\.com|media\.rawg\.io|wikipedia\.org/, (r) => r.abort());
+    await page.route(/image\.tmdb\.org|covers\.openlibrary\.org|s4\.anilist\.co|steamstatic\.com|media\.rawg\.io|wikipedia\.org|api\.tvmaze\.com/, (r) => r.abort());
     page.on("pageerror", (e) => errors.push(e.message));
     await use(page);
     expect(errors).toEqual([]);

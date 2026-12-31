@@ -95,7 +95,7 @@ export function ItemSheet({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const now = useToday();
   const wide = useWide();
-  const dlcs = useDlcs(item);
+  const { dlcs, asking } = useDlcs(item);
   useEffect(() => {
     for (const dlc of takeOwned(dlcs)) editItem(id, keepDlc(dlc));
   }, [id, dlcs]);
@@ -172,7 +172,8 @@ export function ItemSheet({ id }: { id: string }) {
       }
     >
       {!wide && status}
-      {panes.length > 1 && <Tabs label={t().detail.about} options={panes} value={shown} onChange={(next) => {
+      {/* While the DLCs are looked up their row is there already, so nothing jumps. */}
+      {(panes.length > 1 || asking) && <Tabs label={t().detail.about} options={panes} value={shown} onChange={(next) => {
         setPane(next);
         setEditing(false);
       }} />}

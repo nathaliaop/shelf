@@ -18,6 +18,7 @@ import { TextArea, TextField } from "@/ui/controls";
 import { CheckBox, Stamp } from "@/ui/marks";
 import { HoursButton } from "./HoursButton";
 import { Log } from "./Runs";
+import { About } from "./About";
 import css from "./ItemSheet.module.css";
 
 function Goals({ item }: { item: MediaItem }) {
@@ -174,7 +175,7 @@ export function Completion({ item, onAchievements }: { item: MediaItem; onAchiev
   const about = useAbout(item);
   return (
     <div className={css.stack}>
-      {about && <p>{about}</p>}
+      <About text={about} />
       <PlayTime item={item} />
       {(aimsFor100(item) || isComplete100(item)) && <ProgressLine progress={completion(item)} title={item.title} />}
       <div className={css.pair}>

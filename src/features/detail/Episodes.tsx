@@ -89,7 +89,7 @@ export function Episodes({ item }: { item: MediaItem }) {
   const episodes = item.episodes.filter((e) => e.season === season);
   // Seasons with air dates came from TMDB or AniList, which bring the next ones too.
   const byHand = !item.externalId && !item.episodes.some((e) => e.airDate);
-  const about = useSeasonAbout(item, season ?? 0);
+  const about = useSeasonAbout(item, season ?? 0, episodes.filter((e) => hasAired(e, now)).map((e) => e.number));
   if (!item.episodes.length) return <SeasonForm item={item} />;
   return (
     <div className={css.stack}>

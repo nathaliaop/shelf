@@ -21,6 +21,7 @@ import { Select } from "@/ui/Select";
 import { StickyNote } from "@/ui/marks";
 import quoteCss from "@/features/quotes/Quotes.module.css";
 import { Log } from "./Runs";
+import { About } from "./About";
 import css from "./ItemSheet.module.css";
 
 function PrecisePlace({ item }: { item: MediaItem }) {
@@ -77,7 +78,7 @@ export function ReadingProgress({ item }: { item: MediaItem }) {
           <span className={quoteCss.favorite}>“{quote.text}”</span>
         </StickyNote>
       )}
-      {about && <p>{about}</p>}
+      <About text={about} />
       <ProgressLine progress={progressOf(item)} mins={totalMins(item)} title={item.title} />
       {item.status === "active" && unit.step && (
         <div className={css.row}>
