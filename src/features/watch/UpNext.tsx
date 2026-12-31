@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { isCourse, isMovie, isSeries } from "@/domain/kinds";
 import { finishRun, logUnits, startRun } from "@/domain/mutations";
-import { canPin, isComing, isPinned, nextEpisode, nextLesson, progressOf, readyEpisodes, totalMins } from "@/domain/progress";
+import { canPin, isCaughtUp, isComing, isPinned, nextEpisode, nextLesson, progressOf, readyEpisodes, totalMins } from "@/domain/progress";
 import { byWarmth } from "@/domain/stats";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
@@ -26,7 +26,7 @@ import { MovieRow } from "./MovieRow";
 import { SeriesRow } from "./SeriesRow";
 import css from "./UpNext.module.css";
 
-export const activeSeries = (i: MediaItem): boolean => isSeries(i) && i.status === "active" && !i.later;
+export const activeSeries = (i: MediaItem): boolean => isSeries(i) && i.status === "active" && !i.later && !isCaughtUp(i);
 const forLater = (i: MediaItem): boolean => isSeries(i) && i.status === "active" && i.later;
 
 export function CourseRow({ item, index, canPin }: { item: MediaItem; index: number; canPin: boolean }) {

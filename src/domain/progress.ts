@@ -24,6 +24,9 @@ export function nextEpisode(item: MediaItem): Episode | null {
   return item.episodes.find((e) => !seen.has(e.id)) ?? null;
 }
 
+/** Every episode anybody knows of is seen: there is nothing to put on tonight, nor a date to wait for. */
+export const isCaughtUp = (item: MediaItem): boolean => item.episodes.length > 0 && !nextEpisode(item);
+
 /** Aired, unwatched episodes. */
 export function readyEpisodes(item: MediaItem, now: IsoDate): Episode[] {
   const seen = watchedIds(item);

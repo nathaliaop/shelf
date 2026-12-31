@@ -1,3 +1,4 @@
+import { isCaughtUp } from "@/domain/progress";
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { makeItem, makeRun } from "@/domain/factory";
@@ -238,4 +239,9 @@ describe("bringing a title in", () => {
     const mine = makeItem({ kind: "book_fiction", title: "Duna", status: "active", runs: [makeRun()] });
     expect(bringIn(past, null, findOwn(past, null, [mine]), NOW)).toBe(mine);
   });
+});
+
+it("a show with every known episode seen has nothing to be next", () => {
+  const show = bringIn(only("episodes.csv", "show_name,season_number,episode_number,watched_at\nDark,1,1,2026-12-01"), null, null, "2026-12-20");
+  expect([show.status, isCaughtUp(show), isCaughtUp({ ...show, episodes: [] }), isCaughtUp({ ...show, runs: [] })]).toEqual(["active", true, false, false]);
 });
