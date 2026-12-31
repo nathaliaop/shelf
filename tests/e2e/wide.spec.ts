@@ -171,3 +171,12 @@ test("every heading and number leads back to where you were, one step at a time"
     await expect.poll(top, section).toBe(before);
   }
 });
+
+test("a filter with nothing in it says so on a wide page too", async ({ page }) => {
+  await openSample(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await nav(page, "Read");
+  await choose(page, "Format", "Audiobook");
+  await choose(page, "Genre", "Manga");
+  await expect(page.getByRole("heading", { name: "Nothing on this page" })).toBeVisible();
+});

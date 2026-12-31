@@ -8,18 +8,19 @@ import { glimpse, Shelf, ShelfTitle, Shelves } from "@/features/shared/Shelf";
 import { LookUpNote } from "@/features/quotes/LookUps";
 import { Rows } from "@/features/shared/TitleRow";
 import { openTab } from "@/store/uiStore";
-import { BELONGS, isRead, Read, ReadingRow, useReadFilters } from "./Read";
+import { BELONGS, isRead, NothingToRead, Read, ReadingRow, useReadFilters } from "./Read";
 
 /** Every shelf of Read on one wide page. */
 export function ReadSpread() {
   const items = useItems(isRead);
-  const { list, toolbar } = useReadFilters(items);
+  const { list, toolbar, manga } = useReadFilters(items);
   const reading = list.filter(BELONGS.reading).sort(byWarmth);
   if (!items.length) return <Read />;
   return (
     <>
       {toolbar}
       <LookUpNote />
+      {!list.length && <NothingToRead filtered manga={manga} />}
       {reading.length > 0 && (
         <section>
           <ShelfTitle onOpen={() => openTab("read", "reading")}>{t().tabs.reading}</ShelfTitle>

@@ -38,6 +38,13 @@ export const BELONGS: Record<TabOf<"read">, (i: MediaItem) => boolean> = {
 const byFinish = (a: MediaItem, b: MediaItem): number => (lastFinished(b) ?? "").localeCompare(lastFinished(a) ?? "");
 
 /** The genre and format chosen for the whole of Read, and what they leave of `items`. */
+/** `filtered` when there is something, only not of the kind asked for. */
+export const NothingToRead = ({ filtered, manga }: { filtered: boolean; manga: boolean }) => (
+  <EmptyPage title={t().read.emptyTitle} action={<Button onClick={() => openDialog({ type: "add", category: manga ? "manga" : "books" })}>{manga ? t().read.addManga : t().read.addBook}</Button>}>
+    {filtered ? t().common.noMatch : manga ? t().read.emptyManga : t().read.emptyBooks}
+  </EmptyPage>
+);
+
 export function useReadFilters(items: MediaItem[]) {
   const [genre, setGenre] = useFilter<Genre | "all">("read-genre", ["all", ...GENRES]);
   const [format, setFormat] = useFilter<Format | "all">("read-format", ["all", ...FORMATS]);
@@ -110,9 +117,10 @@ export function Read() {
   const sorted = list.sort(tab === "done" ? byFinish : byWarmth);
   const main = sorted.filter((i) => i.status !== "dropped");
   const dropped = sorted.filter((i) => i.status === "dropped");
+  const any = useItems(isRead).length > 0;
   return (
     <>
-      {toolbar}
+      {any && toolbar}
       {tab === "reading" && <LookUpNote />}
       {main.length > 0 && <ReadingRows list={main} />}
       {dropped.length > 0 && (
@@ -121,11 +129,7 @@ export function Read() {
           <ReadingRows list={dropped} />
         </>
       )}
-      {!sorted.length && (
-        <EmptyPage title={t().read.emptyTitle} action={<Button onClick={() => openDialog({ type: "add", category: manga ? "manga" : "books" })}>{manga ? t().read.addManga : t().read.addBook}</Button>}>
-          {items.length ? t().common.noMatch : manga ? t().read.emptyManga : t().read.emptyBooks}
-        </EmptyPage>
-      )}
+      {!sorted.length && <NothingToRead filtered={items.length > 0} manga={manga} />}
     </>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { isCourse, isMovie, isSeries } from "@/domain/kinds";
+import { isCourse, isMovie, isSeries, mediumOf } from "@/domain/kinds";
 import { finishRun, logUnits, startRun } from "@/domain/mutations";
 import { canPin, isCaughtUp, isComing, isPinned, nextEpisode, nextLesson, progressOf, readyEpisodes, totalMins } from "@/domain/progress";
 import { byWarmth } from "@/domain/stats";
@@ -82,6 +82,8 @@ export const inQueue =
     (nextEpisode(a)?.airDate ?? "").localeCompare(nextEpisode(b)?.airDate ?? "") ||
     byWarmth(a, b);
 
+export const isWatched = (i: MediaItem): boolean => mediumOf(i) === "watch";
+
 const COURSE_FILTERS = ["active", "queued", "finished", "all"] as const;
 const courseLabel = (status: (typeof COURSE_FILTERS)[number]): string =>
   ({ active: t().watch.active, queued: t().watch.saved, finished: t().common.finished, all: t().common.all })[status];
@@ -93,6 +95,7 @@ export function UpNext() {
   const coming = useItems(isMovie).filter((i) => isComing(i, now)).sort((a, b) => a.releaseDate!.localeCompare(b.releaseDate!));
   const courses = useItems(isCourse);
   const none = !useItems(isSeries).length;
+  const any = useItems(isWatched).length > 0;
   const [view, setView] = useFilter("watch-next", ["shows", "courses"]);
   const [status, setStatus] = useFilter("courses", COURSE_FILTERS);
   const inStatus = (value: string): MediaItem[] => courses.filter((c) => value === "all" || c.status === value);
@@ -100,7 +103,7 @@ export function UpNext() {
   const shown = inStatus(status).sort(byWarmth);
   return (
     <>
-      <Toolbar
+      {any && <Toolbar
         filters={
           <Select
             bare
@@ -120,7 +123,7 @@ export function UpNext() {
         ) : (
           <Select narrow label={t().watch.courseStatus} value={status} onChange={setStatus} options={COURSE_FILTERS.map((value) => ({ value, label: courseLabel(value), count: inStatus(value).length }))} />
         )}
-      </Toolbar>
+      </Toolbar>}
       {view === "shows" ? (
         queue.length ? (
           <FewRows items={queue}>{(item, i) => <SeriesRow key={item.id} item={item} index={i} canPin={canPin(queue, item)} />}</FewRows>

@@ -1,6 +1,6 @@
 "use client";
 
-import { isCourse, mediumOf } from "@/domain/kinds";
+import { isCourse } from "@/domain/kinds";
 import { canPin, isComing } from "@/domain/progress";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
@@ -11,9 +11,8 @@ import { glimpse, Shelf, ShelfTitle, Shelves } from "@/features/shared/Shelf";
 import { FindButton, Rows, Toolbar } from "@/features/shared/TitleRow";
 import { go, openTab } from "@/store/uiStore";
 import { SeriesRow } from "./SeriesRow";
-import { activeSeries, CourseRow, inQueue, RefreshShows, UpNext } from "./UpNext";
+import { isWatched, activeSeries, CourseRow, inQueue, RefreshShows, UpNext } from "./UpNext";
 
-const isWatched = (i: MediaItem): boolean => mediumOf(i) === "watch";
 /** Every shelf of Watch on one wide page. */
 export function WatchSpread() {
   const now = useToday();
