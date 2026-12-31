@@ -60,6 +60,9 @@ const lastUnlock = (achievements: SteamAchievements): IsoDate | null => achievem
 /** Where the picture of most games is, for when the store does not answer. */
 const guessedCover = (appId: string): string => `https://cdn.cloudflare.steamstatic.com/steam/apps/${appId}/library_600x900.jpg`;
 
+/** One of Steam's own, which moves when the store changes it. Any other was chosen by you. */
+const isSteamPicture = (url: string): boolean => /^https:\/\/[^/]+\.steamstatic\.com\//.test(url);
+
 export const applySteam =
   (game: SteamGame, achievements: SteamAchievements, date: IsoDate) =>
   (known: MediaItem): MediaItem => {
@@ -77,7 +80,7 @@ export const applySteam =
     const synced = settleCompletion(lastUnlock(achievements) ?? date)({
       ...item,
       ...(main
-        ? { source: "steam" as const, externalId: game.appId, platform: steamPlatform(game), deckMins: game.deckMins, ...(game.cover && (!item.coverUrl || item.coverUrl === guessedCover(game.appId)) && { coverUrl: game.cover }) }
+        ? { source: "steam" as const, externalId: game.appId, platform: steamPlatform(game), deckMins: game.deckMins, ...(game.cover && (!item.coverUrl || isSteamPicture(item.coverUrl)) && { coverUrl: game.cover }) }
         : { alsoOn: [...item.alsoOn.filter((o) => o.platform !== "Steam" && o.platform !== "Steam Deck"), ...steam] }),
       status: item.status === "queued" && extra > 0 ? "active" : item.status,
       runs: runs.map((r, i) => (i === runs.length - 1 ? { ...r, timeMins: r.timeMins + extra } : r)),

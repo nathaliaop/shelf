@@ -182,5 +182,7 @@ it("a synced game gets the picture the store has, and keeps one you chose", () =
   const old = steamItem(game, "2026-06-06");
   const synced = applySteam({ ...game, cover }, [], "2026-06-06");
   expect(synced(old).coverUrl).toBe(cover);
+  // The store changed the picture, and with it the address.
+  expect(applySteam({ ...game, cover: cover.replace("portrait", "new") }, [], "2026-06-06")(synced(old)).coverUrl).toBe(cover.replace("portrait", "new"));
   expect(synced({ ...old, coverUrl: "https://example.com/mine.jpg" }).coverUrl).toBe("https://example.com/mine.jpg");
 });
