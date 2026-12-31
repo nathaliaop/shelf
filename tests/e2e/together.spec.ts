@@ -110,7 +110,7 @@ test("the DLCs of every game are looked for at once, and checked in one list tha
   const sheet = page.getByRole("dialog");
   await sheet.getByText("DLCs to check · 1").click();
   const game = sheet.getByRole("region", { name: "Metaphor: ReFantazio" });
-  await expect(game.getByRole("button", { name: "Played none" })).toBeVisible();
+  await expect(game.getByRole("button", { name: "Done", exact: true })).toBeVisible();
   await game.getByRole("button", { name: "Magic" }).click();
   await expect(game.getByRole("button", { name: "Magic" })).toHaveAttribute("aria-pressed", "true");
   await game.getByRole("button", { name: "Done", exact: true }).click();

@@ -75,7 +75,7 @@ export function DlcCheck({ games, looking }: { games: MediaItem[]; looking: Look
                 ))}
               </ul>
               <button type="button" className={css.done} onClick={() => editItem(game.id, checkDlcs)}>
-                {game.dlcs.some((d) => d.played) ? t().quotes.done : t().gaps.dlcsNone}
+                {t().quotes.done}
               </button>
             </section>
           ))}
