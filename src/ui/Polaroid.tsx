@@ -25,10 +25,15 @@ export function Tape({ tone = "teal", tilt = -4, children }: { tone?: TapeTone; 
   );
 }
 
+const Name = ({ item }: { item: Pick<MediaItem, "kind"> }) => (
+  <>
+    <Icon name={mediumOf(item)} size={16} /> {t().add.types[categoryOf(item)]}
+  </>
+);
 /** The written tape in a line of text, where there is no photo big enough to hold it. */
 export const Kind = ({ item }: { item: Pick<MediaItem, "kind"> }) => (
   <span className={cx(css.written, css.inline)} style={tapeColor(TAPE_OF[categoryOf(item)])}>
-    <Icon name={mediumOf(item)} size={16} /> {t().add.types[categoryOf(item)]}
+    <Name item={item} />
   </span>
 );
 
@@ -39,13 +44,15 @@ interface Props {
   index?: number;
   /** Written on the tape, such as what kind of thing it is. */
   label?: ReactNode;
+  /** Writes on the tape what the title is, where books, shows and games are side by side. */
+  mixed?: boolean | undefined;
   caption?: ReactNode;
   /** Small round corner sticker, such as the run count. */
   badge?: string;
   isNew?: boolean;
   className?: string;
 }
-export function Polaroid({ item, onOpen, index = 0, label, caption, badge, isNew, className }: Props) {
+export function Polaroid({ item, onOpen, index = 0, mixed, label = mixed && <Name item={item} />, caption, badge, isNew, className }: Props) {
   return (
     <button type="button" className={cx(css.polaroid, className)} style={{ rotate: `${TILTS[index % TILTS.length]}deg` }} onClick={onOpen} aria-label={caption ? undefined : [t().common.open(item.title), isNew && t().common.isNew, badge].filter(Boolean).join(", ")}>
       {isPinned(item) && !label ? (

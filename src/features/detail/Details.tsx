@@ -1,15 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { categoryOf, hasOwnDetails, isBook, isManga } from "@/domain/kinds";
+import { categoryOf, isBook, isCourse, isManga } from "@/domain/kinds";
 import { switchCopy } from "@/domain/mutations";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
+import { countryOptions } from "@/i18n/format";
 import { YourFields } from "@/features/shared/YourFields";
 import { editItem, removeItem } from "@/store/shelfStore";
 import { closeDialog, openDialog } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
 import { ConfirmButton } from "@/ui/ConfirmButton";
+import { Select } from "@/ui/Select";
 import css from "./ItemSheet.module.css";
 
 /** Corrects your copy, in the place of the first page. */
@@ -25,6 +27,14 @@ export function EditForm({ item, onDone }: { item: MediaItem; onDone: () => void
       }}
     >
       <YourFields item={{ ...item, ...patch }} onChange={(more) => setPatch({ ...patch, ...more })} />
+      {!isCourse(item) && (
+        <Select
+          label={t().detail.country}
+          value={(patch.country ?? item.country) || ""}
+          onChange={(country) => setPatch({ ...patch, country: country || null })}
+          options={[...(item.country ? [] : [{ value: "", label: t().detail.notSet }]), ...countryOptions(item.country ?? "US")]}
+        />
+      )}
       <div className={css.row}>
         <Button type="submit">{t().common.save}</Button>
         {(isBook(item) || isManga(item)) && (
@@ -41,7 +51,7 @@ export function EditForm({ item, onDone }: { item: MediaItem; onDone: () => void
 export function TitleTools({ item, editing, onEdit }: { item: MediaItem; editing: boolean; onEdit: () => void }) {
   return (
     <div className={css.quiet}>
-      {hasOwnDetails(item) && !editing && (
+      {!editing && (
         <Button tone="plain" icon="edit" onClick={() => onEdit()}>
           {t().common.edit}
         </Button>

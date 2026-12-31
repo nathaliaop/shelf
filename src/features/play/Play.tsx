@@ -4,7 +4,7 @@ import { Fragment, type ReactNode } from "react";
 import { PLATFORMS } from "@/domain/schema";
 import { isGame } from "@/domain/kinds";
 import { finishedBack, startRun, stillPlaying, toggleGoal } from "@/domain/mutations";
-import { aimsFor100, canPin, completion, currentRun, finishedByConsole, isComplete100, isOn, lastFinished, totalMins } from "@/domain/progress";
+import { aimsFor100, canPin, completion, currentRun, deckVerdict, finishedByConsole, isComplete100, isOn, lastFinished, totalMins } from "@/domain/progress";
 import { byWarmth } from "@/domain/stats";
 import type { MediaItem, Platform } from "@/domain/types";
 import { t } from "@/i18n";
@@ -127,13 +127,27 @@ export function BacklogRows({ list }: { list: MediaItem[] }) {
   );
 }
 
-function Backlog({ games }: { games: MediaItem[] }) {
-  const queued = games.filter((g) => g.status === "queued").sort(byWarmth);
-  const dropped = games.filter((g) => g.status === "dropped").sort(byWarmth);
+const VERDICTS = ["well", "tweaks", "no", null] as const;
+const byDeck = (a: MediaItem, b: MediaItem): number => VERDICTS.indexOf(deckVerdict(a)) - VERDICTS.indexOf(deckVerdict(b)) || byWarmth(a, b);
+
+/** Looked at for the Deck, what runs best comes first, each kind under its name. */
+function Backlog({ games, platform }: { games: MediaItem[]; platform: string }) {
+  const forDeck = platform === "Steam Deck";
+  const queued = games.filter((g) => g.status === "queued").sort(forDeck ? byDeck : byWarmth);
+  const dropped = games.filter((g) => g.status === "dropped").sort(forDeck ? byDeck : byWarmth);
   if (!queued.length && !dropped.length) return <NoGames title={t().play.backlogEmptyTitle}>{t().play.backlogEmpty}</NoGames>;
   return (
     <>
-      {queued.length > 0 && <BacklogRows list={queued} />}
+      {forDeck
+        ? VERDICTS.map((verdict) => ({ verdict, list: queued.filter((g) => deckVerdict(g) === verdict) }))
+            .filter(({ list }) => list.length > 0)
+            .map(({ verdict, list }) => (
+              <Fragment key={verdict}>
+                {verdict && <SectionTitle aside={list.length}>{t().play.deckGroups[verdict]}</SectionTitle>}
+                <BacklogRows list={list} />
+              </Fragment>
+            ))
+        : queued.length > 0 && <BacklogRows list={queued} />}
       {dropped.length > 0 && (
         <>
           <SectionTitle>{t().common.putDown}</SectionTitle>
@@ -195,12 +209,18 @@ export const BELONGS: Record<keyof typeof TABS, (g: MediaItem) => boolean> = {
   finished: (g) => isComplete100(g) || (g.status === "finished" && !aimsFor100(g)),
 };
 
+const MAC = "Mac";
+/** In the backlog the question is where a game could be played, not where it was. */
+const couldRun = (g: MediaItem, platform: string): boolean =>
+  platform === MAC ? g.deck?.mac === true : isOn(g, platform as Platform) || (platform === "Steam Deck" && ["well", "tweaks"].includes(deckVerdict(g) ?? ""));
+
 export function Play() {
   const tab = useUi((s) => (s.route.section === "play" ? s.route.tab : "playing"));
   const all = useItems(isGame);
   const games = all.filter(BELONGS[tab]);
   // Only the platforms with games on them.
-  const platforms = PLATFORMS.filter((p) => all.some((g) => isOn(g, p)));
+  const fits = tab === "backlog" ? couldRun : (g: MediaItem, p: string): boolean => isOn(g, p as Platform);
+  const platforms = [...PLATFORMS, ...(tab === "backlog" ? [MAC] : [])].filter((p) => all.some((g) => isOn(g, p as Platform)) || games.some((g) => fits(g, p)));
   const [platform, setPlatform] = useFilter<string>("platform", ["all", ...platforms]);
   const Tab = TABS[tab];
   return (
@@ -213,11 +233,11 @@ export function Play() {
             label={t().common.platform}
             value={platform}
             onChange={setPlatform}
-            options={[{ value: "all", label: t().play.allPlatforms, count: games.length }, ...platforms.map((p) => ({ value: p as string, label: platformName(p), count: games.filter((g) => isOn(g, p)).length }))]}
+            options={[{ value: "all", label: t().play.allPlatforms, count: games.length }, ...platforms.map((p) => ({ value: p as string, label: p === MAC ? MAC : platformName(p as Platform), count: games.filter((g) => fits(g, p)).length }))]}
           />}
         </Toolbar>
       )}
-      <Tab games={platform === "all" ? games : games.filter((g) => isOn(g, platform as Platform))} />
+      <Tab platform={platform} games={platform === "all" ? games : games.filter((g) => fits(g, platform))} />
     </>
   );
 }

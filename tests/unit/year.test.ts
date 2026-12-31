@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { sampleLibrary } from "@/data/sample";
-import { finishedIn, knownYears, matches } from "@/domain/archive";
+import { finishedIn, knownYears, matches, perfectIn } from "@/domain/archive";
 import { origins } from "@/domain/origins";
 import { emptyLibrary, makeItem, makeRun } from "@/domain/factory";
 import { comingQuarters, makePlanItem, planEntries, quarterOrder, rollOver } from "@/domain/plan";
 import { librarySchema } from "@/domain/schema";
 import { yearStats } from "@/domain/stats";
-import { runMonths, sumMins } from "@/domain/time";
+import { itemMonths, runMonths, sumMins } from "@/domain/time";
 import type { MediaItem } from "@/domain/types";
 
 const NOW = "2026-12-20";
@@ -66,7 +66,7 @@ describe("where titles come from", () => {
   it("splits each shelf between home, the US and elsewhere", () => {
     const { rows, countries } = origins(finished, "BR");
     expect(rows.map((r) => r.shelf)).toEqual(["books", "movies", "shows", "games"]);
-    expect(rows[1]?.origins.map((o) => o.origin)).toEqual(["home", "us", "japan"]);
+    expect(rows[1]?.origins.map((o) => o.origin)).toEqual(["BR", "US", "JP"]);
     for (const row of rows) {
       const total = row.origins.reduce((s, o) => s + o.count, row.unknown);
       expect(total).toBe(finished.filter((e) => row.kinds.includes(e.item.kind)).length);
@@ -75,11 +75,11 @@ describe("where titles come from", () => {
     expect(countries.find((c) => c.country === "BR")?.count).toBe(1);
   });
   it("has no separate US part for an American diary, and says what it cannot place", () => {
-    expect(origins(finished, "US").rows.flatMap((r) => r.origins.map((o) => o.origin))).not.toContain("us");
+    expect(origins(finished, "US").named.filter((c) => c === "US")).toHaveLength(1);
     const lost = makeItem({ kind: "tv", title: "x", runs: [makeRun({ finishedAt: "2026-01-01" })] });
     const known = { ...lost, id: "y", country: "FR" };
     const library = { ...emptyLibrary(), items: [lost, known] };
-    expect(origins(finishedIn(library, 2026), "BR").rows[0]).toMatchObject({ unknown: 1, origins: [{ origin: "world", count: 1 }] });
+    expect(origins(finishedIn(library, 2026), "BR").rows[0]).toMatchObject({ unknown: 1, origins: [{ origin: "FR", count: 1 }] });
   });
 });
 
@@ -115,4 +115,27 @@ describe("plan", () => {
   it("lists years newest first, always with this one and the next", () => {
     expect(knownYears(emptyLibrary(), NOW)).toEqual([2027, 2026]);
   });
+});
+
+it("a book from another app counts its hours by its pages, in the month it was finished", () => {
+  const book = makeItem({ kind: "book_fiction", title: "Brought in", status: "finished", totalUnits: 200, runs: [makeRun({ finishedAt: "2026-04-10", progress: 200 })] });
+  const months = itemMonths(book, 2026, "2026-12-31");
+  expect([months[3]! > 60, sumMins(months) === months[3]]).toEqual([true, true]);
+  expect(sumMins(itemMonths({ ...book, runs: [makeRun({ finishedAt: "2026-04-10", progress: 200, timeMins: 90 })] }, 2026, "2026-12-31"))).toBe(90);
+});
+
+it("the seal opens the same games it counts", () => {
+  const stats = yearStats(sample, 2026, NOW);
+  expect(perfectIn(sample, 2026).map((e) => e.item.id).sort()).toEqual(stats.games.perfect.map((g) => g.id).sort());
+});
+
+it("the biggest countries have a color of their own, and only the small ones share one", () => {
+  const from = (country: string, times: number) => Array.from({ length: times }, () => makeItem({ kind: "movie", title: country, country, status: "finished", runs: [makeRun({ finishedAt: "2026-03-01" })] }));
+  const library = { ...emptyLibrary(), items: [...from("FR", 4), ...from("GB", 3), ...from("SE", 2), ...from("BE", 1), ...from("CO", 1)] };
+  expect(origins(finishedIn(library, 2026), "BR").rows[0]?.origins).toEqual([
+    { origin: "FR", count: 4, countries: ["FR"] },
+    { origin: "GB", count: 3, countries: ["GB"] },
+    { origin: "SE", count: 2, countries: ["SE"] },
+    { origin: null, count: 2, countries: ["BE", "CO"] },
+  ]);
 });

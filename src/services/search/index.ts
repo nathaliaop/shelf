@@ -59,7 +59,7 @@ export const applyDetails =
       // A finished show with new episodes goes back to Up Next, and carries on from the episodes already ticked.
       ...(item.status === "finished" && isNew ? { ...reopen(item), status: "active" as const } : item),
       creator: details.creator || item.creator,
-      country: details.country ?? item.country,
+      country: item.country ?? details.country ?? null,
       minsPerUnit: details.minsPerUnit ?? item.minsPerUnit,
       releaseDate: details.releaseDate ?? item.releaseDate,
       episodes: details.episodes.length ? mergeEpisodes(item.episodes, details.episodes) : item.episodes,

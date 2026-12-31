@@ -20,37 +20,58 @@ const ownedSchema = z.object({
   }),
 });
 
-const kindsSchema = z.object({
-  response: z.object({ store_items: z.array(z.object({ appid: z.number().optional(), type: z.number().optional() })).default([]) }),
+const storeSchema = z.object({
+  response: z.object({
+    store_items: z
+      .array(
+        z.object({
+          appid: z.number().optional(),
+          type: z.number().optional(),
+          assets: z.object({ asset_url_format: z.string().optional(), library_capsule: z.string().optional(), header: z.string().optional() }).optional(),
+        }),
+      )
+      .default([]),
+  }),
 });
+type StoreItem = z.infer<typeof storeSchema>["response"]["store_items"][number];
 /** What the store calls a program, like Wallpaper Engine or RPG Maker. */
 const PROGRAM = 6;
 const IDS_AT_ONCE = 100;
 
-/** Which of these are programs. The store not answering is no reason to hold back the games. */
-async function programsAmong(appIds: number[]): Promise<Set<number>> {
+/** What the store says of these. It not answering is no reason to hold back the games. */
+async function storeItems(appIds: number[]): Promise<Map<number, StoreItem>> {
   const parts = Array.from({ length: Math.ceil(appIds.length / IDS_AT_ONCE) }, (_, i) => appIds.slice(i * IDS_AT_ONCE, (i + 1) * IDS_AT_ONCE));
   const found = await Promise.all(
     parts.map((part) => {
-      const input = { ids: part.map((appid) => ({ appid })), context: { language: "english", country_code: "US" }, data_request: {} };
-      return getJson("Steam", address("/IStoreBrowseService/GetItems/v1/", { input_json: JSON.stringify(input) }, false), kindsSchema).catch(() => null);
+      const input = { ids: part.map((appid) => ({ appid })), context: { language: "english", country_code: "US" }, data_request: { include_assets: true } };
+      return getJson("Steam", address("/IStoreBrowseService/GetItems/v1/", { input_json: JSON.stringify(input) }, false), storeSchema).catch(() => null);
     }),
   );
-  return new Set(found.flatMap((f) => f?.response.store_items ?? []).flatMap((i) => (i.type === PROGRAM && i.appid ? [i.appid] : [])));
+  return new Map(found.flatMap((f) => f?.response.store_items ?? []).flatMap((i) => (i.appid ? [[i.appid, i] as const] : [])));
+}
+/** The upright picture, or the wide one of a game that never had it. */
+function coverOf(item: StoreItem | undefined): string | null {
+  const file = item?.assets?.library_capsule || item?.assets?.header;
+  const format = item?.assets?.asset_url_format?.split("?")[0];
+  return file && format ? `https://shared.akamai.steamstatic.com/store_item_assets/${format.replace("${FILENAME}", file)}` : null;
 }
 
 export async function steamGames(steamId: string): Promise<SteamGame[]> {
   const url = address("/IPlayerService/GetOwnedGames/v1/", { steamid: steamId, include_appinfo: "true", include_played_free_games: "true" });
   const { response } = await getJson("Steam", url, ownedSchema);
   if (!response.games) throw new HttpError(403, "steam_private", "Steam");
-  const programs = await programsAmong(response.games.map((g) => g.appid));
-  return response.games.filter((g) => !programs.has(g.appid)).map((g) => ({
+  const store = await storeItems(response.games.map((g) => g.appid));
+  return response.games.filter((g) => store.get(g.appid)?.type !== PROGRAM).map((g) => {
+    const cover = coverOf(store.get(g.appid));
+    return {
     appId: String(g.appid),
     name: g.name,
     playtimeMins: g.playtime_forever,
     deckMins: g.playtime_deck_forever,
     lastPlayed: g.rtime_last_played || null,
-  }));
+    ...(cover && { cover }),
+    };
+  });
 }
 
 const playerSchema = z.object({

@@ -21,7 +21,8 @@ import css from "./Imports.module.css";
 
 const AT_ONCE = 4;
 
-const GROUPS = ["active", "queued", "dropped", "complete", "finished", "leftOut", "unplayed"] as const;
+/** What is new comes first, and what you once left out waits at the end. */
+const GROUPS = ["active", "queued", "dropped", "complete", "finished", "unplayed", "leftOut"] as const;
 type Group = (typeof GROUPS)[number];
 
 /** Runs a few at a time, so a big library does not trip Steam's limits. */
@@ -131,9 +132,6 @@ export function SteamSheet() {
           {tracked.length > 0 && <p>{t().imports.steamTracked(tracked.length)}</p>}
           {chosen.length > 0 && <p>{t().imports.steamNew(chosen.length)}</p>}
           {!tracked.length && !untracked.length && !unplayed.length && <p>{t().imports.steamNone}</p>}
-          <Button disabled={busy || !(tracked.length + chosen.length)} onClick={() => void sync()}>
-            {busy ? t().imports.syncing : tracked.length ? t().imports.steamSync(tracked.length + chosen.length) : t().imports.steamAdd(chosen.length)}
-          </Button>
           {groups.map(({ group, list }) => (
             <section key={group}>
               <h3>
@@ -171,6 +169,11 @@ export function SteamSheet() {
               </ul>
             </section>
           ))}
+          <div className={css.stay}>
+            <Button disabled={busy || !(tracked.length + chosen.length)} onClick={() => void sync()}>
+              {busy ? t().imports.syncing : tracked.length ? t().imports.steamSync(tracked.length + chosen.length) : t().imports.steamAdd(chosen.length)}
+            </Button>
+          </div>
         </>
       )}
     </Sheet>

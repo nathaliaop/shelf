@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { today } from "@/domain/dates";
 import { LANGUAGES, t, type LanguageChoice } from "@/i18n";
-import { countryName } from "@/i18n/format";
+import { countryOptions } from "@/i18n/format";
 import { errorText } from "@/i18n/errors";
 import { STANDALONE } from "@/services/capabilities";
 import { saveFile } from "@/services/files";
@@ -16,16 +16,12 @@ import { notify } from "@/store/toastStore";
 import { HOME } from "@/store/routes";
 import { go, openDialog } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
-import { Filters, TextField, type Option } from "@/ui/controls";
+import { Filters, TextField } from "@/ui/controls";
 import { CheckBox } from "@/ui/marks";
 import { Select } from "@/ui/Select";
 import css from "./Settings.module.css";
 import { ReaderGroup } from "./ReaderGroup";
 import { SignInForm } from "./SignInForm";
-
-const COUNTRIES = "AR AT AU BE BO BR CA CH CL CN CO CR CU CZ DE DK DO EC EG ES FI FR GB GR GT HK HN HU ID IE IL IN IR IS IT JP KE KR MA MX MY NG NI NL NO NZ PA PE PH PL PR PT PY RO RU SE SG SN SV TH TR TW UA US UY VE VN ZA".split(" ");
-const countryOptions = (mine: string): Option<string>[] =>
-  [...new Set([...COUNTRIES, mine])].map((value) => ({ value, label: countryName(value) })).sort((a, b) => a.label.localeCompare(b.label));
 
 const Group = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className={css.group}>

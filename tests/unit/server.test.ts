@@ -101,7 +101,7 @@ describe("details", () => {
   });
   it("finds a book's country through its author, and lives without it", async () => {
     const work = { "/works/OL1W": { authors: [{ author: { key: "/authors/OL9A" } }] } };
-    const from = (code: string, start?: string, to?: string) => ({ code: { value: code }, ...(start && { from: { value: start } }), ...(to && { to: { value: to } }) });
+    const from = (code: string, start?: string, to?: string) => ({ key: { value: "OL9A" }, who: { value: "Q1" }, code: { value: code }, ...(start && { from: { value: start } }), ...(to && { to: { value: to } }) });
     wire({ ...work, wikidata: { results: { bindings: [from("JP", "1954", "1983"), from("GB", "1983")] } } });
     expect((await call(details, "source=openlibrary&id=/works/OL1W&kind=book_fiction")).body).toEqual({ country: "GB", episodes: [] });
     expect(asked[1]?.searchParams.get("query")).toContain('"OL9A"');
@@ -126,6 +126,25 @@ describe("details", () => {
     expect(asked[0]?.searchParams.get("query")).toContain('"7"');
     expect(asked[1]?.searchParams.get("query")).toContain('"Say \\"x\\""@mul');
     expect((await call(countries, "steam=7;drop")).status).toBe(400);
+  });
+  it("finds where authors are from by name, by birthplace when their country is gone, and not between two people", async () => {
+    const row = (key: string, who: string, code?: string, born?: string) => ({ key: { value: key }, who: { value: who }, ...(code && { code: { value: code } }), ...(born && { born: { value: born } }) });
+    wire({ wikidata: { results: { bindings: [row("Clarice Lispector", "1", "BR", "UA"), row("Lewis Carroll", "2", undefined, "GB"), row("Michael Grant", "3", "US"), row("Michael Grant", "4", "GB")] } } });
+    const { body } = await call(countries, new URLSearchParams({ authors: "Clarice Lispector\nLewis Carroll\nMichael Grant" }).toString());
+    expect(body).toMatchObject({ steam: {}, titles: {}, authors: { "Clarice Lispector": "BR", "Lewis Carroll": "GB" }, movies: {} });
+    expect(body.authors).not.toHaveProperty("Michael Grant");
+  });
+  it("gives a co-production to who made most of it, or to the director's country", async () => {
+    const from = (...all: string[]) => all.map((origin_country) => ({ origin_country }));
+    const director = { results: { bindings: [{ key: { value: "2" }, who: { value: "Q1" }, code: { value: "IE" } }] } };
+    wire({
+      "/movie/1": { origin_country: ["AU", "US"], production_companies: from("US", "AU", "US") },
+      "/movie/2": { origin_country: ["BE", "DK", "IE"], production_companies: from("IE", "BE", "DK") },
+      "/movie/3": { origin_country: ["GB"], production_companies: from("US") },
+      wikidata: director,
+    });
+    const { body } = await call(countries, "movies=1,2,3");
+    expect(body.movies).toEqual({ "1": { was: "AU", is: "US" }, "2": { was: "BE", is: "IE" } });
   });
   it("says how a game runs on a Steam Deck, finding its Steam page by name", async () => {
     const store = { items: [{ id: 2, name: "Hades II Original Soundtrack", type: "app" }, { id: 7, name: "Hades™ II", type: "app" }] };
@@ -169,6 +188,15 @@ describe("Steam", () => {
       IStoreBrowseService: { response: { store_items: [{ appid: 224760, type: 0 }, { appid: 431960, type: 6 }] } },
     });
     expect((await call(steam, `steamId=${ID}`)).body.games.map((g: { name: string }) => g.name)).toEqual(["FEZ"]);
+  });
+  it("takes each game's picture from where the store keeps it", async () => {
+    const at = (appid: number, assets: object) => ({ appid, assets: { asset_url_format: `steam/apps/${appid}/\${FILENAME}?t=1`, header: "header.jpg", ...assets } });
+    wire({
+      GetOwnedGames: { response: { games: [1, 2, 3].map((appid) => ({ appid, name: "x", playtime_forever: 60 })) } },
+      IStoreBrowseService: { response: { store_items: [at(1, { library_capsule: "portrait.png" }), at(2, {})] } },
+    });
+    const base = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps";
+    expect((await call(steam, `steamId=${ID}`)).body.games.map((g: { cover?: string }) => g.cover)).toEqual([`${base}/1/portrait.png`, `${base}/2/header.jpg`, undefined]);
   });
   it("explains a private library, and never repeats the key", async () => {
     wire({ GetOwnedGames: { response: {} } });

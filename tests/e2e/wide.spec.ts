@@ -1,4 +1,4 @@
-import { expect, goTo, nav, openSample, row, test } from "./helpers";
+import { expect, goTo, nav, openSample, row, test, choose } from "./helpers";
 
 test("a wide screen shows a whole section, with an arrow to each page", async ({ page }) => {
   await openSample(page);
@@ -109,4 +109,28 @@ test("on a wide page, what is on top is not repeated further down", async ({ pag
     expect(names.length).toBeGreaterThan(0);
     for (const name of names) await expect(page.getByRole("main").getByRole("listitem").filter({ hasText: name })).toHaveCount(0);
   }
+});
+
+test("a number in Stats leads to its titles, and back to the same spot", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "year", "stats");
+  const number = page.getByRole("button", { name: /100%/ });
+  await number.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => scrollY);
+  expect(before).toBeGreaterThan(0);
+  await number.click();
+  await expect(page.getByRole("button", { name: "Only 100%" })).toBeVisible();
+  await page.getByRole("button", { name: "Back to Stats" }).click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(before);
+});
+
+test("the backlog can show only what would run on a Deck, the best first, or on a Mac", async ({ page }) => {
+  await openSample(page);
+  await goTo(page, "play", "backlog");
+  await choose(page, "Platform", "Steam Deck");
+  await expect(page.getByRole("heading", { name: "Run well" })).toBeVisible();
+  await expect(row(page, "Astro Bot")).toHaveCount(0);
+  await choose(page, "Platform", "Mac");
+  await expect(row(page, "Civilization VI")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Run well" })).toHaveCount(0);
 });

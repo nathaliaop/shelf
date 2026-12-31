@@ -254,7 +254,7 @@ describe("sync", () => {
     const typed = { ...book("Typed"), format: "Audiobook" as const, audioMins: 60 };
     const game = makeItem({ kind: "game", title: "Tunic™", platform: "Steam" });
     const remote = shared({ ...emptyLibrary(), items: [audio, typed, game] });
-    vi.stubGlobal("fetch", async (url: string) => Response.json(url.includes("audiobook") ? { mins: 970 } : url.includes("/deck") ? { valve: "verified", players: null } : { steam: {}, titles: { Tunic: "CA" } }));
+    vi.stubGlobal("fetch", async (url: string) => Response.json(url.includes("audiobook") ? { mins: 970 } : url.includes("/deck") ? { valve: "verified", players: null } : { steam: {}, titles: { Tunic: "CA" }, authors: {}, movies: {} }));
     const stop = startSync(remote, { demo: "discard" });
     await vi.advanceTimersByTimeAsync(5000);
     stop();

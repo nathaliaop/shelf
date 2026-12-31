@@ -3,6 +3,7 @@ import type { MediaItem, Status } from "@/domain/types";
 import { lastFinished } from "@/domain/progress";
 import { byWarmth } from "@/domain/stats";
 import { shortDate } from "@/i18n/format";
+import { authorOf } from "./describe";
 import { openItem } from "@/store/uiStore";
 import { Icon } from "@/ui/Icon";
 import { Polaroid } from "@/ui/Polaroid";
@@ -39,11 +40,11 @@ export function glimpse(items: MediaItem[], above: MediaItem[] = []): MediaItem[
 }
 const noteOf = (item: MediaItem): string => {
   const date = item.status === "finished" ? lastFinished(item) : null;
-  return date ? shortDate(date) : item.creator;
+  return date ? shortDate(date) : authorOf(item) || String(item.year ?? "");
 };
 
 /** One line of loose photos under its heading. Nothing at all when there is nothing to show. */
-export function Shelf({ title, items, onOpen, note = noteOf }: { title: string; items: MediaItem[]; onOpen: () => void; note?: (item: MediaItem) => string }) {
+export function Shelf({ title, items, onOpen, mixed, note = noteOf }: { title: string; items: MediaItem[]; onOpen: () => void; mixed?: boolean; note?: (item: MediaItem) => string }) {
   if (!items.length) return null;
   const shown = items.slice(0, FITS);
   return (
@@ -54,6 +55,7 @@ export function Shelf({ title, items, onOpen, note = noteOf }: { title: string; 
           <li key={item.id}>
             <Polaroid
               item={item}
+              mixed={mixed}
               index={i}
               onOpen={() => openItem(item.id)}
               caption={

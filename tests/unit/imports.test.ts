@@ -175,3 +175,12 @@ it("offers a Steam game never opened, and puts it in the queue with no hours", (
   expect(matchSteam(emptyLibrary(), [game])).toEqual({ tracked: [], untracked: [], unplayed: [game] });
   expect(bringSteam(game, [], "2026-12-30")).toMatchObject({ status: "queued", runs: [] });
 });
+
+it("a synced game gets the picture the store has, and keeps one you chose", () => {
+  const game = { appId: "1", name: "x", playtimeMins: 100, deckMins: 0, lastPlayed: null };
+  const cover = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1/portrait.png";
+  const old = steamItem(game, "2026-06-06");
+  const synced = applySteam({ ...game, cover }, [], "2026-06-06");
+  expect(synced(old).coverUrl).toBe(cover);
+  expect(synced({ ...old, coverUrl: "https://example.com/mine.jpg" }).coverUrl).toBe("https://example.com/mine.jpg");
+});

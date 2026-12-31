@@ -51,7 +51,7 @@ export function YearSpread() {
         )}
       </section>
       <Shelves>
-        <Shelf title={t().tabs.archive} items={[...new Set(finished.map((e) => e.item))]} note={(i) => shortDate(dates.get(i.id)!)} onOpen={() => openArchive({})} />
+        <Shelf mixed title={t().tabs.archive} items={[...new Set(finished.map((e) => e.item))]} note={(i) => shortDate(dates.get(i.id)!)} onOpen={() => openArchive({})} />
       </Shelves>
       {numbers.totalMins > 0 && (
         <section>

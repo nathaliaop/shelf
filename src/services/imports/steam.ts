@@ -19,6 +19,8 @@ export const steamGameSchema = z.object({
   /** How much of it was on a Steam Deck. */
   deckMins: z.number().int().nonnegative().default(0),
   lastPlayed: z.number().int().nullable(),
+  /** Its picture as the store keeps it. Each game's has a different address. */
+  cover: z.url().optional(),
 });
 export type SteamGame = z.infer<typeof steamGameSchema>;
 export const steamLibrarySchema = z.object({ games: z.array(steamGameSchema) });
@@ -55,6 +57,9 @@ export function matchSteam(library: Library, games: SteamGame[]): { tracked: { i
 /** The day of the last achievement: when all of them are there, the day of the 100%. */
 const lastUnlock = (achievements: SteamAchievements): IsoDate | null => achievements.reduce<IsoDate | null>((last, a) => (a.unlockedAt && (!last || a.unlockedAt > last) ? a.unlockedAt : last), null);
 
+/** Where the picture of most games is, for when the store does not answer. */
+const guessedCover = (appId: string): string => `https://cdn.cloudflare.steamstatic.com/steam/apps/${appId}/library_600x900.jpg`;
+
 export const applySteam =
   (game: SteamGame, achievements: SteamAchievements, date: IsoDate) =>
   (known: MediaItem): MediaItem => {
@@ -72,7 +77,7 @@ export const applySteam =
     const synced = settleCompletion(lastUnlock(achievements) ?? date)({
       ...item,
       ...(main
-        ? { source: "steam" as const, externalId: game.appId, platform: steamPlatform(game), deckMins: game.deckMins }
+        ? { source: "steam" as const, externalId: game.appId, platform: steamPlatform(game), deckMins: game.deckMins, ...(game.cover && (!item.coverUrl || item.coverUrl === guessedCover(game.appId)) && { coverUrl: game.cover }) }
         : { alsoOn: [...item.alsoOn.filter((o) => o.platform !== "Steam" && o.platform !== "Steam Deck"), ...steam] }),
       status: item.status === "queued" && extra > 0 ? "active" : item.status,
       runs: runs.map((r, i) => (i === runs.length - 1 ? { ...r, timeMins: r.timeMins + extra } : r)),
@@ -101,7 +106,7 @@ export function steamItem(game: SteamGame, now: IsoDate): MediaItem {
     deckMins: game.deckMins,
     // Steam only forgets the day of games from many years ago.
     status: "dropped",
-    coverUrl: `https://cdn.cloudflare.steamstatic.com/steam/apps/${game.appId}/library_600x900.jpg`,
+    coverUrl: game.cover ?? guessedCover(game.appId),
     runs: game.playtimeMins ? [makeRun({ startedAt: lastPlayed, lastAt: lastPlayed, timeMins: game.playtimeMins })] : [],
   });
   return lastPlayed ? settle(item, lastPlayed, now) : item;

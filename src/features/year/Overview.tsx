@@ -7,6 +7,7 @@ import { sumMins } from "@/domain/time";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { airingText, hours, progressLabel } from "@/i18n/format";
+import { joined } from "@/features/shared/describe";
 import { useLibrary, useToday } from "@/features/shared/hooks";
 import { Toolbar } from "@/features/shared/TitleRow";
 import { goSection, openArchive, openDialog, openItem } from "@/store/uiStore";
@@ -53,25 +54,35 @@ function caption(item: MediaItem, now: string): string {
 }
 
 function SoFar({ stats, year }: { stats: YearStats; year: number }) {
-  const { theater, people } = stats.movies;
+  const { theater, people, watches } = stats.movies;
+  const watched = sumMins(stats.months.watch);
+  const kinds = stats.books.byKind.filter((k) => k.finished > 0);
   const company = people.find((p) => p.name.toLowerCase() !== "solo");
   return (
     <div className={css.sticky}>
       <h2>{t().overview.soFar(year)}</h2>
-      <button type="button" onClick={() => openArchive({ kinds: LEISURE_BOOKS })}>
-        {t().overview.booksRead(stats.books.finished)}
-      </button>
-      <button type="button" onClick={() => goSection("year", "stats")}>
-        {t().overview.watched(hours(sumMins(stats.months.watch)))}
-      </button>
+      {stats.books.finished > 0 && (
+        <button type="button" onClick={() => openArchive({ kinds: LEISURE_BOOKS })}>
+          {t().overview.booksRead(stats.books.finished)}
+          {kinds.length > 1 && <small>{joined(...kinds.map((k) => `${k.finished} ${t().kinds[k.kind].toLowerCase()}`))}</small>}
+        </button>
+      )}
+      {watched > 0 && (
+        <button type="button" onClick={() => goSection("year", "stats")}>
+          {t().overview.watched(hours(watched))}
+          <small>{joined(watches > 0 && t().overview.movies(watches), stats.episodes.tv > 0 && t().overview.tvEpisodes(stats.episodes.tv), stats.episodes.anime > 0 && t().overview.animeEpisodes(stats.episodes.anime))}</small>
+        </button>
+      )}
       {stats.games.played > 0 && (
         <button type="button" onClick={() => openArchive({ category: "games" })}>
           {t().overview.played(stats.games.played, stats.games.finished)}
         </button>
       )}
-      <button type="button" onClick={() => openArchive({ location: "theater" })}>
-        {t().overview.trips(theater, theater > 0 && company ? company.name : null)}
-      </button>
+      {theater > 0 && (
+        <button type="button" onClick={() => openArchive({ location: "theater" })}>
+          {t().overview.trips(theater, company ? company.name : null)}
+        </button>
+      )}
     </div>
   );
 }
@@ -101,6 +112,7 @@ export function Overview() {
                 <Polaroid
                   key={item.id}
                   item={item}
+                  mixed
                   index={i * 3}
                   className={cx(css[["watch", "read", "play"][i] ?? ""])}
                   onOpen={() => openItem(item.id)}
@@ -114,7 +126,7 @@ export function Overview() {
               ),
           )}
           <SoFar stats={stats} year={year} />
-          {perfect > 0 && <Seal className={css.seal} value={perfect} label={t().overview.at100(perfect)} onOpen={() => goSection("play", "finished")} />}
+          {perfect > 0 && <Seal className={css.seal} value={perfect} label={t().overview.at100(perfect)} onOpen={() => openArchive({ perfect: true })} />}
         </div>
         <MonthChart stats={stats} year={year} />
       </div>

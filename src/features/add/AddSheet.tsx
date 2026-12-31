@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { anotherEdition, makeItem } from "@/domain/factory";
-import { CATEGORIES, categoryOf, isSeries, mediumOf } from "@/domain/kinds";
+import { CATEGORIES, isSeries } from "@/domain/kinds";
 import { doneBefore, startRun } from "@/domain/mutations";
 import { makePlanItem } from "@/domain/plan";
 import { isTyping } from "@/domain/text";
@@ -18,7 +18,6 @@ import { isOf, searchEverywhere, type Found } from "@/services/search/everywhere
 import { addPlan, editItem, putItems } from "@/store/shelfStore";
 import { notify } from "@/store/toastStore";
 import { closeDialog, openItem, showItem } from "@/store/uiStore";
-import { Icon } from "@/ui/Icon";
 import { Polaroid } from "@/ui/Polaroid";
 import { BareInput } from "@/ui/controls";
 import { Select } from "@/ui/Select";
@@ -70,11 +69,7 @@ function Photos({ items, onPick, note }: { items: MediaItem[]; onPick: (item: Me
           <Polaroid
             item={item.coverUrl ? { ...item, coverUrl: smallCover(item.coverUrl) } : item}
             index={i}
-            label={
-              <>
-                <Icon name={mediumOf(item)} size={18} /> {t().add.types[categoryOf(item)]}
-              </>
-            }
+            mixed
             onOpen={() => onPick(item)}
             caption={
               <>

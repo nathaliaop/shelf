@@ -1,5 +1,5 @@
 import { today, yearOf } from "@/domain/dates";
-import { isBook, isMovie, KINDS } from "@/domain/kinds";
+import { isBook, isCourse, isMovie, KINDS, mediumOf } from "@/domain/kinds";
 import { currentRun, copiesOf, lastFinished, placeUnit, playTimes } from "@/domain/progress";
 import type { Copy, IsoDate, MediaItem, Run } from "@/domain/types";
 import { t } from "@/i18n";
@@ -31,6 +31,9 @@ const sizeOf = (item: MediaItem): string => {
   return unit && item.totalUnits ? t().units[unit.name].count(item.totalUnits) : "";
 };
 
+/** Who made it, in a list. For a movie, a show or a game that is inside the title. */
+export const authorOf = (item: MediaItem): string => (mediumOf(item) === "read" || isCourse(item) ? item.creator : "");
+
 /** "Susanna Clarke · Ebook · since Oct 4" */
 /** The year only when it is another one. */
 const dayOf = (date: IsoDate): string => (yearOf(date) === yearOf(today()) ? shortDate(date) : longDate(date));
@@ -40,7 +43,7 @@ export function describe(item: MediaItem): string {
   const date = lastFinished(item);
   const state =
     item.status === "finished" && date ? t().describe.finishedOn(dayOf(date)) : item.status === "active" && run?.startedAt ? t().describe.since(dayOf(run.startedAt)) : item.status === "dropped" ? t().describe.putDown : "";
-  return joined(item.creator, item.platform && platformName(item.platform), formatNames(item), item.provider, (item.status !== "active" || !isBook(item)) && sizeOf(item), state);
+  return joined(authorOf(item), item.platform && platformName(item.platform), formatNames(item), item.provider, (item.status !== "active" || !isBook(item)) && sizeOf(item), state);
 }
 /** "Theater · Cinemark" or "Home" */
 export const place = (run: Run): string => (run.location === "theater" ? joined(t().common.theater, run.venue) : run.location === "home" ? t().common.home : "");

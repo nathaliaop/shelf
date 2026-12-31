@@ -10,7 +10,7 @@ import { t } from "@/i18n";
 import { hours, platformName, wholeNumber } from "@/i18n/format";
 import { useToday } from "@/features/shared/hooks";
 import { Toolbar } from "@/features/shared/TitleRow";
-import { go, openArchive, setFilter } from "@/store/uiStore";
+import { follow, openArchive, setFilter } from "@/store/uiStore";
 import { CrayonBar, EmptyPage, TONE_OF } from "@/ui/marks";
 import { TAPE_OF } from "@/ui/Polaroid";
 import { Seal } from "@/ui/Seal";
@@ -75,7 +75,7 @@ const Fact = ({ value, label, onOpen }: { value: ReactNode; label: string; onOpe
 
 const openCourses = (): void => {
   setFilter("courses", "all");
-  go({ section: "watch", tab: "next" }, "courses");
+  follow({ section: "watch", tab: "next" }, "courses");
 };
 
 /** All your hours in a year, and where they went. */
@@ -135,7 +135,7 @@ export function Stats() {
         <Card title={t().categories.manga} tape={TAPE_OF.manga}>
           <Fact value={manga.chapters} label={t().stats.chapters} />
           <Fact value={manga.volumes} label={t().stats.volumes} />
-          <button type="button" className={css.fact} onClick={() => (setFilter("read-genre", "manga"), go({ section: "read", tab: manga.finished ? "done" : "reading" }))}>
+          <button type="button" className={css.fact} onClick={() => (setFilter("read-genre", "manga"), follow({ section: "read", tab: manga.finished ? "done" : "reading" }))}>
             {t().stats.doneAndOngoing(manga.finished, manga.ongoing)}
           </button>
         </Card>
@@ -161,8 +161,8 @@ export function Stats() {
           )}
         </Card>
         <Card title={t().stats.episodes} tape={TAPE_OF.tv}>
-          <Fact value={episodes.tv} label={t().stats.tvEpisodes} onOpen={() => go({ section: "watch", tab: "tv" }, "all")} />
-          <Fact value={episodes.anime} label={t().stats.animeEpisodes} onOpen={() => go({ section: "watch", tab: "anime" }, "series")} />
+          <Fact value={episodes.tv} label={t().stats.tvEpisodes} onOpen={() => follow({ section: "watch", tab: "tv" }, "all")} />
+          <Fact value={episodes.anime} label={t().stats.animeEpisodes} onOpen={() => follow({ section: "watch", tab: "anime" }, "series")} />
         </Card>
         {courses.mins + manuals.mins + courses.finished + courses.ongoing + manuals.finished + manuals.ongoing > 0 && (
           <Card title={t().stats.study} tape={TAPE_OF.courses}>
@@ -173,7 +173,7 @@ export function Stats() {
               </button>
             )}
             {manuals.finished + manuals.ongoing > 0 && (
-              <button type="button" className={css.fact} onClick={() => (setFilter("read-genre", "technical"), go({ section: "read", tab: manuals.finished ? "done" : "reading" }))}>
+              <button type="button" className={css.fact} onClick={() => (setFilter("read-genre", "technical"), follow({ section: "read", tab: manuals.finished ? "done" : "reading" }))}>
                 {t().stats.manuals}: {t().stats.doneAndOngoing(manuals.finished, manuals.ongoing)}
               </button>
             )}
@@ -182,7 +182,7 @@ export function Stats() {
         )}
         <Card title={t().categories.games} tape={TAPE_OF.games}>
           <Fact value={games.played} label={t().stats.gamesPlayed(games.finished)} onOpen={() => openArchive({ category: "games" })} />
-          {games.perfect.length > 0 && <Seal className={css.seal} value={games.perfect.length} label={t().overview.at100(games.perfect.length)} onOpen={() => go({ section: "play", tab: "finished" })} />}
+          {games.perfect.length > 0 && <Seal className={css.seal} value={games.perfect.length} label={t().overview.at100(games.perfect.length)} onOpen={() => openArchive({ perfect: true })} />}
           <Bars
             medium="play"
             bars={games.platforms.map((p) => ({
@@ -191,7 +191,7 @@ export function Stats() {
               text: t().stats.onPlatform(p.games, hours(p.mins)),
               onOpen: () => {
                 setFilter("platform", p.platform);
-                go({ section: "play", tab: "playing" });
+                follow({ section: "play", tab: "playing" });
               },
             }))}
           />

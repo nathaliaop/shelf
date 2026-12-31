@@ -26,6 +26,8 @@ interface UiState {
   archive: ArchiveFilter;
   archiveView: "list" | "grid";
   dialog: Dialog | null;
+  /** The page a number was tapped on, and how far down, to go back to. */
+  cameFrom: { route: Route; whole: boolean; y: number } | null;
   /** What is being looked for on this section's shelves, or null when nothing is. */
   find: string | null;
   /** Just added: its row comes into sight. */
@@ -43,10 +45,14 @@ export const useUi = create<UiState>()(() => ({
   archive: ALL,
   archiveView: "list",
   dialog: null,
+  cameFrom: null,
   find: null,
   arrived: null,
 }));
 const set = useUi.setState;
+
+/** Once the page is drawn. */
+const comeBackTo = (y: number): void => void requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo?.({ top: y, behavior: "instant" })));
 
 function show(hash: string): void {
   try {
@@ -57,9 +63,25 @@ function show(hash: string): void {
   window.scrollTo?.({ top: 0 });
 }
 
+/** Goes where a number leads, leaving a way back to it. */
+export function follow(route: Route, filter?: string): void {
+  const { route: from, whole, cameFrom } = useUi.getState();
+  const y = window.scrollY;
+  go(route, filter);
+  // Narrowing the archive further still leads back to the number.
+  set({ cameFrom: !whole && toHash(from) === toHash(route) ? cameFrom : { route: from, whole, y } });
+}
+export function goBack(): void {
+  const { cameFrom } = useUi.getState();
+  if (!cameFrom) return;
+  set({ route: cameFrom.route, whole: cameFrom.whole, side: null, dialog: null, cameFrom: null });
+  show(addressOf(cameFrom.route, cameFrom.whole));
+  comeBackTo(cameFrom.y);
+}
+
 export function go(route: Route, filter?: string): void {
   const hash = toHash(route);
-  set((s) => ({ route, whole: false, side: null, dialog: null, filters: filter === undefined ? s.filters : { ...s.filters, [hash]: filter } }));
+  set((s) => ({ route, whole: false, side: null, dialog: null, cameFrom: null, filters: filter === undefined ? s.filters : { ...s.filters, [hash]: filter } }));
   show(hash);
 }
 /** Where a title is kept. */
@@ -80,14 +102,14 @@ export function showItem(item: MediaItem): void {
 }
 export const hasArrived = (): void => set({ arrived: null });
 export function openSide(side: SidePage): void {
-  set({ side, dialog: null });
+  set({ side, dialog: null, cameFrom: null });
   show(side);
 }
 export const goSection = (section: Section, tab?: string): void => {
   const route = makeRoute(section, tab);
   if (!route) return;
   if (tab) return go(route);
-  set({ route, whole: true, side: null, dialog: null });
+  set({ route, whole: true, side: null, dialog: null, cameFrom: null });
   show(section);
 };
 
@@ -98,7 +120,7 @@ export const setArchiveView = (archiveView: "list" | "grid"): void => set({ arch
 /** Where every number in Stats leads: the archive of that year, narrowed to what the number counts. */
 export function openArchive(filter: Partial<ArchiveFilter>): void {
   set({ archive: { ...ALL, ...filter } });
-  go({ section: "year", tab: "archive" });
+  follow({ section: "year", tab: "archive" });
 }
 
 export const setFind = (find: string | null): void => set({ find });
@@ -129,7 +151,12 @@ export function connectHash(): () => void {
     }
     const to = fromHash(hash);
     // The browser can report a change late. If it is where we already are, leave what is open alone.
-    if (to && (now.side || addressOf(to.route, to.whole) !== addressOf(now.route, now.whole))) set({ ...to, side: null, dialog: null });
+    if (to && (now.side || addressOf(to.route, to.whole) !== addressOf(now.route, now.whole))) {
+      const from = now.cameFrom;
+      set({ ...to, side: null, dialog: null, cameFrom: null });
+      // The browser's own Back.
+      if (from && addressOf(from.route, from.whole) === addressOf(to.route, to.whole)) comeBackTo(from.y);
+    }
   };
   read();
   window.addEventListener("hashchange", read);

@@ -4,7 +4,7 @@ import { t } from "@/i18n";
 import { useWide } from "@/features/shared/hooks";
 import { useSync } from "@/services/sync/engine";
 import { addressOf, SECTION_NAMES, tabsOf, toHash, type Route, type Section, type Tab } from "@/store/routes";
-import { goSection, openDialog, openSide, useUi } from "@/store/uiStore";
+import { goBack, goSection, openDialog, openSide, useUi } from "@/store/uiStore";
 import { Button, IconButton } from "@/ui/Button";
 import { Tabs } from "@/ui/controls";
 import { Icon } from "@/ui/Icon";
@@ -28,6 +28,8 @@ function categoryHere(route: Route, showing: Record<string, string>): Category {
 /** The open section wears the tape of its titles. */
 const TAB_OF: Record<Section, TapeTone> = { year: "yellow", read: "teal", watch: "violet", play: "green" };
 
+const nameOf = ({ route, whole }: { route: Route; whole: boolean }): string => (whole ? t().sections[route.section] : t().tabs[route.tab]);
+
 function MainNav() {
   const current = useUi((s) => (s.side ? null : s.route.section));
   return (
@@ -47,6 +49,7 @@ export function Chrome({ children }: { children: ReactNode }) {
   const filters = useUi((s) => s.filters);
   const side = useUi((s) => s.side);
   const whole = useUi((s) => s.whole);
+  const cameFrom = useUi((s) => s.cameFrom);
   const wide = useWide();
   const syncFailed = useSync((s) => s.state === "error");
   return (
@@ -68,7 +71,7 @@ export function Chrome({ children }: { children: ReactNode }) {
           <h1 className={css.title}>{t()[side].title}</h1>
         ) : wide && !whole ? (
           <div className={css.back}>
-            <IconButton icon="left" label={t().nav.back(t().sections[route.section])} onClick={() => goSection(route.section)} />
+            <IconButton icon="left" label={t().nav.back(cameFrom ? nameOf(cameFrom) : t().sections[route.section])} onClick={() => (cameFrom ? goBack() : goSection(route.section))} />
             <h1>{t().tabs[route.tab]}</h1>
           </div>
         ) : wide ? (
@@ -82,6 +85,11 @@ export function Chrome({ children }: { children: ReactNode }) {
               value={route.tab as Tab}
               onChange={(tab) => goSection(route.section, tab)}
             />
+            {cameFrom && (
+              <button type="button" className={css.wayBack} aria-label={t().nav.back(nameOf(cameFrom))} onClick={goBack}>
+                <Icon name="left" size={18} /> {nameOf(cameFrom)}
+              </button>
+            )}
           </>
         )}
         {children}

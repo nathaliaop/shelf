@@ -1,9 +1,14 @@
 import { addDays, daysBetween, monthOf, yearOf } from "./dates";
+import { mediumOf } from "./kinds";
+import { estimateMins } from "./progress";
 import type { IsoDate, MediaItem, Run } from "./types";
 
 /** Minutes per month of one year. */
 export type MonthMins = number[];
 export const emptyMonths = (): MonthMins => Array<number>(12).fill(0);
+
+/** Minutes of a run. A book read to the end with no time written down, as other apps bring them, counts by its pages. */
+export const minsOfRun = (item: MediaItem, run: Run): number => run.timeMins || (run.finishedAt && mediumOf(item) === "read" ? estimateMins(item, run.progress || (item.totalUnits ?? 0)) : 0);
 
 /**
  * When a run's minutes were spent. Watched episodes land on their own day; whatever is left is
@@ -11,7 +16,7 @@ export const emptyMonths = (): MonthMins => Array<number>(12).fill(0);
  */
 export function runMonths(item: MediaItem, run: Run, year: number, now: IsoDate): MonthMins {
   const months = emptyMonths();
-  let rest = run.timeMins;
+  let rest = minsOfRun(item, run);
   if (run.watched.length) {
     const mins = new Map(item.episodes.map((e) => [e.id, e.mins]));
     for (const { episodeId, at } of run.watched) {

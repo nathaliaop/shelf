@@ -4,6 +4,7 @@ import type { Episode } from "@/domain/types";
 import type { Locale } from "@/i18n";
 import type { Details, SearchHit } from "@/services/search/types";
 import { getJson, requireKey } from "../http";
+import { directorCountries } from "./wikidata";
 
 const LANGUAGE: Record<Locale, string> = { en: "en-US", pt: "pt-BR" };
 const API = "https://api.themoviedb.org/3";
@@ -80,6 +81,7 @@ const movieSchema = z.object({
   runtime: z.number().nullish(),
   release_date: z.string().nullish(),
   release_dates: z.object({ results: z.array(z.object({ iso_3166_1: z.string(), release_dates: z.array(z.object({ type: z.number(), release_date: z.string() })) })) }).optional(),
+  production_companies: z.array(z.object({ origin_country: z.string().default("") })).default([]),
   credits: z.object({ crew: z.array(z.object({ job: z.string(), name: z.string() })) }).optional(),
 });
 const showSchema = z.object({
@@ -92,6 +94,29 @@ const seasonSchema = z.object({
   season_number: z.number(),
   episodes: z.array(z.object({ episode_number: z.number(), name: z.string(), runtime: z.number().nullish(), air_date: z.string().nullish() })),
 });
+
+/** TMDB lists the countries of a co-production by letter, not by weight. The one with the most companies in it leads, and a tie goes to where the director is from. */
+async function mainCountry(id: string, { origin_country: all, production_companies }: z.infer<typeof movieSchema>): Promise<string | null> {
+  if (all.length < 2) return all[0] ?? null;
+  const weight = (country: string): number => production_companies.filter((c) => c.origin_country === country).length;
+  const most = Math.max(...all.map(weight));
+  const lead = all.filter((country) => weight(country) === most);
+  if (lead.length === 1) return lead[0]!;
+  const from = await directorCountries(id).catch((): string[] => []);
+  return lead.find((country) => from.includes(country)) ?? lead[0]!;
+}
+/** Of these movies, the ones whose first listed country is not the main one. */
+export async function movieCountries(ids: string[]): Promise<Record<string, { was: string; is: string }>> {
+  const answers = await Promise.all(
+    ids.map(async (id) => {
+      const movie = await request(`/movie/${id}`, movieSchema).catch(() => null);
+      const is = movie && (await mainCountry(id, movie));
+      const was = movie?.origin_country[0];
+      return is && was && is !== was ? [[id, { was, is }] as const] : [];
+    }),
+  );
+  return Object.fromEntries(answers.flat());
+}
 
 /** The first day in theaters in that country (types 2 and 3), or the date TMDB leads with. */
 function releaseNear(movie: z.infer<typeof movieSchema>, country: string): string | null {
@@ -108,7 +133,7 @@ export async function tmdbDetails(id: string, kind: "tv" | "movie", language: Lo
     const movie = await request(`/movie/${id}`, movieSchema, { append_to_response: "credits,release_dates" });
     return {
       creator: movie.credits?.crew.filter((c) => c.job === "Director").map((c) => c.name).join(", ") ?? "",
-      country: movie.origin_country[0] ?? null,
+      country: await mainCountry(id, movie),
       minsPerUnit: movie.runtime ?? null,
       releaseDate: releaseNear(movie, country),
       episodes: [],

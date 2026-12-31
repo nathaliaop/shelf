@@ -107,7 +107,7 @@
 }
 /* On the photo's lower corner, clear of what the tape says. */
 .written ~ .star {
-  top: calc(var(--photo-h, 116px) - 20px);
+  top: calc(var(--photo-h, 116px) - 38px);
 }
 .badge {
   left: -9px;

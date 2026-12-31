@@ -1,6 +1,6 @@
 import { yearOf } from "./dates";
 import { categoryOf } from "./kinds";
-import { isIn, isOn } from "./progress";
+import { isComplete100, isIn, isOn } from "./progress";
 import type { Category, IsoDate, Library, MediaItem, MediaKind, Platform, Run } from "./types";
 
 export interface ArchiveEntry {
@@ -18,7 +18,10 @@ export interface ArchiveFilter {
   format?: MediaItem["format"];
   platform?: Platform;
   person?: string;
+  /** An empty list is the ones with no country on record. */
   countries?: string[];
+  /** Games that got to 100% that year, on the day they did. */
+  perfect?: boolean;
 }
 
 export function finishedIn(library: Library, year: number): ArchiveEntry[] {
@@ -26,6 +29,14 @@ export function finishedIn(library: Library, year: number): ArchiveEntry[] {
     .flatMap((item) => item.runs.flatMap((run) => (run.finishedAt && yearOf(run.finishedAt) === year ? [{ item, run, date: run.finishedAt }] : [])))
     .sort((a, b) => b.date.localeCompare(a.date) || a.item.title.localeCompare(b.item.title));
 }
+
+export const perfectIn = (library: Library, year: number): ArchiveEntry[] =>
+  library.items
+    .flatMap((item) => {
+      const run = item.runs.at(-1);
+      return run && item.completedAt && yearOf(item.completedAt) === year && isComplete100(item) ? [{ item, run, date: item.completedAt.slice(0, 10) }] : [];
+    })
+    .sort((a, b) => b.date.localeCompare(a.date) || a.item.title.localeCompare(b.item.title));
 
 export const matches =
   (f: ArchiveFilter) =>
@@ -36,7 +47,7 @@ export const matches =
     (!f.location || run.location === f.location) &&
     (!f.format || isIn(item, f.format)) &&
     (!f.platform || isOn(item, f.platform)) &&
-    (!f.countries || (item.country !== null && f.countries.includes(item.country))) &&
+    (!f.countries || (item.country ? f.countries.includes(item.country) : f.countries.length === 0)) &&
     (!f.person || run.watchedWith.includes(f.person));
 
 export function byMonth(entries: ArchiveEntry[]): { month: string; entries: ArchiveEntry[] }[] {
