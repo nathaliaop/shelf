@@ -45,10 +45,30 @@
   display: block;
   margin-bottom: 6px;
 }
-.ratings {
-  margin: 4px 0 8px;
-  padding-left: 22px;
-  list-style: disc;
+.marks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px 10px;
+  margin: 4px 0 10px;
+  list-style: none;
+}
+.marks li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  font-size: 17px;
+  line-height: 1.15;
+  text-align: center;
+}
+.marks li:nth-child(3n + 1) > svg {
+  rotate: -3deg;
+}
+.marks li:nth-child(3n) > svg {
+  rotate: 3deg;
+}
+.marks strong {
+  margin-top: 6px;
+  font: 400 21px/1.1 var(--hand);
 }
 /* A desk has room for both papers side by side, with the credit under the shorter one. */
 @media (min-width: 900px) {

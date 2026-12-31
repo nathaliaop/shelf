@@ -1,0 +1,102 @@
+/* Both are things stuck on the page, so they keep their colours at night. */
+.deck {
+  display: block;
+  width: 98px;
+  max-width: 100%;
+}
+.body {
+  fill: #6b7399;
+  stroke: #2b3355;
+  stroke-width: 2;
+}
+.screen {
+  fill: var(--sage);
+  stroke: #2b3355;
+  stroke-width: 2;
+}
+.deck[data-valve="playable"] .screen {
+  fill: var(--sticky);
+}
+.deck[data-valve="unsupported"] .screen {
+  fill: var(--coral-light);
+}
+.answer,
+.pad {
+  fill: none;
+  stroke: #2b3355;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.deck[data-valve="playable"] .answer {
+  stroke-width: 3;
+}
+.pad {
+  stroke-width: 3;
+}
+.knob,
+.dot {
+  fill: #2b3355;
+}
+
+.medal {
+  --metal: #f4c542;
+  --edge: #9a6b00;
+  --light: #ffeaa3;
+  display: block;
+  width: 64px;
+  max-width: 100%;
+}
+.medal[data-tier="platinum"] {
+  --metal: #cfe6ee;
+  --edge: #4c7f92;
+  --light: #ffffff;
+}
+.medal[data-tier="silver"] {
+  --metal: #c3c7d1;
+  --edge: #6a7082;
+  --light: #eef0f5;
+}
+.medal[data-tier="bronze"] {
+  --metal: #d5935a;
+  --edge: #7d4517;
+  --light: #f3c59d;
+}
+.medal[data-tier="native"] {
+  --metal: #a3c4ea;
+  --edge: #2f5f9c;
+  --light: #e3eefb;
+}
+.medal[data-tier="borked"] {
+  --metal: #a5a3a8;
+  --edge: #56545c;
+}
+.ribbon {
+  fill: var(--coral);
+}
+.ribbonOver {
+  fill: var(--blue);
+}
+.metal {
+  fill: var(--metal);
+  stroke: var(--edge);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.ring {
+  fill: var(--light);
+  stroke: var(--edge);
+  stroke-width: 1.2;
+}
+.star {
+  fill: var(--metal);
+  stroke: var(--edge);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.shine {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+}

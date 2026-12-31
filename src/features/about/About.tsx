@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
 import { DECK_PLAYERS, DECK_VALVE } from "@/domain/schema";
 import { t } from "@/i18n";
 import { useShelf } from "@/store/shelfStore";
+import { DeckMark, Medal } from "@/ui/DeckMarks";
 import { Paper } from "@/ui/marks";
 import { TMDB_LOGO } from "./tmdbLogo";
 import css from "./About.module.css";
@@ -43,6 +45,18 @@ const SOURCES = [
   },
 ] as const;
 
+const Marks = ({ of }: { of: { mark: ReactNode; words: string[] }[] }) => (
+  <ul className={css.marks}>
+    {of.map(({ mark, words: [name, means] }) => (
+      <li key={name}>
+        {mark}
+        <strong>{name}</strong>
+        <span>{means}</span>
+      </li>
+    ))}
+  </ul>
+);
+
 export function About() {
   const demo = useShelf((s) => s.demo);
   const words = t().about;
@@ -68,23 +82,13 @@ export function About() {
             </div>
           ))}
         </dl>
-        <p>{words.typedIn}</p>
       </Paper>
       <Paper className={css.card}>
         <h2>{words.deckTitle}</h2>
-        {[
-          { says: words.deckValve, ratings: DECK_VALVE.map((v) => t().detail.valve[v]) },
-          { says: words.deckPlayers, ratings: DECK_PLAYERS.map((v) => t().detail.players[v]) },
-        ].map(({ says, ratings }) => (
-          <div key={says}>
-            <p>{says}</p>
-            <ul className={css.ratings}>
-              {ratings.map((rating) => (
-                <li key={rating}>{rating}</li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        <p>{words.deckValve}</p>
+        <Marks of={DECK_VALVE.map((v) => ({ mark: <DeckMark valve={v} />, words: t().detail.valve[v]! }))} />
+        <p>{words.deckPlayers}</p>
+        <Marks of={DECK_PLAYERS.map((v) => ({ mark: <Medal tier={v} />, words: t().detail.players[v]! }))} />
       </Paper>
       <div className={css.credit}>
         {/* eslint-disable-next-line @next/next/no-img-element */}

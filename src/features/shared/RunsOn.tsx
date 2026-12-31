@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { deckVerdict } from "@/domain/progress";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
+import { DeckMark, Medal } from "@/ui/DeckMarks";
 import { Icon, type IconName } from "@/ui/Icon";
 import { Sheet } from "@/ui/Sheet";
 import css from "./RunsOn.module.css";
@@ -26,6 +27,17 @@ const PICTURES: Record<NonNullable<MediaItem["deck"]>["notes"][number], IconName
   tooHeavy: "gauge",
   system: "close",
 };
+
+const Says = ({ who, mark, words: [name, means] }: { who: string; mark: ReactNode; words: string[] }) => (
+  <div>
+    <dt>{who}</dt>
+    <dd>
+      {mark}
+      <strong>{name}</strong>
+      {means}
+    </dd>
+  </div>
+);
 
 /** Where a Steam game runs besides a PC. The Deck's pill opens to what to change, and who says so. */
 export function RunsOn({ item }: { item: MediaItem }) {
@@ -66,18 +78,8 @@ export function RunsOn({ item }: { item: MediaItem }) {
           </ul>
           {(valve || players) && (
             <dl className={css.says}>
-              {valve && (
-                <div>
-                  <dt>Valve</dt>
-                  <dd>{t().detail.valve[valve]}</dd>
-                </div>
-              )}
-              {players && (
-                <div>
-                  <dt>{t().detail.playersSay}</dt>
-                  <dd>{t().detail.players[players]}</dd>
-                </div>
-              )}
+              {valve && <Says who="Valve" mark={<DeckMark valve={valve} />} words={t().detail.valve[valve]!} />}
+              {players && <Says who={t().detail.playersSay} mark={<Medal tier={players} />} words={t().detail.players[players]!} />}
             </dl>
           )}
           {app && (
