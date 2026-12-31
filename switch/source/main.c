@@ -342,10 +342,13 @@ int main(void) {
         }
         if (people_count) rc = read_games(people[0].id);
     }
-    bool pending_send = game_count && *address && *token && is_online() && can_sync_person(person);
+    bool auto_allowed = can_sync_person(person) && (*locked_profile || people_count <= 1);
+    bool pending_send = game_count && *address && *token && is_online() && auto_allowed;
     if (pending_send) snprintf(wifi_note, sizeof wifi_note, "%s", say("Sending...", "Enviando..."));
     else if (*locked_profile && !can_sync_person(person))
         snprintf(wifi_note, sizeof wifi_note, say("Profile \"%s\" not found.", "Perfil \"%s\" não encontrado."), locked_profile);
+    else if (!*locked_profile && people_count > 1 && *address && *token)
+        snprintf(wifi_note, sizeof wifi_note, "%s", say("Add profile.txt or press A to send.", "Crie profile.txt ou aperte A para enviar."));
 
     int stale = 2; // Both of the screen's buffers need the new picture
     while (can_write && appletMainLoop()) {
@@ -410,7 +413,7 @@ int main(void) {
             screen.keys[k++] = who;
         }
         if (pages > 1) screen.keys[k++] = say("L / R  Other codes", "L / R  Outros códigos");
-        screen.keys[k++] = say("Y  Address", "Y  Endereço");
+        if (!*address) screen.keys[k++] = say("Y  Address", "Y  Endereço");
         screen.keys[k++] = say("+  Leave", "+  Sair");
 
         u32 stride;
