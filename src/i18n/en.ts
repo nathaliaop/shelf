@@ -463,7 +463,7 @@ export const en = {
     again: { read: "Read it again", watch: "Watch it again", play: "Play it again" } satisfies Record<Medium, string>,
     putDown: "Drop it",
     notFinished: "Not finished yet",
-    backToQueue: "Haven’t started yet",
+    backToQueue: "Not started",
     updateHours: "Update hours",
     hoursElsewhere: "Hours on another platform",
     totalHours: "Hours in total",
