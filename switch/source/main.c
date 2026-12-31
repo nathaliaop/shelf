@@ -1,4 +1,5 @@
-// Shows the console's play times as a QR code for shelf. Reads only, and never connects to anything.
+// Shows the console's play times as a QR code for shelf, and can also send them over Wi-Fi when configured.
+#include <curl/curl.h>
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,6 +11,7 @@
 
 #define FOLDER "sdmc:/switch/shelf"
 #define ADDRESS_FILE FOLDER "/address.txt"
+#define TOKEN_FILE FOLDER "/token.txt"
 #define MAX_GAMES 2000
 #define BATCH 256
 
@@ -23,6 +25,8 @@ static size_t game_count;
 static Person people[ACC_USER_LIST_SIZE];
 static s32 people_count;
 static char address[201];
+static char token[128];
+static char wifi_note[128];
 static bool portuguese;
 
 static const char *say(const char *en, const char *pt) { return portuguese ? pt : en; }
@@ -103,6 +107,17 @@ static void load_address(void) {
     tidy_address(text);
 }
 
+static void load_token(void) {
+    char text[sizeof token] = "";
+    FILE *file = fopen(TOKEN_FILE, "r");
+    if (!file) return;
+    text[fread(text, 1, sizeof text - 1, file)] = 0;
+    fclose(file);
+    char *start = text + strspn(text, " \t\r\n");
+    start[strcspn(start, " \t\r\n")] = 0;
+    snprintf(token, sizeof token, "%s", start);
+}
+
 static void ask_address(void) {
     SwkbdConfig keyboard;
     char text[sizeof address] = "";
@@ -124,6 +139,107 @@ static void ask_address(void) {
     swkbdClose(&keyboard);
 }
 
+static bool is_online(void) {
+    NifmInternetConnectionType type = NifmInternetConnectionType_WiFi;
+    u32 strength = 0;
+    NifmInternetConnectionStatus status = NifmInternetConnectionStatus_ConnectingUnknown1;
+    if (R_FAILED(nifmInitialize(NifmServiceType_User))) return false;
+    Result rc = nifmGetInternetConnectionStatus(&type, &strength, &status);
+    nifmExit();
+    return R_SUCCEEDED(rc) && status == NifmInternetConnectionStatus_Connected;
+}
+
+typedef struct {
+    char data[256];
+    size_t len;
+} Reply;
+
+static size_t take_reply(void *ptr, size_t size, size_t nmemb, void *userdata) {
+    Reply *reply = userdata;
+    size_t total = size * nmemb;
+    size_t room = sizeof reply->data - 1 - reply->len;
+    size_t copy = total < room ? total : room;
+    if (copy) {
+        memcpy(reply->data + reply->len, ptr, copy);
+        reply->len += copy;
+        reply->data[reply->len] = 0;
+    }
+    return total;
+}
+
+static void send_wifi(void) {
+    if (!game_count) return;
+    if (!*address || !*token) {
+        snprintf(wifi_note, sizeof wifi_note, "%s", say("Wi-Fi: set address (Y) and token.txt on SD.", "Wi-Fi: defina o endereço (Y) e token.txt no cartão."));
+        return;
+    }
+    if (!is_online()) {
+        snprintf(wifi_note, sizeof wifi_note, "%s", say("No Wi-Fi — scan the QR code.", "Sem Wi-Fi — use o código QR."));
+        return;
+    }
+    size_t pages = (game_count + GAMES_PER_CODE - 1) / GAMES_PER_CODE;
+    size_t cap = 32 + pages * (SHARE_MAX_CHARS + 4);
+    char *body = malloc(cap);
+    if (!body) return;
+    size_t pos = (size_t)snprintf(body, cap, "{\"codes\":[");
+    static char page_code[SHARE_MAX_CHARS];
+    for (size_t p = 0; p < pages; p++) {
+        size_t from = p * GAMES_PER_CODE;
+        size_t count = game_count - from > GAMES_PER_CODE ? GAMES_PER_CODE : game_count - from;
+        share_encode(games + from, count, page_code);
+        pos += (size_t)snprintf(body + pos, cap - pos, "%s\"%s\"", p ? "," : "", page_code);
+    }
+    snprintf(body + pos, cap - pos, "]}");
+
+    if (R_FAILED(socketInitializeDefault())) {
+        free(body);
+        snprintf(wifi_note, sizeof wifi_note, "%s", say("Wi-Fi: network unavailable.", "Wi-Fi: rede indisponível."));
+        return;
+    }
+    curl_global_init(CURL_GLOBAL_DEFAULT);
+    CURL *curl = curl_easy_init();
+    long http = 0;
+    CURLcode res = CURLE_FAILED_INIT;
+    Reply reply = {.len = 0};
+    if (curl) {
+        char url[sizeof address + 24], auth[sizeof token + 32];
+        snprintf(url, sizeof url, "%s/api/switch", address);
+        snprintf(auth, sizeof auth, "Authorization: Bearer %s", token);
+        struct curl_slist *headers = NULL;
+        headers = curl_slist_append(headers, "Content-Type: application/json");
+        headers = curl_slist_append(headers, auth);
+        curl_easy_setopt(curl, CURLOPT_URL, url);
+        curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+        curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body);
+        curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, take_reply);
+        curl_easy_setopt(curl, CURLOPT_WRITEDATA, &reply);
+        curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 8L);
+        curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);
+        res = curl_easy_perform(curl);
+        curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http);
+        curl_slist_free_all(headers);
+        curl_easy_cleanup(curl);
+    }
+    curl_global_cleanup();
+    socketExit();
+    free(body);
+
+    if (res == CURLE_OK && http == 200) {
+        int updated = -1;
+        const char *u = strstr(reply.data, "\"updated\":");
+        if (u) updated = atoi(u + 10);
+        if (updated == 0) snprintf(wifi_note, sizeof wifi_note, "%s", say("Wi-Fi: already up to date.", "Wi-Fi: já estava em dia."));
+        else if (updated > 0) snprintf(wifi_note, sizeof wifi_note, say("Wi-Fi: %d games updated.", "Wi-Fi: %d jogos atualizados."), updated);
+        else snprintf(wifi_note, sizeof wifi_note, "%s", say("Wi-Fi: sent to shelf.", "Wi-Fi: enviado para o shelf."));
+    } else if (res == CURLE_OK && http == 401) {
+        snprintf(wifi_note, sizeof wifi_note, "%s", say("Wi-Fi: key rejected (check token.txt).", "Wi-Fi: chave recusada (confira token.txt)."));
+    } else if (res == CURLE_OK) {
+        snprintf(wifi_note, sizeof wifi_note, say("Wi-Fi: server returned %ld.", "Wi-Fi: erro %ld no servidor."), http);
+    } else {
+        snprintf(wifi_note, sizeof wifi_note, say("Wi-Fi: could not reach shelf (%d).", "Wi-Fi: sem conexão com o shelf (%d)."), (int)res);
+    }
+}
+
 int main(void) {
     static char code[SHARE_MAX_CHARS], link[sizeof address + 16], summary[160], who[96], part[96], trouble[96];
     Framebuffer frame;
@@ -135,6 +251,7 @@ int main(void) {
     plInitialize(PlServiceType_User);
     read_language();
     load_address();
+    load_token();
     padConfigureInput(1, HidNpadStyleSet_NpadStandard);
     padInitializeDefault(&pad);
     framebufferCreate(&frame, nwindowGetDefault(), SCREEN_W, SCREEN_H, PIXEL_FORMAT_RGBA_8888, 2);
@@ -148,6 +265,7 @@ int main(void) {
         read_people();
         if (people_count) rc = read_games(people[0].id);
     }
+    if (game_count && *address && *token && is_online()) send_wifi();
 
     int stale = 2; // Both of the screen's buffers need the new picture
     while (can_write && appletMainLoop()) {
@@ -155,10 +273,11 @@ int main(void) {
         padUpdate(&pad);
         u64 down = padGetButtonsDown(&pad);
         if (down & HidNpadButton_Plus) break;
+        if (down & HidNpadButton_A) send_wifi(), stale = 2;
         if (down & HidNpadButton_Y) ask_address(), stale = 2;
         if (down & HidNpadButton_X && people_count > 1) {
             person = (person + 1) % people_count;
-            page = 0, stale = 2;
+            page = 0, wifi_note[0] = 0, stale = 2;
             rc = read_games(people[person].id);
             pages = (game_count + GAMES_PER_CODE - 1) / GAMES_PER_CODE;
         }
@@ -182,11 +301,12 @@ int main(void) {
             snprintf(summary, sizeof summary, say("%zu games, %llu hours", "%zu jogos, %llu horas"), game_count, (unsigned long long)(mins / 60));
             screen.lines[l++] = say("In shelf, open Settings, then \"Switch 1 play time\", and scan this code.", "No shelf, abra Ajustes, depois \"Tempo de jogo do Switch 1\", e leia este código.");
             screen.lines[l++] = summary;
+            if (*wifi_note) screen.lines[l++] = wifi_note;
             if (pages > 1) {
                 snprintf(part, sizeof part, say("Code %zu of %zu. Scan them all.", "Código %zu de %zu. Leia todos."), page + 1, pages);
                 screen.lines[l++] = part;
             }
-            if (*address) {
+            if (*address && !*wifi_note) {
                 screen.lines[l++] = say("Or point the phone's own camera at it and open the link:", "Ou aponte a câmera do próprio celular e abra o link:");
                 screen.lines[l++] = address;
             }
@@ -197,12 +317,13 @@ int main(void) {
                 screen.lines[l++] = trouble;
             }
         }
+        if (game_count) screen.keys[k++] = say("A  Send over Wi-Fi", "A  Enviar pelo Wi-Fi");
         if (people_count > 1) {
             snprintf(who, sizeof who, say("X  Change person (%s)", "X  Trocar de pessoa (%s)"), people[person].name);
             screen.keys[k++] = who;
         }
         if (pages > 1) screen.keys[k++] = say("L / R  Other codes", "L / R  Outros códigos");
-        screen.keys[k++] = say("Y  Link for the phone's camera", "Y  Link para a câmera do celular");
+        screen.keys[k++] = say("Y  Address", "Y  Endereço");
         screen.keys[k++] = say("+  Leave", "+  Sair");
 
         u32 stride;

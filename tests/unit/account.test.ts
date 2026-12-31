@@ -7,6 +7,7 @@ import { POST as diaryReports } from "@/app/api/diary/reports/route";
 import { GET as diaryGet, POST as diaryPost } from "@/app/api/diary/route";
 import { GET as getQuotes, PUT as putBook } from "@/app/api/reader/route";
 import { GET as search } from "@/app/api/search/route";
+import { POST as sendSwitch } from "@/app/api/switch/route";
 import { sampleLibrary } from "@/data/sample";
 import { emptyLibrary, makeItem } from "@/domain/factory";
 import type { Library } from "@/domain/types";
@@ -305,5 +306,35 @@ describe("books from the e-reader", () => {
     await backup();
     vi.stubEnv("RESEND_API_KEY", "k");
     expect([await backup(), emails.length]).toEqual([200, 4]);
+  });
+  it("takes Switch 1 play times over Wi-Fi and ignores repeats", async () => {
+    await withKey(ANA);
+    const sendNx = (body: unknown, token = key) =>
+      sendSwitch(new Request(`${SITE}/api/switch`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) }));
+    // One game: 01007EF00011E000 (Breath of the Wild), 120 mins, CRC16 valid code.
+    const makeCode = (mins: number) => {
+      const digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-./:+";
+      const bytes = [1, 1, 0x07, 0xef, 0x00, 0x01, 0x1e, (mins >> 16) & 255, (mins >> 8) & 255, mins & 255, 0, 1, 0, 2];
+      let crc = 0xffff;
+      for (const b of bytes) {
+        crc ^= b << 8;
+        for (let i = 0; i < 8; i++) crc = (crc & 0x8000 ? (crc << 1) ^ 0x1021 : crc << 1) & 0xffff;
+      }
+      bytes.push(crc >> 8, crc & 255);
+      let out = "";
+      for (let i = 0; i < bytes.length; i += 2) {
+        const pair = (bytes[i]! << 8) | bytes[i + 1]!;
+        out += digits[Math.floor(pair / (41 * 41))]! + digits[Math.floor(pair / 41) % 41]! + digits[pair % 41]!;
+      }
+      return out;
+    };
+    expect((await sendNx({ codes: [makeCode(120)] }, newReaderKey())).status).toBe(401);
+    expect((await sendNx({ codes: ["bad"] })).status).toBe(400);
+    const first = await sendNx({ codes: [makeCode(120)] });
+    expect([first.status, await first.json()]).toEqual([200, { ok: true, updated: 1 }]);
+    const repeat = await sendNx({ codes: [makeCode(120)] });
+    expect([repeat.status, await repeat.json()]).toEqual([200, { ok: true, updated: 0 }]);
+    const diary = await cloudRemote().pull();
+    expect(diary?.items.find((i) => i.platform === "Switch 1")?.runs[0]?.timeMins).toBe(120);
   });
 });
