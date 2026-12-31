@@ -82,8 +82,12 @@ export function matchNxTitles(titles: NxTitle[], library: Library): NxMatch[] {
   });
 }
 
+const past = (date: IsoDate | null, now: IsoDate): IsoDate | null => (date && date <= now ? date : null);
+
 /** Tops up the latest run to the console's own total. Never lowers a number you already have. */
 export function applyNxMatch({ title, item, addedMins }: NxMatch, now: IsoDate): MediaItem {
+  const firstPlayed = past(title.firstPlayed, now);
+  const lastPlayed = past(title.lastPlayed, now);
   if (!item) {
     const added = makeItem({
       kind: "game",
@@ -92,14 +96,14 @@ export function applyNxMatch({ title, item, addedMins }: NxMatch, now: IsoDate):
       source: "nx",
       externalId: title.id,
       status: "active",
-      runs: [makeRun({ startedAt: title.firstPlayed ?? title.lastPlayed, lastAt: title.lastPlayed, timeMins: title.mins })],
+      runs: [makeRun({ startedAt: firstPlayed ?? lastPlayed, lastAt: lastPlayed, timeMins: title.mins })],
     });
-    return settle(added, title.lastPlayed, now);
+    return settle(added, lastPlayed, now);
   }
   // A game you marked yourself keeps its place. One still waiting, only tried, or finished only by this import, is looked at again.
-  const recent = title.lastPlayed !== null && isRecent(title.lastPlayed, now);
+  const recent = lastPlayed !== null && isRecent(lastPlayed, now);
   const open = item.status === "queued" || finishedByConsole(item) || (item.status === "dropped" && (recent || totalMins(item) < TRIED_MINS));
-  const runs = item.runs.length ? item.runs : [makeRun({ startedAt: title.firstPlayed })];
+  const runs = item.runs.length ? item.runs : [makeRun({ startedAt: firstPlayed })];
   const elsewhere = item.platform !== null && item.platform !== "Switch 1";
   const renamed = /^(?:Switch game|Jogo de Switch) [0-9A-F]{16}$/i.test(item.title) && title.name !== item.title;
   const updated = {
@@ -108,7 +112,7 @@ export function applyNxMatch({ title, item, addedMins }: NxMatch, now: IsoDate):
     ...(elsewhere
       ? { alsoOn: [...item.alsoOn.filter((o) => o.platform !== "Switch 1"), { platform: "Switch 1" as const, mins: Math.max(title.mins, minsOn(item, "Switch 1")) }] }
       : { platform: "Switch 1" as const, source: item.source === "manual" ? ("nx" as const) : item.source, externalId: item.externalId ?? title.id }),
-    runs: runs.map((r, i) => (i === runs.length - 1 ? { ...r, finishedAt: open ? null : r.finishedAt, timeMins: r.timeMins + addedMins, lastAt: open || !r.finishedAt ? (title.lastPlayed ?? r.lastAt) : null } : r)),
+    runs: runs.map((r, i) => (i === runs.length - 1 ? { ...r, finishedAt: open ? null : r.finishedAt, timeMins: r.timeMins + addedMins, lastAt: open || !r.finishedAt ? (lastPlayed ?? past(r.lastAt, now)) : null } : r)),
   };
-  return open ? settle({ ...updated, status: "active" }, title.lastPlayed, now) : updated;
+  return open ? settle({ ...updated, status: "active" }, lastPlayed, now) : updated;
 }

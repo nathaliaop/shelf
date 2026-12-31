@@ -117,6 +117,8 @@ describe("plan", () => {
   });
   it("lists years newest first, always with this one and the next", () => {
     expect(knownYears(emptyLibrary(), NOW)).toEqual([2026]);
+    const future = makeItem({ kind: "game", title: "Clock", runs: [makeRun({ startedAt: "2048-08-02" })] });
+    expect(knownYears({ ...emptyLibrary(), items: [future] }, NOW)).toEqual([2026]);
     expect(planYears(emptyLibrary(), NOW)).toEqual([2027, 2026]);
     expect(planYears({ ...emptyLibrary(), plan: [makePlanItem("x", 2024, "Q1")] }, NOW)).toEqual([2027, 2026, 2024]);
   });
