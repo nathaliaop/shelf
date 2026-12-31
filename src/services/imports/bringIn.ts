@@ -106,7 +106,9 @@ function withEpisodes(item: MediaItem, past: Past, knowsAll: boolean, now: IsoDa
 
 /** One title of the file, on the shelf. What you already wrote here stays; only what is missing is filled in. */
 export function bringIn(past: Past, found: Found | null, own: MediaItem | null, now: IsoDate): MediaItem {
-  const item = lived(past, found, own, now);
+  const lives = lived(past, found, own, now);
+  // A country written in the file was put there on purpose, so it wins over a guess.
+  const item = past.country && past.country !== lives.country ? { ...lives, country: past.country } : lives;
   return past.highlights.length ? takeNoted(past.highlights)(item) : item;
 }
 

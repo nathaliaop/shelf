@@ -253,3 +253,11 @@ it("a show with every known episode seen has nothing to be next", () => {
   const show = bringIn(only("episodes.csv", "show_name,season_number,episode_number,watched_at\nDark,1,1,2026-12-01"), null, null, "2026-12-20");
   expect([show.status, isCaughtUp(show), isCaughtUp({ ...show, episodes: [] }), isCaughtUp({ ...show, runs: [] })]).toEqual(["active", true, false, false]);
 });
+
+it("a country written in the file fills the book, and wins over a guess", () => {
+  const past = only("s.csv", "Title,Author,Country\nDuna,Frank Herbert,us");
+  expect(bringIn(past, null, null, NOW).country).toBe("US");
+  expect(bringIn(past, null, { ...bringIn(past, null, null, NOW), country: "AL" }, NOW).country).toBe("US");
+  const silent = only("s.csv", "Title,Author,Country\nDuna,Frank Herbert,");
+  expect(bringIn(silent, null, { ...bringIn(past, null, null, NOW), country: "AL" }, NOW).country).toBe("AL");
+});
