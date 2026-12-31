@@ -296,7 +296,7 @@ int main(void) {
         u64 down = padGetButtonsDown(&pad);
         if (down & HidNpadButton_Plus) break;
         if (down & HidNpadButton_A) send_wifi(), stale = 2;
-        if (down & HidNpadButton_Y) ask_address(), stale = 2;
+        if (down & HidNpadButton_Y) ask_address(), wifi_sent = false, stale = 2;
         if (down & HidNpadButton_X && people_count > 1) {
             person = (person + 1) % people_count;
             page = 0, wifi_note[0] = 0, wifi_sent = false, stale = 2;
@@ -335,7 +335,7 @@ int main(void) {
                 screen.lines[l++] = trouble;
             }
         }
-        if (game_count) screen.keys[k++] = wifi_sent ? say("A  Resend over Wi-Fi", "A  Reenviar pelo Wi-Fi") : say("A  Send over Wi-Fi", "A  Enviar pelo Wi-Fi");
+        if (game_count && !wifi_sent) screen.keys[k++] = say("A  Send over Wi-Fi", "A  Enviar pelo Wi-Fi");
         if (people_count > 1) {
             snprintf(who, sizeof who, say("X  Change person (%s)", "X  Trocar de pessoa (%s)"), people[person].name);
             screen.keys[k++] = who;
