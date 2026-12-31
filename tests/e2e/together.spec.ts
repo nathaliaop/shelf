@@ -81,6 +81,25 @@ test("Steam's list of what you have marks the DLCs as each game is opened, and o
   await expect(sheet.getByText("Tap the ones you have.")).toBeVisible();
 });
 
+test("what nobody wrote in Portuguese is translated by the browser, once a tap lets it", async ({ page }) => {
+  await page.addInitScript(() => {
+    let asked = 0;
+    const create = async () => {
+      if (++asked === 1) throw new DOMException("no tap", "NotAllowedError");
+      return { translate: async (text: string) => `Traduzido: ${text.length}` };
+    };
+    Object.assign(globalThis, { Translator: { availability: async () => "downloadable", create } });
+  });
+  await page.route("**/api/about/book?*", (r) => r.fulfill({ json: { about: "The story of a man and the sea, in the words of the one who lived it." } }));
+  await openSample(page, { locale: "pt" });
+  await goTo(page, "read", "reading");
+  await row(page, "Designing Data-Intensive Applications").getByRole("button", { name: "Designing Data-Intensive Applications", exact: true }).click();
+  const story = page.getByRole("dialog").getByText("The story of a man and the sea");
+  await expect(story).toBeVisible();
+  await story.click();
+  await expect(page.getByRole("dialog").getByText("Traduzido: 69")).toBeVisible();
+});
+
 test("a book told only in English is told in Portuguese when Wikipedia has it", async ({ page }) => {
   await page.route("**/api/about/book?*", (r) => r.fulfill({ json: { about: "The story of a man and the sea, in the words of the one who lived it." } }));
   await page.route(/pt\.wikipedia\.org/, (r) => r.fulfill({ json: { query: { pages: [{ title: "Designing Data-Intensive Applications", index: 1, extract: "É um livro de Martin Kleppmann sobre os dados e o que se faz com eles." }] } } }));

@@ -9,6 +9,7 @@ import { t } from "@/i18n";
 import { airLabel, episodeTitle } from "@/i18n/format";
 import { useLibrary, useToday } from "@/features/shared/hooks";
 import { useSeasonAbout } from "@/services/about";
+import { useTranslated } from "@/services/translate";
 import { editItem } from "@/store/shelfStore";
 import { Button } from "@/ui/Button";
 import { Fields, Filters, NumberField } from "@/ui/controls";
@@ -37,6 +38,9 @@ function SeasonForm({ item }: { item: MediaItem }) {
     </form>
   );
 }
+
+/** Drawn only when opened, so only what is read is translated. */
+const Story = ({ text }: { text: string }) => <p className={css.story}>{useTranslated(text)}</p>;
 
 /** Who was there for this one. Everyone you wrote before is a tap away. */
 function EpisodeCompany({ item, episode, name }: { item: MediaItem; episode: string; name: string }) {
@@ -109,7 +113,7 @@ export function Episodes({ item }: { item: MediaItem }) {
                 </button>
               )}
               <span className={css.when}>{at ? airLabel(at, now) : aired ? `${e.mins}m` : e.airDate === UNDATED ? t().detail.noDate : t().detail.airs(airLabel(e.airDate ?? now, now))}</span>
-              {story && open === e.id && <p className={css.story}>{story}</p>}
+              {story && open === e.id && <Story text={story} />}
               {open === e.id && (aired || seen.has(e.id)) && <EpisodeCompany item={item} episode={e.id} name={name} />}
             </li>
           );

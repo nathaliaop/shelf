@@ -9,6 +9,7 @@ import { locale } from "@/i18n";
 import { STANDALONE } from "./capabilities";
 import { cleanTitle } from "./countries";
 import { callApi } from "./http";
+import { useTranslated } from "./translate";
 import { askWikipedia, type Sought } from "./wikipedia";
 
 const answer = z.object({
@@ -47,7 +48,7 @@ const inStore = (item: MediaItem, what = ""): string | null => {
 };
 
 const read = new Map<string, string>();
-/** The answer in your language if there is one: when ours is missing or in another, Wikipedia is asked before it is shown. */
+/** The answer in your language if there is one: when ours is missing or in another, Wikipedia is asked before it is shown. What nobody wrote in it is translated, where the browser can. */
 function useInYourLanguage(path: string | null, sought: Sought): string {
   const { about } = useAsked(path);
   const [, arrived] = useState("");
@@ -67,8 +68,7 @@ function useInYourLanguage(path: string | null, sought: Sought): string {
       });
     return () => void (gone = true);
   }, [answered, enough, kind, title, author, lang, key]);
-  if (enough || !read.has(key)) return enough ? about : "";
-  return read.get(key) || about;
+  return useTranslated(enough ? about : read.has(key) ? read.get(key) || about : "");
 }
 
 /** What a game is about. */
@@ -87,6 +87,6 @@ const onTmdb = (item: MediaItem, more: Record<string, string> = {}): string | nu
   item.source === "tmdb" && item.externalId ? `/api/about/screen?${new URLSearchParams({ id: item.externalId, lang: locale(), ...more })}` : null;
 
 /** What a movie is about. */
-export const useMovieAbout = (item: MediaItem): string => useAsked(onTmdb(item)).about;
+export const useMovieAbout = (item: MediaItem): string => useTranslated(useAsked(onTmdb(item)).about);
 /** What happens in each episode of a season, by its number. */
 export const useSeasonAbout = (item: MediaItem, season: number): Record<string, string> => useAsked(season ? onTmdb(item, { season: String(season) }) : null).episodes;
