@@ -8,7 +8,9 @@
 typedef struct {
     const char *title;
     const char *lines[8]; // One paragraph each, NULL after the last
-    const char *keys[5];  // Buttons and what they do, NULL after the last
+    const char *note_head; // Optional post-it heading (e.g. game count & hours)
+    const char *note_body; // Optional post-it status line (e.g. Wi-Fi status)
+    const char *keys[5];  // Buttons and what they do ("A  Label"), NULL after the last
     const char *link;     // Goes before the code, or "" for the bare code
     const char *code;     // NULL for a screen with no QR code
 } Screen;

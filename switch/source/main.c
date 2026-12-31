@@ -246,15 +246,14 @@ static void send_wifi(void) {
         int updated = -1;
         const char *u = strstr(reply.data, "\"updated\":");
         if (u) updated = atoi(u + 10);
-        if (updated == 0) snprintf(wifi_note, sizeof wifi_note, "%s", say("Wi-Fi: already up to date.", "Wi-Fi: já estava em dia."));
-        else if (updated > 0) snprintf(wifi_note, sizeof wifi_note, say("Wi-Fi: %d games updated.", "Wi-Fi: %d jogos atualizados."), updated);
-        else snprintf(wifi_note, sizeof wifi_note, "%s", say("Wi-Fi: sent to shelf.", "Wi-Fi: enviado para o shelf."));
+        if (updated == 0) snprintf(wifi_note, sizeof wifi_note, "%s", say("Already up to date.", "Já estava em dia."));
+        else snprintf(wifi_note, sizeof wifi_note, "%s", say("Sent to shelf.", "Enviado para o shelf."));
     } else if (res == CURLE_OK && http == 401) {
-        snprintf(wifi_note, sizeof wifi_note, "%s", say("Wi-Fi: key rejected (check token.txt).", "Wi-Fi: chave recusada (confira token.txt)."));
+        snprintf(wifi_note, sizeof wifi_note, "%s", say("Key rejected (check token.txt).", "Chave recusada (confira token.txt)."));
     } else if (res == CURLE_OK) {
-        snprintf(wifi_note, sizeof wifi_note, say("Wi-Fi: server returned %ld.", "Wi-Fi: erro %ld no servidor."), http);
+        snprintf(wifi_note, sizeof wifi_note, say("Server returned %ld.", "Erro %ld no servidor."), http);
     } else {
-        snprintf(wifi_note, sizeof wifi_note, say("Wi-Fi: could not reach shelf (%d).", "Wi-Fi: sem conexão com o shelf (%d)."), (int)res);
+        snprintf(wifi_note, sizeof wifi_note, say("Could not reach shelf (%d).", "Sem conexão com o shelf (%d)."), (int)res);
     }
 }
 
@@ -316,18 +315,14 @@ int main(void) {
             snprintf(link, sizeof link, "%s", *address ? address : "");
             strcat(link, *address ? "/#switch=" : "SHELF:");
             screen.link = link, screen.code = code;
-            snprintf(summary, sizeof summary, say("%zu games, %llu hours", "%zu jogos, %llu horas"), game_count, (unsigned long long)(mins / 60));
+            snprintf(summary, sizeof summary, say("%zu games · %llu hours", "%zu jogos · %llu horas"), game_count, (unsigned long long)(mins / 60));
             screen.lines[l++] = say("In shelf, open Settings, then \"Switch 1 play time\", and scan this code.", "No shelf, abra Ajustes, depois \"Tempo de jogo do Switch 1\", e leia este código.");
-            screen.lines[l++] = summary;
-            if (*wifi_note) screen.lines[l++] = wifi_note;
             if (pages > 1) {
                 snprintf(part, sizeof part, say("Code %zu of %zu. Scan them all.", "Código %zu de %zu. Leia todos."), page + 1, pages);
                 screen.lines[l++] = part;
             }
-            if (*address && !*wifi_note) {
-                screen.lines[l++] = say("Or point the phone's own camera at it and open the link:", "Ou aponte a câmera do próprio celular e abra o link:");
-                screen.lines[l++] = address;
-            }
+            screen.note_head = summary;
+            screen.note_body = *wifi_note ? wifi_note : say("Press A to send, or scan the QR code.", "Aperte A para enviar ou leia o código QR.");
         } else {
             screen.lines[l++] = R_FAILED(rc) ? say("The console did not let shelf read your play times.", "O console não deixou o shelf ler suas horas de jogo.") : say("No play times found for this person.", "Nenhuma hora de jogo encontrada para esta pessoa.");
             if (R_FAILED(rc)) {
