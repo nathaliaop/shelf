@@ -101,7 +101,7 @@ export function go(route: Route, filter?: string): void {
 /** Where a title is kept. */
 function shelfOf(item: MediaItem): Route {
   const active = item.status === "active";
-  const done = item.status === "finished";
+  const done = item.status === "finished" || item.status === "dropped";
   if (isGame(item)) return { section: "play", tab: active ? "playing" : done ? "finished" : "backlog" };
   if (isBook(item) || isManga(item)) return { section: "read", tab: active ? "reading" : done ? "done" : "want" };
   const category = categoryOf(item);
@@ -112,7 +112,7 @@ export function showItem(item: MediaItem): void {
   const route = shelfOf(item);
   const { route: here, whole, side } = useUi.getState();
   if (side || !whole || here.section !== route.section) go(route);
-  set((s) => ({ dialog: null, find: null, arrived: item.id, filters: { ...(s.filters["audiobook-side"] && { "audiobook-side": s.filters["audiobook-side"] }), "watch-next": isCourse(item) ? "courses" : "shows", courses: item.status, "watch-movies": item.status === "queued" ? "watchlist" : "" } }));
+  set((s) => ({ dialog: null, find: null, arrived: item.id, filters: { ...(s.filters["audiobook-side"] && { "audiobook-side": s.filters["audiobook-side"] }), "watch-next": isCourse(item) ? "courses" : "shows", courses: item.status, "watch-movies": item.status === "dropped" ? "dropped" : item.status === "queued" ? "watchlist" : "" } }));
 }
 export const hasArrived = (): void => set({ arrived: null });
 export function openSide(side: SidePage): void {

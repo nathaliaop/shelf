@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeItem, makeRun } from "@/domain/factory";
-import { addGoal, addSeason, finishRun, logUnits, logViewing, reachMinute, reachPercent, reachUnit, reachUnitIn, removeRun, startRun, switchCopy, toggleAchievement, toggleEpisode, toggleGoal, unstart } from "@/domain/mutations";
+import { addGoal, addSeason, dropItem, finishRun, logUnits, logViewing, reachMinute, reachPercent, reachUnit, reachUnitIn, removeRun, startRun, switchCopy, toggleAchievement, toggleEpisode, toggleGoal, unstart } from "@/domain/mutations";
 import { completion, currentRun, formatsOf, nextEpisode, progressOf, readyEpisodes } from "@/domain/progress";
 import { mediaItemSchema } from "@/domain/schema";
 import type { Copy, Format } from "@/domain/types";
@@ -169,6 +169,20 @@ describe("unstart", () => {
   it("moves dropped items back to queued", () => {
     const dropped = makeItem({ kind: "movie", title: "Film", status: "dropped" });
     expect(unstart(dropped)).toMatchObject({ status: "queued", runs: [] });
+  });
+
+  it("drops finished items by clearing finishedAt while keeping hours", () => {
+    const game = makeItem({
+      kind: "game",
+      title: "Hades",
+      status: "finished",
+      pinned: true,
+      goal100: true,
+      runs: [makeRun({ startedAt: "2026-01-01", finishedAt: DAY, timeMins: 120 })],
+    });
+    const dropped = dropItem(game);
+    expect(dropped).toMatchObject({ status: "dropped", later: false, pinned: false, goal100: null });
+    expect(dropped.runs[0]).toMatchObject({ finishedAt: null, timeMins: 120 });
   });
 });
 

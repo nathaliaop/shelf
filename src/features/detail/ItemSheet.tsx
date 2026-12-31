@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { isCourse, isGame, isMovie, isSeries, mediumOf } from "@/domain/kinds";
 import { keepDlc } from "@/domain/dlc";
-import { finishRun, reopen, startRun, toggleFavorite, toggleLater, togglePin, unstart } from "@/domain/mutations";
+import { dropItem, finishRun, reopen, startRun, toggleFavorite, toggleLater, togglePin, unstart } from "@/domain/mutations";
 import { aimsFor100, canPin, isComing, isComplete100, isPinned } from "@/domain/progress";
 import { saysMore } from "@/domain/text";
 import type { MediaItem } from "@/domain/types";
@@ -46,13 +46,20 @@ const runsLabel = (item: MediaItem): string => (isMovie(item) ? t().detail.viewi
 function StatusButtons({ item, onLog }: { item: MediaItem; onLog: () => void }) {
   const now = useToday();
   if (isMovie(item)) {
+    const seen = item.runs.some((r) => Boolean(r.finishedAt));
     return (
       <>
         <Button onClick={onLog}>{item.runs.length ? t().detail.logAnother : t().detail.iWatchedIt}</Button>
-        {item.status === "dropped" && (
+        {item.status === "dropped" ? (
           <Button tone="plain" onClick={() => editItem(item.id, unstart)}>
             {t().detail.backToQueue}
           </Button>
+        ) : (
+          !seen && (
+            <Button tone="plain" onClick={() => editItem(item.id, dropItem)}>
+              {t().detail.putDown}
+            </Button>
+          )
         )}
       </>
     );
@@ -72,7 +79,7 @@ function StatusButtons({ item, onLog }: { item: MediaItem; onLog: () => void }) 
             {item.later ? t().watch.backInLine : t().watch.later}
           </Button>
         )}
-        <Button tone="plain" onClick={() => editItem(item.id, (i) => ({ ...i, status: "dropped" }))}>
+        <Button tone="plain" onClick={() => editItem(item.id, dropItem)}>
           {t().detail.putDown}
         </Button>
         <Button tone="plain" onClick={() => editItem(item.id, unstart)}>
@@ -88,6 +95,9 @@ function StatusButtons({ item, onLog }: { item: MediaItem; onLog: () => void }) 
         <Button tone="plain" onClick={() => editItem(item.id, reopen)}>
           {t().detail.notFinished}
         </Button>
+        <Button tone="plain" onClick={() => editItem(item.id, dropItem)}>
+          {t().detail.putDown}
+        </Button>
         <Button tone="plain" onClick={() => editItem(item.id, unstart)}>
           {t().detail.backToQueue}
         </Button>
@@ -97,9 +107,13 @@ function StatusButtons({ item, onLog }: { item: MediaItem; onLog: () => void }) 
   return (
     <>
       <Button onClick={() => editItem(item.id, startRun(now))}>{item.runs.length ? t().common.resume : item.kind === "course" ? t().watch.startCourse : t()[medium].start}</Button>
-      {item.status === "dropped" && (
+      {item.status === "dropped" ? (
         <Button tone="plain" onClick={() => editItem(item.id, unstart)}>
           {t().detail.backToQueue}
+        </Button>
+      ) : (
+        <Button tone="plain" onClick={() => editItem(item.id, dropItem)}>
+          {t().detail.putDown}
         </Button>
       )}
     </>

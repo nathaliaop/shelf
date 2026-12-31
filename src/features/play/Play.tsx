@@ -183,9 +183,20 @@ export const FinishedRows = ({ list }: { list: MediaItem[] }) => (
 );
 
 function Finished({ games }: { games: MediaItem[] }) {
-  const list = [...games].sort((a, b) => (finishedAt(b) ?? "").localeCompare(finishedAt(a) ?? ""));
-  if (!list.length) return <NoGames title={t().play.finishedEmptyTitle}>{t().play.finishedEmpty}</NoGames>;
-  return <FinishedRows list={list} />;
+  const done = games.filter((g) => g.status !== "dropped").sort((a, b) => (finishedAt(b) ?? "").localeCompare(finishedAt(a) ?? ""));
+  const dropped = games.filter((g) => g.status === "dropped").sort(byWarmth);
+  if (!done.length && !dropped.length) return <NoGames title={t().play.finishedEmptyTitle}>{t().play.finishedEmpty}</NoGames>;
+  return (
+    <>
+      {done.length > 0 && <FinishedRows list={done} />}
+      {dropped.length > 0 && (
+        <>
+          <SectionTitle>{t().common.putDown}</SectionTitle>
+          <BacklogRows list={dropped} />
+        </>
+      )}
+    </>
+  );
 }
 
 const NoGames = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -200,8 +211,8 @@ const TABS = { playing: Playing, complete: Goals, backlog: Backlog, finished: Fi
 export const BELONGS: Record<keyof typeof TABS, (g: MediaItem) => boolean> = {
   playing: (g) => g.status === "active",
   complete: (g) => aimsFor100(g) && !isComplete100(g) && (g.status === "active" || g.status === "finished"),
-  backlog: (g) => g.status === "queued" || g.status === "dropped",
-  finished: (g) => isComplete100(g) || (g.status === "finished" && !aimsFor100(g)),
+  backlog: (g) => g.status === "queued",
+  finished: (g) => isComplete100(g) || (g.status === "finished" && !aimsFor100(g)) || g.status === "dropped",
 };
 
 const MAC = "Mac";

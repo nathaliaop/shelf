@@ -18,16 +18,17 @@ import { MovieRow } from "./MovieRow";
 import { Premieres } from "./Premieres";
 
 const isFilm = (i: MediaItem): boolean => i.kind === "movie";
-const KEEP: Record<"watched" | "watchlist" | "premieres" | "favorites", (i: MediaItem) => boolean> = {
+const KEEP: Record<"watched" | "watchlist" | "premieres" | "favorites" | "dropped", (i: MediaItem) => boolean> = {
   watched: (i) => lastFinished(i) !== null,
   watchlist: (i) => lastFinished(i) === null && i.status !== "dropped",
   premieres: (i) => isComing(i, today()),
   favorites: (i) => i.favorite,
+  dropped: (i) => lastFinished(i) === null && i.status === "dropped",
 };
 type Shown = keyof typeof KEEP;
 const SHOWN = Object.keys(KEEP) as Shown[];
 const PLACES = ["all", "theater", "home"] as const;
-const shownLabel = (shown: Shown): string => (shown === "favorites" ? t().common.favorites : t().watch[shown]);
+const shownLabel = (shown: Shown): string => (shown === "favorites" ? t().common.favorites : shown === "dropped" ? t().common.putDown : t().watch[shown]);
 
 const seenAt = (i: MediaItem, place: string): boolean => place === "all" || i.runs.some((r) => r.finishedAt && r.location === place);
 
@@ -35,7 +36,7 @@ export function Movies() {
   const items = useItems(isFilm);
   const [shown, setShown] = useFilter<Shown>("watch-movies", SHOWN);
   const people = withOptions(items.filter(KEEP[shown]));
-  const places = shown === "watchlist" ? (["all"] as const) : PLACES;
+  const places = shown === "watchlist" || shown === "dropped" ? (["all"] as const) : PLACES;
   const [place, setPlace] = useFilter<string>("movie-place", [...places, ...people.map((p) => p.value)]);
   const now = useToday();
   const list = items
@@ -44,7 +45,17 @@ export function Movies() {
     .sort((a, b) => (lastFinished(b) ?? "").localeCompare(lastFinished(a) ?? "") || Number(isPinned(b)) - Number(isPinned(a)) || Number(isComing(a, now)) - Number(isComing(b, now)) || byWarmth(a, b));
   return (
     <>
-      <Toolbar filters={<Select bare label={t().categories.movies} value={shown} onChange={setShown} options={SHOWN.map((value) => ({ value, label: shownLabel(value), count: items.filter(KEEP[value]).length }))} />}>
+      <Toolbar
+        filters={
+          <Select
+            bare
+            label={t().categories.movies}
+            value={shown}
+            onChange={setShown}
+            options={SHOWN.map((value) => ({ value, label: shownLabel(value), count: items.filter(KEEP[value]).length })).filter((o) => o.value !== "dropped" || o.count > 0 || o.value === shown)}
+          />
+        }
+      >
         <FindButton />
         {shown !== "premieres" && places.length + people.length > 1 && <Select narrow label={t().common.where} value={place} onChange={setPlace} options={[...places.map((value) => ({ value: value as string, label: value === "all" ? (shown === "watchlist" ? t().common.all : t().watch.theaterAndHome) : t().common[value], count: items.filter((i) => KEEP[shown](i) && seenAt(i, value)).length })), ...people]} />}
       </Toolbar>

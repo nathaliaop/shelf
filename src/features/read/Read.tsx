@@ -36,8 +36,8 @@ const ofFormat = (item: MediaItem, format: Format | "all"): boolean => format ==
 export const isRead = (i: MediaItem): boolean => mediumOf(i) === "read";
 export const BELONGS: Record<TabOf<"read">, (i: MediaItem) => boolean> = {
   reading: (i) => i.status === "active",
-  want: (i) => i.status === "queued" || i.status === "dropped",
-  done: (i) => i.status === "finished",
+  want: (i) => i.status === "queued",
+  done: (i) => i.status === "finished" || i.status === "dropped",
 };
 const byFinish = (a: MediaItem, b: MediaItem): number => (lastFinished(b) ?? "").localeCompare(lastFinished(a) ?? "");
 

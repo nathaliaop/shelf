@@ -55,6 +55,13 @@ export const unstart: ItemEdit = (item) => {
   return { ...cleared, runs, status: "queued", later: false, pinned: false, ...(item.kind === "game" ? { goal100: null } : {}) };
 };
 
+/** Marks a title as dropped, clearing an accidental finish date if it was marked finished. */
+export const dropItem: ItemEdit = (item) => {
+  const latest = currentRun(item);
+  const cleared = latest && item.status === "finished" ? replaceRun(item, { ...latest, finishedAt: null }) : item;
+  return { ...cleared, status: "dropped", later: false, pinned: false, ...(item.kind === "game" ? { goal100: null } : {}) };
+};
+
 /** The import took it for finished, but it is still going. It aims for 100% again like any other. */
 export const stillPlaying: ItemEdit = (item) => ({ ...reopen(item), goal100: null });
 
