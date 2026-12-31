@@ -39,6 +39,21 @@ export const findOwn = (past: Past, found: Found | null, items: MediaItem[]): Me
   );
 };
 
+/** What the shelf already has from the catalogues for this title, so a file dropped again only looks up what is missing. */
+export function alreadyHere(past: Past, items: MediaItem[]): Found | null {
+  if (past.highlights.length) return null;
+  const own = items.find((i) => {
+    if (!i.externalId || !sameSort(i, past.kind)) return false;
+    // Shows and movies have namesakes, so only the number will do.
+    return past.kind === "book" ? Boolean(i.coverUrl) && normalizeTitle(i.title) === normalizeTitle(past.title) : i.source === "tmdb" && i.externalId === past.tmdb;
+  });
+  if (!own) return null;
+  const seen = watchedIds(own);
+  // New episodes need the list as it is today.
+  if (!fitNumbers(past.episodes, own.episodes).every((e) => seen.has(idOf(e)))) return null;
+  return { hit: { source: own.source, externalId: own.externalId, kind: own.kind, title: own.title, subtitle: own.subtitle, creator: own.creator, year: own.year, coverUrl: own.coverUrl }, details: null };
+}
+
 function describe(item: MediaItem, { hit, details }: Found, kind: MediaItem["kind"]): MediaItem {
   if (item.externalId) return item;
   return {

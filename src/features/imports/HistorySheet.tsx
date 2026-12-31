@@ -5,7 +5,7 @@ import { t } from "@/i18n";
 import { errorText } from "@/i18n/errors";
 import { useToday } from "@/features/shared/hooks";
 import { STANDALONE } from "@/services/capabilities";
-import { bringAll } from "@/services/imports/bringIn";
+import { alreadyHere, bringAll } from "@/services/imports/bringIn";
 import { isUnstarted, parseHistory, type Past } from "@/services/imports/history";
 import { lookUpAll } from "@/services/imports/lookUp";
 import { parseNotes } from "@/services/imports/notes";
@@ -26,11 +26,14 @@ export function HistorySheet() {
   const [step, setStep] = useState<{ done: number; total: number } | null>(null);
   const [asking, setAsking] = useState<Past[] | null>(null);
   const [said, setSaid] = useState("");
+  /** Titles no catalogue had. */
+  const [missing, setMissing] = useState<string[]>([]);
   const [finished, setFinished] = useState(false);
 
   const read = async (files: File[]): Promise<void> => {
     if (!files.length) return;
     setSaid("");
+    setMissing([]);
     try {
       const texts = await readTexts(files);
       const notes = parseNotes(texts.filter((f) => /\.md$/i.test(f.name)));
@@ -47,16 +50,21 @@ export function HistorySheet() {
   const bring = async (all: Past[]): Promise<void> => {
     setAsking(null);
     try {
-      const total = all.length;
+      const { items, settings } = useShelf.getState().library;
+      const known = all.map((past) => alreadyHere(past, items));
+      const news = all.filter((_, i) => !known[i]);
+      const total = news.length;
       setStep({ done: 0, total });
-      const found = await lookUpAll(all, useShelf.getState().library.settings.homeCountry, (done) => setStep({ done, total }));
+      const answers = await lookUpAll(news, settings.homeCountry, (done) => setStep({ done, total }));
+      const found = all.map((past, i) => known[i] ?? answers[news.indexOf(past)] ?? null);
       if (!useShelf.getState().welcomed) startBlank();
       const changed = bringAll(all, found, useShelf.getState().library.items, now);
+      const bare = STANDALONE ? [] : all.filter((_, i) => !found[i]).map((past) => past.title);
+      setMissing(bare);
       if (!changed.length) return setSaid(t().imports.upToDate);
       putItems(changed);
-      const bare = STANDALONE ? 0 : found.filter((f) => !f).length;
       setFinished(true);
-      setSaid([t().imports.historyDone(changed.length), bare > 0 && t().imports.historyBare(bare)].filter(Boolean).join(". "));
+      setSaid([t().imports.historyDone(changed.length), bare.length > 0 && t().imports.historyBare(bare.length)].filter(Boolean).join(". "));
     } catch (e) {
       setSaid(errorText(e, t().common.fileUnreadable));
     } finally {
@@ -97,6 +105,13 @@ export function HistorySheet() {
         )
       )}
       {said && <p role={finished ? "status" : "alert"}>{said}</p>}
+      {missing.length > 0 && (
+        <ul>
+          {missing.map((title, i) => (
+            <li key={i}>{title}</li>
+          ))}
+        </ul>
+      )}
       {finished && <Button onClick={closeDialog}>{t().common.close}</Button>}
     </Sheet>
   );

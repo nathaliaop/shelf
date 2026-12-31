@@ -487,7 +487,7 @@ export const pt: Messages = {
     historyAll: "Tudo",
     historyStay: "Pode levar alguns minutos. Deixe esta página aberta.",
     historyDone: (n) => count(n, "título trazido", "títulos trazidos"),
-    historyBare: (n) => `${count(n, "título veio", "títulos vieram")} sem capa. Solte o mesmo arquivo outra vez para tentar de novo.`,
+    historyBare: (n) => `${count(n, "título veio", "títulos vieram")} sem capa. Solte o mesmo arquivo outra vez e o shelf procura só esses.`,
     notHistory: "Este arquivo não tem nada que o shelf saiba ler.",
     nxTitle: "Tempo de jogo do Switch 1",
     nxIntro: "O NX Activity Log também serve: exporte o histórico em JSON e solte aqui. Jogos do Switch 2 são anotados à mão.",

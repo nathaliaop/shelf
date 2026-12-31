@@ -160,12 +160,18 @@ test("years of shows, movies and books come in from one file each, and only once
   await page.getByRole("button", { name: "Bingers, Skoob, Obsidian" }).click();
   await dialog.locator("input[type=file]").setInputFiles(files);
   await expect(dialog.getByRole("status")).toContainText("2 titles brought in. 1 title came without a cover");
+  await expect(dialog.getByRole("listitem")).toHaveText(["Torto Arado"]);
   await dialog.getByRole("button", { name: "Close" }).last().click();
   await saved(page, "Torto Arado");
   await saved(page, "70523");
+  // The second time, only the one still missing is looked for.
+  const asked: string[] = [];
+  page.on("request", (r) => void (/\/api\/(find|details)/.test(r.url()) && asked.push(r.url())));
   await page.getByRole("button", { name: "Bingers, Skoob, Obsidian" }).click();
   await dialog.locator("input[type=file]").setInputFiles(files);
   await expect(dialog.getByRole("alert")).toContainText("Nothing new");
+  await expect(dialog.getByRole("listitem").filter({ hasText: "Torto Arado" })).toHaveCount(1);
+  expect(asked).toEqual([]);
 });
 
 test("a long list of shows never started is only brought in if you say so", async ({ page }) => {

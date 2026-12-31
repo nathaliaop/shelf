@@ -487,7 +487,7 @@ export const en = {
     historyAll: "Everything",
     historyStay: "This can take a few minutes. Keep this page open.",
     historyDone: (n: number) => `${count(n, "title", "titles")} brought in`,
-    historyBare: (n: number) => `${count(n, "title", "titles")} came without a cover. Drop the same file again to retry.`,
+    historyBare: (n: number) => `${count(n, "title", "titles")} came without a cover. Drop the same file again and only these are looked for.`,
     notHistory: "There is nothing in this file that shelf can read.",
     nxTitle: "Switch 1 play time",
     nxIntro: "NX Activity Log works too: export its history as JSON and drop it here. Switch 2 games are logged by hand.",
