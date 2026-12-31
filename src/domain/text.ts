@@ -11,6 +11,8 @@ const FEW = 4;
 /** As above, but a few letters only find the names that begin with them: "me" is somebody typing "Metaphor", not looking for "How I Met Your Mother". */
 export const isTyping = (names: string[], typed: string): boolean => names.some((name) => (typed.length < FEW ? spaced(name).startsWith(spaced(typed)) : hasWords(name, typed)));
 
+/** An ISBN, or the shop's own code for a Kindle edition, which has none. */
+export const EDITION_CODE = /^(\d{13}|\d{9}[\dXx]|B0[0-9A-Z]{8})$/;
 /** A title down to its letters and digits, to tell if two sources mean the same thing. */
 export const normalizeTitle = (title: string): string =>
   title
@@ -20,6 +22,9 @@ export const normalizeTitle = (title: string): string =>
     .toLowerCase()
     .replace(/^the legend of /, "")
     .replace(/[^\p{L}\p{N}]+/gu, "");
+
+/** Some catalogues put the name again under the name, with the edition after it. Then there is nothing new to read. */
+export const saysMore = (subtitle: string, title: string): boolean => Boolean(subtitle) && !normalizeTitle(subtitle).startsWith(normalizeTitle(title));
 
 export interface Piece {
   text: string;

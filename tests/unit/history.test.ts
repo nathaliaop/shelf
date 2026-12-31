@@ -241,6 +241,14 @@ describe("bringing a title in", () => {
   });
 });
 
+it("gives a book the cover of the edition in the file, but never over your own photo", () => {
+  const past = { ...only("s.csv", "Title,Author,ISBN\nDuna,Frank Herbert,9788576573135"), coverUrl: "https://shop/duna.jpg" };
+  const mine = (coverUrl: string | null) => bringIn(past, null, makeItem({ kind: "book_fiction", title: "Duna", coverUrl }), NOW).coverUrl;
+  expect(mine(null)).toBe("https://shop/duna.jpg");
+  expect(mine("https://covers.openlibrary.org/b/id/1-L.jpg")).toBe("https://shop/duna.jpg");
+  expect(mine("data:image/jpeg;base64,x")).toBe("data:image/jpeg;base64,x");
+});
+
 it("a show with every known episode seen has nothing to be next", () => {
   const show = bringIn(only("episodes.csv", "show_name,season_number,episode_number,watched_at\nDark,1,1,2026-12-01"), null, null, "2026-12-20");
   expect([show.status, isCaughtUp(show), isCaughtUp({ ...show, episodes: [] }), isCaughtUp({ ...show, runs: [] })]).toEqual(["active", true, false, false]);

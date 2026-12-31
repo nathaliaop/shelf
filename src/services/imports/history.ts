@@ -18,6 +18,7 @@ export interface Past {
   title: string;
   creator: string;
   year: number | null;
+  /** Or the code of a Kindle edition. */
   isbn: string;
   /** Its number in a catalogue, when the file has one. Finds the title without guessing by name. */
   tmdb: string;
@@ -33,7 +34,7 @@ export interface Past {
   /** Only from notes: what was marked in the book, and which sort of book the notes say it is. */
   highlights: Highlight[];
   bookKind: MediaKind | null;
-  /** Only from notes: the cover chosen there, for a book no catalogue has one of. */
+  /** The cover chosen in the notes, or the one of the edition the file names. */
   coverUrl: string | null;
 }
 
@@ -131,7 +132,7 @@ class Shelf {
       ...emptyPast(kind, title),
       creator: get(row, "creator"),
       year,
-      isbn: get(row, "isbn").replace(/[^\dXx]/g, ""),
+      isbn: get(row, "isbn").replace(/[^\dA-Za-z]/g, ""),
       pages: wholeNumber(get(row, "pages")) || null,
     };
     past.year ??= year;

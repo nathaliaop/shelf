@@ -110,9 +110,15 @@ export function bringIn(past: Past, found: Found | null, own: MediaItem | null, 
   return past.highlights.length ? takeNoted(past.highlights)(item) : item;
 }
 
+/** The cover in the file goes where there is none. One of your very edition also takes the place of what the search guessed, never of your own photo. */
+function takeCover(own: MediaItem, past: Past): MediaItem {
+  const guessed = Boolean(past.isbn) && own.coverUrl?.startsWith("https://covers.openlibrary.org/");
+  return past.coverUrl && past.coverUrl !== own.coverUrl && (!own.coverUrl || guessed) ? { ...own, coverUrl: past.coverUrl } : own;
+}
+
 function lived(past: Past, found: Found | null, own: MediaItem | null, now: IsoDate): MediaItem {
   const blank =
-    (own && past.coverUrl && !own.coverUrl ? { ...own, coverUrl: past.coverUrl } : own) ??
+    (own && takeCover(own, past)) ??
     makeItem({
       kind: past.kind === "book" ? (past.bookKind ?? "book_fiction") : past.kind,
       title: past.title,

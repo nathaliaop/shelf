@@ -89,9 +89,12 @@ export function ReadingRow({ item, index, canPin }: { item: MediaItem; index: nu
   const unit = KINDS[item.kind].unit;
   const progress = progressOf(item);
   if (!unit) return null;
+  // Nothing read yet: an empty bar says nothing, the length does.
+  const begun = Boolean(progress?.done);
+  const length = !begun && progress?.total ? progressUnit(progress.total, unit.name) : "";
   return (
-    <TitleRow item={item} index={index} canPin={canPin} meta={item.status === "active" ? joined(item.runs.length > 1 && t().read.rereading, item.creator, formatNames(item), volumes(item)) : describe(item)}>
-      {item.status === "active" && <ProgressLine progress={progress} mins={totalMins(item)} title={item.title} />}
+    <TitleRow item={item} index={index} canPin={canPin} meta={item.status === "active" ? joined(item.runs.length > 1 && t().read.rereading, item.creator, formatNames(item), volumes(item), length) : describe(item)}>
+      {item.status === "active" && begun && <ProgressLine progress={progress} mins={totalMins(item)} title={item.title} />}
       {item.status === "active" && (
         <Actions>
           {unit.step ? <Button onClick={() => editReading(item, logUnits(1, now))}>+{progressUnit(1, unit.name)}</Button> : !followsReader(item) && <PlaceButton item={item} />}

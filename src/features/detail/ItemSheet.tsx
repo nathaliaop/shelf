@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { isCourse, isGame, isMovie, isSeries, mediumOf } from "@/domain/kinds";
 import { finishRun, reopen, startRun, toggleFavorite, toggleLater } from "@/domain/mutations";
 import { aimsFor100, isComing, isComplete100 } from "@/domain/progress";
+import { saysMore } from "@/domain/text";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { comesOut, countryName, platformName } from "@/i18n/format";
@@ -133,7 +134,7 @@ export function ItemSheet({ id }: { id: string }) {
           <div>
             <p className={css.kicker}>{joined(t().kinds[item.kind], item.platform && platformName(item.platform), formatNames(item), item.provider)}</p>
             <h2>{item.title}</h2>
-            {item.subtitle && <p>{item.subtitle}</p>}
+            {saysMore(item.subtitle, item.title) && <p>{item.subtitle}</p>}
             <p className={css.credit}>{joined(item.creator, item.country && countryName(item.country), item.year, isComing(item, now) && comesOut(item.releaseDate!, now))}</p>
             <div className={css.marks}>
             <button type="button" className={css.favorite} aria-pressed={item.favorite} onClick={() => editItem(item.id, toggleFavorite)}>

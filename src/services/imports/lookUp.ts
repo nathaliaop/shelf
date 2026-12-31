@@ -33,7 +33,7 @@ async function amongEditions(past: Past): Promise<SearchHit | undefined> {
 
 async function findHit(past: Past): Promise<SearchHit | undefined> {
   if (past.kind === "book") {
-    const byIsbn = past.isbn ? await searchTitles(`isbn:${past.isbn}`, "books") : [];
+    const byIsbn = /^\d/.test(past.isbn) ? await searchTitles(`isbn:${past.isbn}`, "books") : [];
     if (byIsbn[0]) return byIsbn[0];
     let found: SearchHit | undefined;
     for (const query of bookQueries(past)) {

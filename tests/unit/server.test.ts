@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as audiobook } from "@/app/api/audiobook/route";
 import { GET as countries } from "@/app/api/countries/route";
 import { GET as covers } from "@/app/api/covers/route";
+import { GET as isbnCovers } from "@/app/api/covers/isbn/route";
+import { isbn10 } from "@/server/providers/isbnCover";
 import { GET as about } from "@/app/api/about/route";
 import { GET as deck } from "@/app/api/deck/route";
 import { GET as details } from "@/app/api/details/route";
@@ -117,6 +119,20 @@ describe("details", () => {
     expect(body.covers.map((c: { url: string }) => c.url.match(/(\d+)-L/)?.[1])).toEqual(["4", "3", "2", "1"]);
     expect(body.covers[1]).toMatchObject({ edition: "Illustrated Tenth Anniversary Edition", year: 2017 });
     expect((await call(covers, "id=/authors/OL1A")).status).toBe(400);
+  });
+  it("finds the cover of one exact edition, and takes the shop's empty dot for no cover", async () => {
+    const picture = (size: number) => new Response(new Uint8Array(size), { headers: { "content-type": "image/jpeg" } });
+    const sizes: Record<string, number> = { "/P/850109104X.": 5000, "/P/0465050654.": 43, "/P/B00AAAAAAA.": 5000, "/isbn/9780465050659-L": 5000, "/P/0000000000.": 43 };
+    vi.stubGlobal("fetch", async (url: string) => {
+      const size = sizes[Object.keys(sizes).find((k) => url.includes(k)) ?? ""];
+      return size ? picture(size) : new Response("", { status: 404 });
+    });
+    expect((await call(isbnCovers, "isbn=850109104x")).body.url).toContain("/P/850109104X.01.");
+    expect((await call(isbnCovers, "isbn=9780465050659")).body.url).toBe("https://covers.openlibrary.org/b/isbn/9780465050659-L.jpg");
+    expect((await call(isbnCovers, "isbn=0000000000")).body.url).toBeNull();
+    expect((await call(isbnCovers, "isbn=B00AAAAAAA")).body.url).toContain("/P/B00AAAAAAA.");
+    expect((await call(isbnCovers, "isbn=12")).status).toBe(400);
+    expect([isbn10("9780465050659"), isbn10("9791234567896")]).toEqual(["0465050654", null]);
   });
   it("finds where games were made, by Steam id or by title, and does not guess between two", async () => {
     const row = (key: string, made?: string, studio?: string) => ({ key: { value: key }, ...(made && { made: { value: made } }), ...(studio && { studio: { value: studio } }) });

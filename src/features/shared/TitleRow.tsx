@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { togglePin } from "@/domain/mutations";
 import { isPinned } from "@/domain/progress";
+import { saysMore } from "@/domain/text";
 import type { MediaItem } from "@/domain/types";
 import { editItem } from "@/store/shelfStore";
 import { hasArrived, openItem, setFind, useUi } from "@/store/uiStore";
@@ -55,7 +56,7 @@ export function TitleRow({ item, index, meta, children, isNew, canPin }: Props) 
             </button>
           )}
         </div>
-        {item.subtitle && <p className={css.subtitle}>{item.subtitle}</p>}
+        {saysMore(item.subtitle, item.title) && <p className={css.subtitle}>{item.subtitle}</p>}
         <p className={css.meta}>{meta}</p>
         {children}
       </div>

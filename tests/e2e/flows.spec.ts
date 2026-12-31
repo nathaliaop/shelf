@@ -23,7 +23,8 @@ test("start a diary, add a book by hand, read, take it back and reload", async (
   await page.getByLabel("Page", { exact: true }).fill("0");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.keyboard.press("Escape");
-  await expect(row(page, "Kindred")).toContainText("0/264 p");
+  await expect(row(page, "Kindred")).toContainText("Physical · 264 p");
+  await expect(row(page, "Kindred")).not.toContainText("0/264");
   await readTo(page, "Kindred", "15");
   await page.waitForTimeout(300);
   await page.reload();

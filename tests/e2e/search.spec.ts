@@ -232,3 +232,28 @@ test("a search on the page looks through every shelf of its section", async ({ p
   await field.fill("stardew");
   await expect(row(page, "Stardew Valley")).toBeVisible();
 });
+
+test("a file dropped again gives a book without a cover the one of its edition", async ({ page }) => {
+  await page.route("**/api/search?**", (r) => r.fulfill({ json: { hits: [] } }));
+  const cover = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>";
+  let known = false;
+  await page.route("**/api/covers/isbn?**", (r) => r.fulfill({ json: { url: known ? cover : null } }));
+  const drop = async (): Promise<void> => {
+    await page.getByRole("button", { name: "Settings" }).click();
+    await page.getByRole("button", { name: "Bingers, Skoob, Obsidian" }).click();
+    await page.locator("input[type=file]").last().setInputFiles({ name: "books.csv", mimeType: "text/csv", buffer: Buffer.from("Title,Author,ISBN,Shelves\nTorto Arado,Itamar Vieira Junior,9786580309313,currently-reading") });
+  };
+  await openSample(page);
+  await drop();
+  await expect(page.getByText(/1 title/)).toBeVisible();
+  await page.getByRole("button", { name: "Close", exact: true }).last().click();
+  await goTo(page, "read", "reading");
+  await expect(row(page, "Torto Arado").locator("img")).toHaveCount(0);
+  known = true;
+  await page.reload();
+  await drop();
+  await expect(page.getByText(/1 title/)).toBeVisible();
+  await page.getByRole("button", { name: "Close", exact: true }).last().click();
+  await goTo(page, "read", "reading");
+  await expect(row(page, "Torto Arado").locator("img")).toHaveCount(1);
+});

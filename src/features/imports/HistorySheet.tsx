@@ -7,6 +7,7 @@ import { useToday } from "@/features/shared/hooks";
 import { STANDALONE } from "@/services/capabilities";
 import { alreadyHere, bringAll } from "@/services/imports/bringIn";
 import { isUnstarted, parseHistory, type Past } from "@/services/imports/history";
+import { hasIsbn, withIsbnCovers } from "@/services/imports/isbnCovers";
 import { lookUpAll } from "@/services/imports/lookUp";
 import { parseNotes } from "@/services/imports/notes";
 import { readTexts } from "@/services/imports/zip";
@@ -47,16 +48,19 @@ export function HistorySheet() {
     }
   };
 
-  const bring = async (all: Past[]): Promise<void> => {
+  const bring = async (listed: Past[]): Promise<void> => {
     setAsking(null);
     try {
       const { items, settings } = useShelf.getState().library;
-      const known = all.map((past) => alreadyHere(past, items));
-      const news = all.filter((_, i) => !known[i]);
-      const total = news.length;
+      const known = listed.map((past) => alreadyHere(past, items));
+      const news = listed.filter((_, i) => !known[i]);
+      const covers = listed.filter(hasIsbn).length;
+      const total = news.length + covers;
       setStep({ done: 0, total });
       const answers = await lookUpAll(news, settings.homeCountry, (done) => setStep({ done, total }));
-      const found = all.map((past, i) => known[i] ?? answers[news.indexOf(past)] ?? null);
+      let done = news.length;
+      const all = await withIsbnCovers(listed, () => setStep({ done: ++done, total }));
+      const found = all.map((_, i) => known[i] ?? answers[news.indexOf(listed[i]!)] ?? null);
       if (!useShelf.getState().welcomed) startBlank();
       const changed = bringAll(all, found, useShelf.getState().library.items, now);
       const bare = STANDALONE ? [] : all.filter((_, i) => !found[i]).map((past) => past.title);
