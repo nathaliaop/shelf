@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { makeItem, makeRun } from "@/domain/factory";
 import { gapsOf } from "@/domain/gaps";
+import { datedFinish } from "@/domain/mutations";
 import { opening } from "@/domain/text";
 import { parseHistory } from "@/services/imports/history";
 
@@ -10,6 +11,13 @@ it("says what each title is missing, and nothing about one that is whole", () =>
   const bare = { ...whole, id: "c", title: "C", coverUrl: null, country: null };
   expect(gapsOf([undated, bare, whole]).map((g) => [g.gap, ...g.items.map((i) => i.title)])).toEqual([["cover", "C"], ["date", "B"], ["country", "C"]]);
   expect(gapsOf([whole, { ...undated, status: "queued" }])).toEqual([]);
+});
+
+it("puts the day you remember on the time already there, and makes one when there is none", () => {
+  const undated = makeItem({ kind: "book_fiction", title: "B", status: "finished", totalUnits: 90, runs: [makeRun({ progress: 90, notes: "Good" })] });
+  const dated = datedFinish("2019-05-04", "2026-01-01")(undated);
+  expect(dated.runs).toEqual([{ ...undated.runs[0]!, finishedAt: "2019-05-04" }]);
+  expect(datedFinish("2019-05-04", "2026-01-01")({ ...undated, runs: [] }).runs).toMatchObject([{ finishedAt: "2019-05-04", progress: 90 }]);
 });
 
 it("reads a code kept from a spreadsheet, past an empty one", () => {

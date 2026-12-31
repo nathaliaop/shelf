@@ -498,7 +498,7 @@ export const en = {
   },
   gaps: {
     title: "What is missing",
-    hint: "Tap a title to fill it in, under Edit. A country can be chosen right here.",
+    hint: "Tap a title to fill it in, under Edit. A date and a country can be set right here. If you do not remember the date, leave it.",
     none: "Nothing is missing.",
     cover: "No cover",
     date: "Finished, no date",

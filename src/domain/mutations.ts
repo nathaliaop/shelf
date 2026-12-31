@@ -160,6 +160,14 @@ export const doneBefore =
     return seen.length < item.episodes.length ? { ...item, status: "active", runs: [{ ...run, startedAt: date, finishedAt: null }] } : { ...item, status: "finished", runs: [run] };
   };
 
+/** Remembered later: when something already finished was finished. */
+export const datedFinish =
+  (date: IsoDate, now: IsoDate): ItemEdit =>
+  (item) => {
+    const last = item.runs.at(-1);
+    return last ? updateRun(last.id, { finishedAt: date })(item) : doneBefore(date, now)(item);
+  };
+
 /** Logs one viewing of a movie, start to end on the same day. */
 export const logViewing =
   (viewing: Partial<Run> & { finishedAt: IsoDate }): ItemEdit =>

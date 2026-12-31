@@ -276,6 +276,18 @@ test("a list of countries fills in what is missing, and the rest is chosen right
   await expect(sheet.getByText("Nothing new: it is all on your shelf already.")).toBeVisible();
 });
 
+test("a date remembered later is written right in the list", async ({ page }) => {
+  await openSample(page);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: /Bingers/ }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.locator("input[type=file]").setInputFiles({ name: "skoob.csv", mimeType: "text/csv", buffer: Buffer.from("Título;Autor;Status;Data de leitura\nTorto Arado;Itamar Vieira Junior;Lido;") });
+  const list = sheet.getByText("Finished, no date · 1");
+  await list.click();
+  await sheet.getByLabel(/When did you finish\?/).fill("2019-05-04");
+  await expect(list).toHaveCount(0);
+});
+
 test("the shelf stays under the search field until something is typed", async ({ page }) => {
   await openSample(page);
   await goTo(page, "read", "reading");

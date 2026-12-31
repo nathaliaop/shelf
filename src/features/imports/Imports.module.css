@@ -90,3 +90,11 @@
   text-align: left;
   cursor: pointer;
 }
+.gap li > input {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 400 18px/1 var(--hand);
+  cursor: pointer;
+}

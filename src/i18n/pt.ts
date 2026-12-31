@@ -498,7 +498,7 @@ export const pt: Messages = {
   },
   gaps: {
     title: "O que falta",
-    hint: "Toque num título para completar, em Editar. O país dá para escolher aqui mesmo.",
+    hint: "Toque num título para completar, em Editar. A data e o país dá para pôr aqui mesmo. Se não lembrar a data, pode deixar assim.",
     none: "Não falta nada.",
     cover: "Sem capa",
     date: "Terminados sem data",

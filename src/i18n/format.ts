@@ -65,7 +65,7 @@ export function progressLabel({ done, total, unit }: Progress): string {
 /** Episodes nobody named are stored without a title, so they read right in every language. */
 export const episodeTitle = (e: Pick<Episode, "number" | "title">): string => (!e.title || /^(Episode|Episódio) \d+$/.test(e.title) ? t().describe.episode(e.number) : e.title);
 
-const COUNTRIES = "AR AT AU BE BO BR CA CH CL CN CO CR CU CZ DE DK DO EC EG ES FI FR GB GR GT HK HN HU ID IE IL IN IR IS IT JP KE KR MA MX MY NG NI NL NO NZ PA PE PH PL PR PT PY RO RU SE SG SN SV TH TR TW UA US UY VE VN ZA".split(" ");
+const COUNTRIES = "AE AR AT AU BE BO BR CA CH CL CN CO CR CU CZ DE DK DO EC EE EG ES FI FR GB GR GT HK HN HU ID IE IL IN IR IS IT JP KE KR MA MX MY NG NI NL NO NZ PA PE PH PL PR PT PY RO RU SE SG SN SV TH TR TW UA US UY VE VN ZA".split(" ");
 /** Every country on offer by name, with the one already chosen among them. */
 export const countryOptions = (mine: string): { value: string; label: string }[] =>
   [...new Set([...COUNTRIES, mine])].map((value) => ({ value, label: countryName(value) })).sort((a, b) => a.label.localeCompare(b.label));

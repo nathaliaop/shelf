@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { gapsOf, type Gap } from "@/domain/gaps";
+import { isIsoDate } from "@/domain/dates";
+import { datedFinish } from "@/domain/mutations";
 import type { MediaItem } from "@/domain/types";
-import { useLibrary } from "@/features/shared/hooks";
+import { useLibrary, useToday } from "@/features/shared/hooks";
 import { t } from "@/i18n";
 import { countryOptions } from "@/i18n/format";
 import { editItem } from "@/store/shelfStore";
@@ -12,9 +14,13 @@ import { Select } from "@/ui/Select";
 import { Sheet } from "@/ui/Sheet";
 import css from "./Imports.module.css";
 
+/** A year still being typed comes as 0002, 0020, 0202: only a day that can be is taken. */
+const EARLIEST = "1950-01-01";
+
 /** Drawn only when opened: a list may be long, and each country is a choice of its own. */
 function GapList({ gap, items }: { gap: Gap; items: MediaItem[] }) {
   const [open, setOpen] = useState(false);
+  const now = useToday();
   return (
     <details className={css.gap} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
@@ -27,6 +33,18 @@ function GapList({ gap, items }: { gap: Gap; items: MediaItem[] }) {
               <button type="button" onClick={() => openItem(i.id)}>
                 {i.title}
               </button>
+              {gap === "date" && (
+                <input
+                  type="date"
+                  aria-label={`${t().add.endedOn} ${i.title}`}
+                  min={EARLIEST}
+                  max={now}
+                  onChange={(e) => {
+                    const date = e.target.value;
+                    if (isIsoDate(date) && date >= EARLIEST && date <= now) editItem(i.id, datedFinish(date, now));
+                  }}
+                />
+              )}
               {gap === "country" && (
                 <Select
                   bare
