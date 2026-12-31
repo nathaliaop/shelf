@@ -1,5 +1,5 @@
 // Keeps the app opening without a connection. The diary itself lives in the page's own storage.
-const CACHE = "shelf-v1";
+const CACHE = "shelf-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.add("/")));
@@ -27,8 +27,11 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     // Newest page first, the saved one when offline.
     event.respondWith(fetch(request).then((r) => keep("/", r)).catch(async () => (await caches.match("/")) ?? Response.error()));
-  } else if (url.pathname.startsWith("/_next/static/") || /\.(png|svg|json|woff2?)$/.test(url.pathname)) {
+  } else if (url.pathname.startsWith("/_next/static/") || /\.woff2?$/.test(url.pathname)) {
     // Built files have their hash in the name, so a saved copy is always right.
     event.respondWith(caches.match(request).then((hit) => hit ?? fetch(request).then((r) => keep(request, r))));
+  } else if (/\.(png|svg|json)$/.test(url.pathname)) {
+    // Icons and the manifest change without a new name, so check the network first.
+    event.respondWith(fetch(request).then((r) => keep(request, r)).catch(async () => (await caches.match(request)) ?? Response.error()));
   }
 });
