@@ -131,7 +131,7 @@ export function HistorySheet() {
                 <li key={line}>{line}</li>
               ))}
             </ul>
-            <DropBox label={t().imports.historyDrop} accept=".zip,.csv,.md,.json,.txt,.html,.htm,application/json,application/zip,text/csv,text/markdown,text/plain,text/html" multiple onFiles={(files) => void read(files)} />
+            <DropBox label={t().imports.historyDrop} multiple onFiles={(files) => void read(files)} />
           </>
         )
       )}

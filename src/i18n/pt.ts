@@ -463,6 +463,7 @@ export const pt: Messages = {
     theaterPlaceholder: "Cinema, IMAX, fileira F",
     with: "Com quem",
     withHint: "Separe os nomes com vírgulas",
+    person: "pessoa",
     notes: "Anotações",
     notStarted: "Ainda não começou. As datas e anotações de cada vez ficam guardadas aqui.",
     timeN: (n) => `${n}ª vez`,

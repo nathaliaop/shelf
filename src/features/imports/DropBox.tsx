@@ -1,8 +1,8 @@
 import { useState } from "react";
 import css from "./Imports.module.css";
 
-/** A place to drop files, which is also a button to choose them. */
-export function DropBox({ label, accept, multiple, onFiles }: { label: string; accept: string; multiple?: boolean; onFiles: (files: File[]) => void }) {
+/** A place to drop files, which is also a button to choose them. With no `accept`, nothing is greyed out in the chooser: a Mac hides what it does not recognize. */
+export function DropBox({ label, accept, multiple, onFiles }: { label: string; accept?: string; multiple?: boolean; onFiles: (files: File[]) => void }) {
   const [over, setOver] = useState(false);
   return (
     <label

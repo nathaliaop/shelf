@@ -170,6 +170,8 @@ export const mediaItemSchema = z.object({
   later: z.boolean().default(false),
   /** Saved to do with someone. Empty for nearly everything. */
   withWhom: z.array(z.string()).default([]),
+  /** Who was there for one episode, by its id. For shows where each one stands alone. */
+  episodeWith: z.record(z.string(), z.array(z.string())).default({}),
   missables: z.string(),
   /** Pages, chapters or lessons. */
   totalUnits: count.nullable(),

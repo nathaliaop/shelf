@@ -325,3 +325,49 @@
   padding-left: 34px;
   color: var(--ink-soft);
 }
+/* Says that the name opens. */
+.chevron {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 6px 4px;
+  border: solid var(--ink-soft);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+  transition: rotate 0.15s;
+}
+[aria-expanded="true"] > .chevron {
+  margin-bottom: -1px;
+  rotate: -135deg;
+}
+.company {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  gap: 8px;
+  padding: 0 0 12px 34px;
+}
+.company button,
+.company input {
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 2px solid var(--ink-soft);
+  border-radius: 10px 8px 11px 7px;
+  background: none;
+  color: inherit;
+  font: 400 18px/1 var(--hand);
+}
+.company button {
+  cursor: pointer;
+}
+.company button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--sage);
+  color: var(--card-ink);
+}
+.company button[data-new] {
+  border-style: dashed;
+}
+.company input {
+  width: 130px;
+}

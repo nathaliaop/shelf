@@ -56,6 +56,7 @@ export function makeItem(patch: Pick<MediaItem, "kind" | "title"> & Partial<Medi
     pinned: false,
     later: false,
     withWhom: [],
+    episodeWith: {},
     missables: "",
     totalUnits: null,
     totalVolumes: null,

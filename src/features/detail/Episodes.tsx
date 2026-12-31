@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { everyone, togglePerson } from "@/domain/company";
 import { addSeason, toggleEpisode } from "@/domain/mutations";
 import { currentRun, currentSeason, hasAired, seasonsOf, UNDATED } from "@/domain/progress";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { airLabel, episodeTitle } from "@/i18n/format";
-import { useToday } from "@/features/shared/hooks";
+import { useLibrary, useToday } from "@/features/shared/hooks";
 import { useSeasonAbout } from "@/services/about";
 import { editItem } from "@/store/shelfStore";
 import { Button } from "@/ui/Button";
@@ -37,6 +38,41 @@ function SeasonForm({ item }: { item: MediaItem }) {
   );
 }
 
+/** Who was there for this one. Everyone you wrote before is a tap away. */
+function EpisodeCompany({ item, episode, name }: { item: MediaItem; episode: string; name: string }) {
+  const known = everyone(useLibrary());
+  const [adding, setAdding] = useState(false);
+  const [person, setPerson] = useState("");
+  const there = item.episodeWith[episode] ?? [];
+  const toggle = (who: string): void => editItem(item.id, togglePerson(episode, who));
+  return (
+    <div className={css.company} role="group" aria-label={`${t().detail.with}: ${name}`}>
+      {known.map((who) => (
+        <button key={who} type="button" aria-pressed={there.includes(who)} onClick={() => toggle(who)}>
+          {t().describe.withPerson(who)}
+        </button>
+      ))}
+      {adding ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const who = person.trim();
+            if (who && !there.includes(who)) toggle(who);
+            setPerson("");
+            setAdding(false);
+          }}
+        >
+          <input autoFocus aria-label={t().detail.with} placeholder={t().detail.with} value={person} onChange={(e) => setPerson(e.target.value)} />
+        </form>
+      ) : (
+        <button type="button" data-new="" onClick={() => setAdding(true)}>
+          + {t().detail.person}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function Episodes({ item }: { item: MediaItem }) {
   const now = useToday();
   const seasons = seasonsOf(item);
@@ -59,20 +95,22 @@ export function Episodes({ item }: { item: MediaItem }) {
           const at = seen.get(e.id);
           const aired = hasAired(e, now);
           const story = about[e.number];
+          const more = Boolean(story) || aired || seen.has(e.id);
           const name = `${e.number}. ${episodeTitle(e)}`;
           return (
-            <li key={e.id} className={css.goal} data-story={story ? "" : undefined}>
+            <li key={e.id} className={css.goal} data-story={more ? "" : undefined}>
               <CheckBox checked={seen.has(e.id)} disabled={!aired && !seen.has(e.id)} onChange={() => editItem(item.id, toggleEpisode(e.id, now))}>
-                {story ? <span className="visually-hidden">{name}</span> : name}
+                {more ? <span className="visually-hidden">{name}</span> : name}
               </CheckBox>
-              {/* The story could spoil it, so it waits to be asked for. */}
-              {story && (
+              {/* The story could spoil it, so it waits to be asked for, along with who was there. */}
+              {more && (
                 <button type="button" className={css.name} data-seen={seen.has(e.id) || undefined} aria-expanded={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)}>
-                  {name}
+                  {name} <span className={css.chevron} aria-hidden="true" />
                 </button>
               )}
               <span className={css.when}>{at ? airLabel(at, now) : aired ? `${e.mins}m` : e.airDate === UNDATED ? t().detail.noDate : t().detail.airs(airLabel(e.airDate ?? now, now))}</span>
               {story && open === e.id && <p className={css.story}>{story}</p>}
+              {open === e.id && (aired || seen.has(e.id)) && <EpisodeCompany item={item} episode={e.id} name={name} />}
             </li>
           );
         })}

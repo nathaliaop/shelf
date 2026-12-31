@@ -39,12 +39,12 @@ test("a show: write a season in, tick it, put it down, pick it up, finish it", a
   const sheet = page.getByRole("dialog");
   await sheet.getByLabel("Episodes", { exact: true }).fill("3");
   await sheet.getByRole("button", { name: "Write it in" }).click();
-  await sheet.getByText("1. Episode 1").click();
+  await sheet.getByRole("checkbox", { name: "1. Episode 1" }).click();
   await sheet.getByRole("button", { name: "Drop it" }).click();
   await sheet.getByRole("button", { name: "Pick it up again" }).click();
   await expect(sheet.getByRole("button", { name: "I finished it" })).toHaveCount(0);
-  await sheet.getByText("2. Episode 2").click();
-  await sheet.getByText("3. Episode 3").click();
+  await sheet.getByRole("checkbox", { name: "2. Episode 2" }).click();
+  await sheet.getByRole("checkbox", { name: "3. Episode 3" }).click();
   await expect(sheet.getByRole("button", { name: "Watch it again" })).toBeVisible();
 });
 
@@ -461,8 +461,12 @@ test("the story of an episode opens only when its name is tapped, and the tick i
   const sheet = page.getByRole("dialog");
   const name = sheet.getByRole("button", { name: "1. Part 1", exact: true });
   await expect(name).toBeVisible();
-  // Nobody has said what the second one is about, so its name is only a name.
-  await expect(sheet.getByRole("button", { name: "2. Part 2", exact: true })).toHaveCount(0);
+  // Nobody has said what the second one is about, but it opens too, for who was there.
+  await sheet.getByRole("button", { name: "2. Part 2", exact: true }).click();
+  await sheet.getByRole("button", { name: "+ someone" }).click();
+  await sheet.getByRole("textbox", { name: /^With/ }).fill("Ana");
+  await page.keyboard.press("Enter");
+  await expect(sheet.getByRole("button", { name: "With Ana", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(sheet.getByText("Somebody opens a door.")).toHaveCount(0);
   await name.click();
   await expect(sheet.getByText("Somebody opens a door.")).toBeVisible();

@@ -463,6 +463,7 @@ export const en = {
     theaterPlaceholder: "Cinema, IMAX, row F",
     with: "With",
     withHint: "Separate names with commas",
+    person: "someone",
     notes: "Notes",
     notStarted: "Not started yet. Dates and notes will be kept here, once for every time around.",
     timeN: (n: number) => (n === 1 ? "First time" : n === 2 ? "Second time" : n === 3 ? "Third time" : `Time number ${n}`),
