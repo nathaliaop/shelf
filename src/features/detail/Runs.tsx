@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { parsePeople } from "@/domain/company";
 import { isIsoDate } from "@/domain/dates";
 import { categoryOf, isMovie } from "@/domain/kinds";
 import { logViewing, removeRun, updateRun } from "@/domain/mutations";
@@ -8,7 +9,8 @@ import type { MediaItem, Run } from "@/domain/types";
 import { t } from "@/i18n";
 import { hours, longDate } from "@/i18n/format";
 import { company, joined, place, runDates } from "@/features/shared/describe";
-import { useLibrary, useToday } from "@/features/shared/hooks";
+import { useToday } from "@/features/shared/hooks";
+import { PeopleField } from "@/features/shared/PeopleField";
 import { editItem } from "@/store/shelfStore";
 import { Button, IconButton } from "@/ui/Button";
 import { ConfirmButton } from "@/ui/ConfirmButton";
@@ -18,22 +20,14 @@ import { Paper } from "@/ui/marks";
 import { Tape, TAPE_OF } from "@/ui/Polaroid";
 import css from "./ItemSheet.module.css";
 
-const parsePeople = (text: string): string[] => [...new Set(text.split(",").map((p) => p.trim()).filter(Boolean))];
-
-/** Everyone you have already written down, to offer while typing. */
-function usePeople(): string[] {
-  return [...new Set(useLibrary().items.flatMap((i) => i.runs.flatMap((r) => r.watchedWith)))].sort();
-}
-
 type Place = "home" | "theater" | "none";
 /** One viewing of a movie: when, where and with whom. */
 function ViewingForm({ item, run, onDone }: { item: MediaItem; run?: Run; onDone: () => void }) {
   const now = useToday();
-  const people = usePeople();
   const [seen, setSeen] = useState(run?.finishedAt ?? now);
   const [place, setPlace] = useState<Place>(run ? (run.location ?? "none") : "home");
   const [venue, setVenue] = useState(run?.venue ?? "");
-  const [company, setCompany] = useState(run?.watchedWith.join(", ") ?? "");
+  const [company, setCompany] = useState((run?.watchedWith ?? item.withWhom).join(", "));
   const [notes, setNotes] = useState(run?.notes ?? "");
   const save = (): void => {
     if (!isIsoDate(seen)) return;
@@ -57,12 +51,7 @@ function ViewingForm({ item, run, onDone }: { item: MediaItem; run?: Run; onDone
         />
         {place === "theater" && <TextField label={t().detail.whichTheater} placeholder={t().detail.theaterPlaceholder} value={venue} onChange={(e) => setVenue(e.target.value)} />}
       </Fields>
-      <TextField label={t().detail.with} hint={t().detail.withHint} list="shelf-people" value={company} onChange={(e) => setCompany(e.target.value)} />
-      <datalist id="shelf-people">
-        {people.map((p) => (
-          <option key={p} value={p} />
-        ))}
-      </datalist>
+      <PeopleField value={company} onChange={setCompany} />
       <TextArea label={t().detail.notes} value={notes} onChange={(e) => setNotes(e.target.value)} />
     </LogForm>
   );

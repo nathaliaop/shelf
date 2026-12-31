@@ -19,6 +19,7 @@ import { cx } from "@/ui/cx";
 import { EmptyPage } from "@/ui/marks";
 import { Kind } from "@/ui/Polaroid";
 import css from "./Plan.module.css";
+import { Together } from "./Together";
 import { YearPicker } from "./Year";
 
 /** Ticks on its own once the title is finished. Another quarter, or taking it off, is in the title itself. */
@@ -109,6 +110,7 @@ export function Plan() {
           {t().plan.rollOver}
         </Button>
       )}
+      {year >= yearOf(now) && <Together />}
     </>
   );
 }

@@ -14,6 +14,7 @@ import { OriginsCard } from "./OriginsCard";
 import { Overview } from "./Overview";
 import { PlanRow } from "./Plan";
 import plan from "./Plan.module.css";
+import { Together } from "./Together";
 import { TimeCard } from "./Stats";
 import css from "./YearSpread.module.css";
 import { useYearStats } from "./useYearStats";
@@ -59,6 +60,7 @@ export function YearSpread() {
           </div>
         )}
       </section>
+      {year >= yearOf(now) && <Together />}
       <Shelves>
         <Shelf mixed title={t().tabs.archive} items={[...new Set(finished.map((e) => e.item))]} note={(i) => shortDate(dates.get(i.id)!)} onOpen={() => openArchive({})} />
       </Shelves>

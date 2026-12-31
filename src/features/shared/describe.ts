@@ -9,10 +9,10 @@ export const joined = (...parts: (string | number | null | false | undefined)[])
 /** "Physical + Audiobook" */
 export const copyName = ({ format, edition }: Copy): string => (edition ? `${t().formats[format]} (${edition})` : t().formats[format]);
 export const formatNames = (item: MediaItem): string => copiesOf(item).map(copyName).join(" + ");
-/** "with Lucas, Bia", or just "solo". */
+/** "with Lucas, Bia". On your own is the usual, so it goes unsaid. */
 export const company = (run: Run): string => {
   const others = run.watchedWith.filter((p) => p.toLowerCase() !== "solo");
-  return others.length ? t().describe.with(others.join(", ")) : run.watchedWith.length ? t().describe.solo : "";
+  return others.length ? t().describe.with(others.join(", ")) : "";
 };
 export const volumes = (item: MediaItem): string =>
   item.currentVolume ? t().describe.volumeOf(item.currentVolume, item.totalVolumes) : item.totalVolumes ? t().describe.volumes(item.totalVolumes) : "";

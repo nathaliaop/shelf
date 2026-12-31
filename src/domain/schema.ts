@@ -165,6 +165,8 @@ export const mediaItemSchema = z.object({
   pinned: z.boolean().default(false),
   /** Still being watched, but not now: out of the way until an episode is ticked. */
   later: z.boolean().default(false),
+  /** Saved to do with someone. Empty for nearly everything. */
+  withWhom: z.array(z.string()).default([]),
   missables: z.string(),
   /** Pages, chapters or lessons. */
   totalUnits: count.nullable(),

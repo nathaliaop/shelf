@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { parsePeople } from "@/domain/company";
 import { categoryOf, isBook, isCourse, isManga } from "@/domain/kinds";
 import { switchCopy } from "@/domain/mutations";
 import type { MediaItem } from "@/domain/types";
 import { t } from "@/i18n";
 import { countryOptions } from "@/i18n/format";
+import { PeopleField } from "@/features/shared/PeopleField";
 import { YourFields } from "@/features/shared/YourFields";
 import { editItem, removeItem } from "@/store/shelfStore";
 import { closeDialog, openDialog } from "@/store/uiStore";
@@ -17,12 +19,13 @@ import css from "./ItemSheet.module.css";
 /** Corrects your copy, in the place of the first page. */
 export function EditForm({ item, onDone }: { item: MediaItem; onDone: () => void }) {
   const [patch, setPatch] = useState<Partial<MediaItem>>({});
+  const [people, setPeople] = useState(item.withWhom.join(", "));
   return (
     <form
       className={css.stack}
       onSubmit={(e) => {
         e.preventDefault();
-        editItem(item.id, (i) => ({ ...(patch.format ? switchCopy({ format: patch.format, edition: patch.edition ?? i.edition })(i) : i), ...patch, title: patch.title?.trim() || i.title }));
+        editItem(item.id, (i) => ({ ...(patch.format ? switchCopy({ format: patch.format, edition: patch.edition ?? i.edition })(i) : i), ...patch, title: patch.title?.trim() || i.title, withWhom: parsePeople(people) }));
         onDone();
       }}
     >
@@ -35,6 +38,7 @@ export function EditForm({ item, onDone }: { item: MediaItem; onDone: () => void
           options={[...(item.country ? [] : [{ value: "", label: t().detail.notSet }]), ...countryOptions(item.country ?? "US")]}
         />
       )}
+      <PeopleField value={people} onChange={setPeople} />
       <div className={css.row}>
         <Button type="submit">{t().common.save}</Button>
         {(isBook(item) || isManga(item)) && (

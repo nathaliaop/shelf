@@ -109,7 +109,7 @@ export const pt: Messages = {
     outOn: (date) => `estreia em ${date}`,
     outIn: (days) => (days === 1 ? "estreia amanhã" : `estreia em ${days} dias`),
     with: (people) => `com ${people}`,
-    solo: "só você",
+    withPerson: (people) => `Com ${people}`,
     volumeOf: (n, total) => `vol. ${n}${total ? ` de ${total}` : ""}`,
     volumes: (n) => count(n, "vol.", "vols."),
     range: (from, to) => `${from} a ${to}`,

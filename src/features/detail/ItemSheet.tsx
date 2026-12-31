@@ -143,6 +143,7 @@ export function ItemSheet({ id }: { id: string }) {
               </button>
             )}
             <PlanLine item={item} />
+            {item.withWhom.length > 0 && <span className={css.favorite}><Icon name="heart" size={20} /> {t().describe.withPerson(item.withWhom.join(", "))}</span>}
             </div>
           </div>
           {wide && status}

@@ -109,7 +109,7 @@ export const en = {
     outOn: (date: string) => `out ${date}`,
     outIn: (days: number) => (days === 1 ? "out tomorrow" : `out in ${days} days`),
     with: (people: string) => `with ${people}`,
-    solo: "solo",
+    withPerson: (people: string) => `With ${people}`,
     volumeOf: (n: number, total: number | null) => `vol ${n}${total ? ` of ${total}` : ""}`,
     volumes: (n: number) => count(n, "vol", "vols"),
     range: (from: string, to: string) => `${from} to ${to}`,

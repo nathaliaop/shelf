@@ -12,6 +12,7 @@ import { progressUnit } from "@/i18n/format";
 import { describe, formatNames, joined, volumes } from "@/features/shared/describe";
 import { useFilter, useItems, useToday } from "@/features/shared/hooks";
 import { ProgressLine } from "@/features/shared/ProgressLine";
+import { isWith, withOptions } from "@/features/shared/withFilter";
 import { Actions, FindButton, Rows, SectionTitle, TitleRow, Toolbar } from "@/features/shared/TitleRow";
 import { PlaceButton } from "@/features/shared/PlaceButton";
 import { LookUpNote } from "@/features/quotes/LookUps";
@@ -47,8 +48,10 @@ export const NothingToRead = ({ filtered, manga }: { filtered: boolean; manga: b
 
 export function useReadFilters(items: MediaItem[]) {
   const [genre, setGenre] = useFilter<Genre | "all">("read-genre", ["all", ...GENRES]);
-  const [format, setFormat] = useFilter<Format | "all">("read-format", ["all", ...FORMATS]);
-  const list = items.filter((i) => ofGenre(i, genre) && ofFormat(i, format));
+  const people = withOptions(items);
+  const [format, setFormat] = useFilter<string>("read-format", ["all", ...FORMATS, ...people.map((p) => p.value)]);
+  const fits = (i: MediaItem, choice: string): boolean => isWith(i, choice) ?? ofFormat(i, choice as Format | "all");
+  const list = items.filter((i) => ofGenre(i, genre) && fits(i, format));
   const toolbar = (
     <Toolbar
       filters={
@@ -60,7 +63,7 @@ export function useReadFilters(items: MediaItem[]) {
           options={(["all", ...GENRES] as const).map((value) => ({
             value,
             label: value === "all" ? t().read.allGenres : t().read.genres[value],
-            count: items.filter((i) => ofGenre(i, value) && ofFormat(i, format)).length,
+            count: items.filter((i) => ofGenre(i, value) && fits(i, format)).length,
           }))}
         />
       }
@@ -71,9 +74,10 @@ export function useReadFilters(items: MediaItem[]) {
         label={t().common.format}
         value={format}
         onChange={setFormat}
-        options={(["all", ...FORMATS] as const)
-          .map((value) => ({ value, label: value === "all" ? t().read.allFormats : t().formats[value], count: items.filter((i) => ofGenre(i, genre) && ofFormat(i, value)).length }))
-          .filter((o) => o.count > 0 || o.value === "all" || o.value === format)}
+        options={[...(["all", ...FORMATS] as const)
+          .map((value) => ({ value: value as string, label: value === "all" ? t().read.allFormats : t().formats[value], count: items.filter((i) => ofGenre(i, genre) && fits(i, value)).length }))
+          .filter((o) => o.count > 0 || o.value === "all" || o.value === format),
+          ...people]}
       />
     </Toolbar>
   );

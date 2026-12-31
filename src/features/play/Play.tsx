@@ -13,6 +13,7 @@ import { formatNames, hoursByPlatform, joined, runDates } from "@/features/share
 import { useFilter, useItems, useToday } from "@/features/shared/hooks";
 import { ProgressLine } from "@/features/shared/ProgressLine";
 import { RunsOn } from "@/features/shared/RunsOn";
+import { isWith, withOptions } from "@/features/shared/withFilter";
 import { Actions, FindButton, Rows, SectionTitle, TitleRow, Toolbar } from "@/features/shared/TitleRow";
 import { editItem, setGoal100 } from "@/store/shelfStore";
 import { openDialog, openItem, useUi } from "@/store/uiStore";
@@ -221,23 +222,24 @@ export function Play() {
   // Only the platforms with games on them.
   const fits = tab === "backlog" ? couldRun : (g: MediaItem, p: string): boolean => isOn(g, p as Platform);
   const platforms = [...PLATFORMS, ...(tab === "backlog" ? [MAC] : [])].filter((p) => all.some((g) => isOn(g, p as Platform)) || games.some((g) => fits(g, p)));
-  const [platform, setPlatform] = useFilter<string>("platform", ["all", ...platforms]);
+  const people = withOptions(games);
+  const [platform, setPlatform] = useFilter<string>("platform", ["all", ...platforms, ...people.map((p) => p.value)]);
   const Tab = TABS[tab];
   return (
     <>
       {all.length > 0 && (
         <Toolbar>
           <FindButton />
-          {platforms.length > 0 && <Select
+          {platforms.length + people.length > 0 && <Select
             narrow
             label={t().common.platform}
             value={platform}
             onChange={setPlatform}
-            options={[{ value: "all", label: t().play.allPlatforms, count: games.length }, ...platforms.map((p) => ({ value: p as string, label: p === MAC ? MAC : platformName(p as Platform), count: games.filter((g) => fits(g, p)).length }))]}
+            options={[{ value: "all", label: t().play.allPlatforms, count: games.length }, ...platforms.map((p) => ({ value: p as string, label: p === MAC ? MAC : platformName(p as Platform), count: games.filter((g) => fits(g, p)).length })), ...people]}
           />}
         </Toolbar>
       )}
-      <Tab platform={platform} games={platform === "all" ? games : games.filter((g) => fits(g, platform))} />
+      <Tab platform={platform} games={platform === "all" ? games : games.filter((g) => isWith(g, platform) ?? fits(g, platform))} />
     </>
   );
 }

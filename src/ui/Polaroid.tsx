@@ -68,6 +68,11 @@ export function Polaroid({ item, onOpen, index = 0, mixed, label = mixed && <Nam
       </span>
       {caption && <span className={css.caption}>{caption}</span>}
       {badge && <span className={css.badge}>{badge}</span>}
+      {item.withWhom.length > 0 && (
+        <span className={css.with} aria-label={t().describe.with(item.withWhom.join(", "))} role="img">
+          {item.withWhom.map((p) => [...p][0]?.toUpperCase()).slice(0, 2).join("+")}
+        </span>
+      )}
       {item.favorite && (
         <span className={css.star} aria-label={t().common.favorite} role="img">
           ★

@@ -168,7 +168,7 @@ export const logViewing =
     status: "finished",
     runs: [
       ...item.runs.filter((r) => r.finishedAt),
-      makeRun({ number: nextNumber({ ...item, runs: item.runs.filter((r) => r.finishedAt) }), progress: 1, timeMins: item.minsPerUnit ?? 0, startedAt: viewing.finishedAt, ...viewing }),
+      makeRun({ number: nextNumber({ ...item, runs: item.runs.filter((r) => r.finishedAt) }), progress: 1, timeMins: item.minsPerUnit ?? 0, startedAt: viewing.finishedAt, watchedWith: item.withWhom, ...viewing }),
     ],
   });
 

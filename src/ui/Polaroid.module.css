@@ -83,6 +83,7 @@
   box-shadow: 2px 5px 4px var(--shadow);
 }
 .star,
+.with,
 .badge {
   position: absolute;
   display: grid;
@@ -115,6 +116,17 @@
   padding: 0 5px;
   background: var(--sage);
   font-size: 16px;
+}
+.with {
+  left: -9px;
+  bottom: -7px;
+  padding: 0 5px;
+  background: var(--coral-light);
+  font: 700 17px/1 var(--hand);
+}
+/* Over the count of times. */
+.badge ~ .with {
+  bottom: 28px;
 }
 .new {
   position: absolute;
