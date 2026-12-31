@@ -1,5 +1,6 @@
 import { today } from "@/domain/dates";
 import { LOCALES } from "@/i18n";
+import { backupMailOf, SHELF_ICON } from "./backupMail";
 import { query } from "./db";
 import { requireKey } from "./http";
 import { sendEmail } from "./providers/resend";
@@ -21,12 +22,16 @@ export async function sendWeeklyBackups(): Promise<{ sent: number; failed: numbe
     try {
       const library = await wholeDiary(id, date);
       if (!library?.items.length) continue;
-      const words = LOCALES[library.settings.language === "pt" ? "pt" : "en"].backupEmail;
+      const pt = library.settings.language === "pt";
+      const words = LOCALES[pt ? "pt" : "en"].backupEmail;
+      const mail = backupMailOf(library, date, pt);
       await sendEmail({
         to: email,
         subject: words.subject(date),
-        text: words.text(library.items.length),
+        text: mail.text,
+        html: mail.html,
         file: { name: `shelf-${date}.json`, content: JSON.stringify(library, null, 2) },
+        inlineIcon: { filename: "shelf.png", content: SHELF_ICON, contentId: "shelf-icon" },
         once: `shelf-backup-${id}-${date}`,
       });
       await query("update diary_versions set emailed_version = $2, emailed_at = $3 where user_id = $1", [id, version, now]);

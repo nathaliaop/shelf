@@ -580,7 +580,7 @@ export const en = {
   },
   backupEmail: {
     subject: (date: string) => `Your shelf backup, ${date}`,
-    text: (n: number) => `Your whole diary is attached: ${count(n, "title", "titles")}.\n\nTo bring it back, open shelf, go to Settings and choose Load a backup.\n\nTo stop these emails, turn off the Sunday backup in Settings.`,
+    text: (n: number) => `Your whole diary is attached: ${count(n, "title", "titles")}.\n\nTo bring it back, open shelf, go to Settings and choose Load a backup.`,
   },
 
   settings: {
