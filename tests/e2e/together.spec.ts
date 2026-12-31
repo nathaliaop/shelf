@@ -30,7 +30,8 @@ test("a game has everything on one page", async ({ page }) => {
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByText("Escape from the Underworld.")).toBeVisible();
   await expect(sheet.getByRole("heading", { name: "Playthroughs" })).toBeVisible();
-  await expect(sheet.getByRole("group", { name: "About this title" }).getByRole("button")).toHaveText(["Overview", "Achievements"]);
+  // Nobody knew of its DLCs when it opened, so their tab holds its place.
+  await expect(sheet.getByRole("group", { name: "About this title" }).getByRole("button")).toHaveText(["Overview", "Achievements", "DLCs"]);
   await sheet.getByLabel("Do not miss").fill("The library");
   await sheet.getByLabel("Do not miss").blur();
   await sheet.getByRole("button", { name: "See all" }).click();
