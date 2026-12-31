@@ -463,6 +463,7 @@ export const pt: Messages = {
     again: { read: "Ler de novo", watch: "Ver de novo", play: "Jogar de novo" },
     putDown: "Largar",
     notFinished: "Ainda não terminei",
+    backToQueue: "Não comecei ainda",
     updateHours: "Atualizar horas",
     hoursElsewhere: "Horas em outra plataforma",
     totalHours: "Horas no total",

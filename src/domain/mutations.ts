@@ -45,6 +45,16 @@ export const reopen: ItemEdit = (item) => {
   return run ? { ...replaceRun(item, { ...run, finishedAt: null }), status: "active" } : { ...item, status: "queued" };
 };
 
+/** Moves a title back to the queue, dropping an empty run if it was only started or finished by mistake. */
+export const unstart: ItemEdit = (item) => {
+  const latest = currentRun(item);
+  const cleared = latest && item.status === "finished" ? replaceRun(item, { ...latest, finishedAt: null }) : item;
+  const run = openRun(cleared);
+  const empty = run && run.timeMins === 0 && !run.watched.length && !run.notes.trim() && (item.status === "finished" || run.progress === 0);
+  const runs = empty ? cleared.runs.filter((r) => r.id !== run.id) : cleared.runs;
+  return { ...cleared, runs, status: "queued", later: false, pinned: false, ...(item.kind === "game" ? { goal100: null } : {}) };
+};
+
 /** The import took it for finished, but it is still going. It aims for 100% again like any other. */
 export const stillPlaying: ItemEdit = (item) => ({ ...reopen(item), goal100: null });
 

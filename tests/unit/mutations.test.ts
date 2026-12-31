@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeItem, makeRun } from "@/domain/factory";
-import { addGoal, addSeason, finishRun, logUnits, logViewing, reachMinute, reachPercent, reachUnit, reachUnitIn, removeRun, startRun, switchCopy, toggleAchievement, toggleEpisode, toggleGoal } from "@/domain/mutations";
+import { addGoal, addSeason, finishRun, logUnits, logViewing, reachMinute, reachPercent, reachUnit, reachUnitIn, removeRun, startRun, switchCopy, toggleAchievement, toggleEpisode, toggleGoal, unstart } from "@/domain/mutations";
 import { completion, currentRun, formatsOf, nextEpisode, progressOf, readyEpisodes } from "@/domain/progress";
 import { mediaItemSchema } from "@/domain/schema";
 import type { Copy, Format } from "@/domain/types";
@@ -141,3 +141,34 @@ describe("one book in two copies", () => {
     expect(switchCopy(copy("Audiobook"))(waiting)).toEqual({ ...waiting, format: "Audiobook", alsoIn: [copy("Physical")] });
   });
 });
+
+describe("unstart", () => {
+  it("drops an empty accidental run and puts the item back in the queue", () => {
+    const started = startRun(DAY)(makeItem({ kind: "book_fiction", title: "Book", pinned: true }));
+    const reset = unstart({ ...started, later: true });
+    expect(reset).toMatchObject({ status: "queued", runs: [], later: false, pinned: false });
+  });
+
+  it("clears finishedAt and removes an empty finished run, while keeping real history when hours exist", () => {
+    const accidental = finishRun(DAY)(makeItem({ kind: "book_fiction", title: "Book", totalUnits: 200 }));
+    expect(unstart(accidental)).toMatchObject({ status: "queued", runs: [] });
+
+    const playedGame = makeItem({
+      kind: "game",
+      title: "Hades",
+      status: "finished",
+      goal100: true,
+      runs: [makeRun({ startedAt: "2026-01-01", finishedAt: DAY, timeMins: 45 })],
+    });
+    const reset = unstart(playedGame);
+    expect(reset).toMatchObject({ status: "queued", goal100: null });
+    expect(reset.runs).toHaveLength(1);
+    expect(reset.runs[0]).toMatchObject({ finishedAt: null, timeMins: 45 });
+  });
+
+  it("moves dropped items back to queued", () => {
+    const dropped = makeItem({ kind: "movie", title: "Film", status: "dropped" });
+    expect(unstart(dropped)).toMatchObject({ status: "queued", runs: [] });
+  });
+});
+

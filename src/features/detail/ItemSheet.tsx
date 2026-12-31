@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { isCourse, isGame, isMovie, isSeries, mediumOf } from "@/domain/kinds";
 import { keepDlc } from "@/domain/dlc";
-import { finishRun, reopen, startRun, toggleFavorite, toggleLater, togglePin } from "@/domain/mutations";
+import { finishRun, reopen, startRun, toggleFavorite, toggleLater, togglePin, unstart } from "@/domain/mutations";
 import { aimsFor100, canPin, isComing, isComplete100, isPinned } from "@/domain/progress";
 import { saysMore } from "@/domain/text";
 import type { MediaItem } from "@/domain/types";
@@ -45,7 +45,18 @@ const runsLabel = (item: MediaItem): string => (isMovie(item) ? t().detail.viewi
 /** Start, finish or reopen, whichever makes sense now. Movies are logged as viewings instead. */
 function StatusButtons({ item, onLog }: { item: MediaItem; onLog: () => void }) {
   const now = useToday();
-  if (isMovie(item)) return <Button onClick={onLog}>{item.runs.length ? t().detail.logAnother : t().detail.iWatchedIt}</Button>;
+  if (isMovie(item)) {
+    return (
+      <>
+        <Button onClick={onLog}>{item.runs.length ? t().detail.logAnother : t().detail.iWatchedIt}</Button>
+        {item.status === "dropped" && (
+          <Button tone="plain" onClick={() => editItem(item.id, unstart)}>
+            {t().detail.backToQueue}
+          </Button>
+        )}
+      </>
+    );
+  }
   const medium = mediumOf(item);
   if (item.status === "active") {
     return (
@@ -64,6 +75,9 @@ function StatusButtons({ item, onLog }: { item: MediaItem; onLog: () => void }) 
         <Button tone="plain" onClick={() => editItem(item.id, (i) => ({ ...i, status: "dropped" }))}>
           {t().detail.putDown}
         </Button>
+        <Button tone="plain" onClick={() => editItem(item.id, unstart)}>
+          {t().detail.backToQueue}
+        </Button>
       </>
     );
   }
@@ -74,10 +88,22 @@ function StatusButtons({ item, onLog }: { item: MediaItem; onLog: () => void }) 
         <Button tone="plain" onClick={() => editItem(item.id, reopen)}>
           {t().detail.notFinished}
         </Button>
+        <Button tone="plain" onClick={() => editItem(item.id, unstart)}>
+          {t().detail.backToQueue}
+        </Button>
       </>
     );
   }
-  return <Button onClick={() => editItem(item.id, startRun(now))}>{item.runs.length ? t().common.resume : item.kind === "course" ? t().watch.startCourse : t()[medium].start}</Button>;
+  return (
+    <>
+      <Button onClick={() => editItem(item.id, startRun(now))}>{item.runs.length ? t().common.resume : item.kind === "course" ? t().watch.startCourse : t()[medium].start}</Button>
+      {item.status === "dropped" && (
+        <Button tone="plain" onClick={() => editItem(item.id, unstart)}>
+          {t().detail.backToQueue}
+        </Button>
+      )}
+    </>
+  );
 }
 
 function MainPane({ item, onAchievements }: { item: MediaItem; onAchievements: () => void }): ReactNode {
