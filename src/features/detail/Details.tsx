@@ -30,6 +30,7 @@ export function EditForm({ item, onDone }: { item: MediaItem; onDone: () => void
       }}
     >
       <YourFields
+        editTitle
         item={{ ...item, ...patch }}
         onChange={({ coverUrl, ...more }) => {
           // A cover is chosen by looking at it: there is nothing left to confirm.

@@ -20,7 +20,7 @@ const kindsOf = (item: MediaItem, typedIn: boolean): MediaKind[] => {
 const orNotSet = <T extends string>(value: T | null, options: Option<T>[]): Option<T | "">[] => (value === null ? [{ value: "", label: t().detail.notSet }, ...options] : options);
 
 /** Asks only for what the services cannot know: your copy, and everything about a title you typed in yourself. */
-export function YourFields({ item, onChange, anyKind = false }: { item: MediaItem; onChange: (patch: Partial<MediaItem>) => void; anyKind?: boolean }) {
+export function YourFields({ item, onChange, anyKind = false, editTitle = false }: { item: MediaItem; onChange: (patch: Partial<MediaItem>) => void; anyKind?: boolean; editTitle?: boolean }) {
   const typedIn = isTypedIn(item);
   // Decided once, so the box does not go away while its number is being typed.
   const [noTotal] = useState(item.totalUnits === null);
@@ -34,7 +34,7 @@ export function YourFields({ item, onChange, anyKind = false }: { item: MediaIte
   const setAudio = (h: number | null, m: number | null): void => onChange({ audioMins: h === null && m === null ? null : (h ?? 0) * 60 + (m ?? 0) });
   return (
     <>
-      {typedIn && <TextField label={t().detail.title} required value={item.title} onChange={(e) => onChange({ title: e.target.value })} />}
+      {(typedIn || editTitle) && <TextField label={t().detail.title} required value={item.title} onChange={(e) => onChange({ title: e.target.value })} />}
       {(typedIn || course || isBook(item) || isManga(item)) && <CoverField item={item} onChange={(coverUrl) => onChange({ coverUrl })} />}
       <Fields>
         {kinds.length > 0 && <Select label={anyKind && typedIn ? t().add.what : t().detail.shelf} value={item.kind} onChange={(kind) => onChange({ kind })} options={kinds.map((value) => ({ value, label: t().kinds[value] }))} />}
