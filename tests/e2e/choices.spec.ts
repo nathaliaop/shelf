@@ -83,8 +83,8 @@ test("a diary written in Portuguese, from the first book to the backup", async (
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: pt.settings.saveBackup }).click();
   const file = await (await download).path();
-  await page.getByRole("button", { name: pt.settings.erase }).click();
-  await page.getByRole("button", { name: pt.settings.eraseYes }).click();
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
   await expect(row(page, "Torto Arado")).toHaveCount(0);
   await page.getByRole("button", { name: pt.nav.settings, exact: true }).click();
   await page.locator('input[type="file"]').setInputFiles(file);

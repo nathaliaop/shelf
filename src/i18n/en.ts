@@ -586,6 +586,9 @@ export const en = {
   settings: {
     google: "Continue with Google",
     title: "Settings",
+    preferences: "Preferences",
+    devices: "Devices",
+    steamPlaceholder: "17 digits",
     paper: "Appearance",
     light: "Light",
     dark: "Dark",

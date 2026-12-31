@@ -12,7 +12,7 @@ import { isSteamId } from "@/services/imports/steam";
 import { hasCloud, signOut, useAuth } from "@/services/sync/auth";
 import { useSync } from "@/services/sync/engine";
 import { exportBackup, parseBackup } from "@/store/persistence";
-import { editSettings, eraseDiary, loadBackup, startBlank, startDemo, useShelf } from "@/store/shelfStore";
+import { editSettings, loadBackup, startBlank, startDemo, useShelf } from "@/store/shelfStore";
 import { notify } from "@/store/toastStore";
 import { HOME } from "@/store/routes";
 import { go, openDialog } from "@/store/uiStore";
@@ -33,23 +33,26 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
 function SyncLine() {
   const { state, error } = useSync();
   if (state === "error") return <p role="alert">{t().settings.syncFailed(error)}</p>;
-  return <p>{state === "syncing" ? t().settings.saving : state === "saved" ? t().settings.savedCloud : t().settings.savedHere}</p>;
+  if (state === "saved") return <span className={css.statusOk}>{t().settings.savedCloud}</span>;
+  return <p className={css.muted}>{state === "syncing" ? t().settings.saving : t().settings.savedHere}</p>;
 }
 
 function CloudGroup() {
   const email = useAuth((s) => s.email);
   return (
     <Group title={t().settings.sync}>
-      <SyncLine />
-      {hasCloud && !email && <SignInForm />}
-      {email && (
-        <>
-          <p>{t().settings.signedIn(email)}</p>
-          <Button tone="plain" onClick={() => void signOut().then(() => notify(t().settings.signedOut), (reason: unknown) => notify(errorText(reason)))}>
-            {t().settings.signOut}
-          </Button>
-        </>
-      )}
+      <div className={css.item}>
+        <SyncLine />
+        {hasCloud && !email && <SignInForm />}
+        {email && (
+          <div className={css.itemHead}>
+            <span className={css.muted}>{t().settings.signedIn(email)}</span>
+            <Button tone="plain" onClick={() => void signOut().then(() => notify(t().settings.signedOut), (reason: unknown) => notify(errorText(reason)))}>
+              {t().settings.signOut}
+            </Button>
+          </div>
+        )}
+      </div>
     </Group>
   );
 }
@@ -62,7 +65,6 @@ function BackupGroup() {
   const demo = useShelf((s) => s.demo);
   const email = useAuth((s) => s.email);
   const input = useRef<HTMLInputElement>(null);
-  const [clearing, setClearing] = useState(false);
   const load = async (file: File | undefined): Promise<void> => {
     if (!file) return;
     try {
@@ -75,23 +77,25 @@ function BackupGroup() {
   };
   return (
     <Group title={t().settings.pages}>
-      <div className={css.row}>
-        <Button
-          tone="plain"
-          onClick={() => {
-            saveFile(`shelf-${today()}.json`, exportBackup(library)).catch(() => notify(t().settings.backupFailed));
-          }}
-        >
-          {t().settings.saveBackup}
-        </Button>
-        <Button tone="plain" onClick={() => input.current?.click()}>
-          {t().settings.loadBackup}
-        </Button>
-        <input ref={input} type="file" accept="application/json,.json" hidden onChange={(e) => void load(e.target.files?.[0]).finally(() => e.target.value && (e.target.value = ""))} />
+      <div className={css.item}>
+        <div className={css.row}>
+          <Button
+            tone="plain"
+            onClick={() => {
+              saveFile(`shelf-${today()}.json`, exportBackup(library)).catch(() => notify(t().settings.backupFailed));
+            }}
+          >
+            {t().settings.saveBackup}
+          </Button>
+          <Button tone="plain" onClick={() => input.current?.click()}>
+            {t().settings.loadBackup}
+          </Button>
+          <input ref={input} type="file" accept="application/json,.json" hidden onChange={(e) => void load(e.target.files?.[0]).finally(() => e.target.value && (e.target.value = ""))} />
+        </div>
       </div>
       {demo ? (
-        <>
-          <p>{t().settings.isSample}</p>
+        <div className={css.item}>
+          <p className={css.muted}>{t().settings.isSample}</p>
           {(!hasCloud || email) && (
             <Button
               onClick={() => {
@@ -102,43 +106,21 @@ function BackupGroup() {
               {t().settings.startOwn}
             </Button>
           )}
-        </>
+        </div>
       ) : (
         library.items.length === 0 && (
-          <Button
-            tone="plain"
-            onClick={() => {
-              startDemo();
-              go(HOME);
-            }}
-          >
-            {t().settings.seeSample}
-          </Button>
-        )
-      )}
-      {!demo && library.items.length > 0 && !clearing && (
-        <Button tone="danger" onClick={() => setClearing(true)}>
-          {t().settings.erase}
-        </Button>
-      )}
-      {clearing && (
-        <div className={css.confirm} role="alert">
-          <p>{t().settings.eraseWarning(library.items.length)}</p>
-          <div className={css.row}>
+          <div className={css.item}>
             <Button
-              tone="danger"
+              tone="plain"
               onClick={() => {
-                eraseDiary();
+                startDemo();
                 go(HOME);
               }}
             >
-              {t().settings.eraseYes}
-            </Button>
-            <Button tone="plain" onClick={() => setClearing(false)}>
-              {t().settings.eraseNo}
+              {t().settings.seeSample}
             </Button>
           </div>
-        </div>
+        )
       )}
     </Group>
   );
@@ -151,63 +133,79 @@ export function Settings() {
   const steamOk = steamId === "" || isSteamId(steamId);
   return (
     <div className={css.page}>
-      <CloudGroup />
-      <Group title={t().settings.paper}>
-        <Filters
-          label={t().settings.paper}
-          value={settings.theme}
-          onChange={(theme) => editSettings({ theme })}
-          options={(["light", "dark", "auto"] as const).map((value) => ({ value, label: t().settings[value] }))}
-        />
-      </Group>
-      <Group title={t().settings.language}>
-        <Filters<LanguageChoice>
-          label={t().settings.language}
-          value={settings.language}
-          onChange={(language) => editSettings({ language })}
-          options={[...LANGUAGES, { value: "auto", label: t().settings.auto }]}
-        />
-      </Group>
-      <Group title={t().settings.homeCountry}>
-        <Select bare label={t().settings.homeCountry} value={settings.homeCountry} onChange={(homeCountry) => editSettings({ homeCountry })} options={countryOptions(settings.homeCountry)} />
-        <p>{t().settings.homeHint}</p>
-      </Group>
-      <ReaderSettings />
-      <Group title={t().settings.history}>
-        <Button tone="plain" onClick={() => openDialog({ type: "history" })}>
-          {t().imports.historyApps}
-        </Button>
-        <Button tone="plain" dot={pending ? t().nav.settingsPending : undefined} onClick={() => openDialog({ type: "gaps" })}>
-          {t().gaps.title}
-        </Button>
-      </Group>
-      <Group title={t().settings.elsewhere}>
-        {!STANDALONE && (
-          <>
-            <TextField
-              label="Steam ID"
-              hint={steamOk ? t().settings.steamHint : t().settings.steamWrong}
-              inputMode="numeric"
-              value={steamId}
-              onChange={(e) => {
-                const value = e.target.value.trim();
-                setSteamId(value);
-                if (value === "" || isSteamId(value)) editSettings({ steamId: value });
-              }}
+      <div className={css.col}>
+        <CloudGroup />
+        <Group title={t().settings.preferences}>
+          <div className={css.item}>
+            <span className={css.label}>{t().settings.paper}</span>
+            <Filters
+              label={t().settings.paper}
+              value={settings.theme}
+              onChange={(theme) => editSettings({ theme })}
+              options={(["light", "dark", "auto"] as const).map((value) => ({ value, label: t().settings[value] }))}
             />
-            {settings.steamId && (
-              <Button tone="plain" onClick={() => openDialog({ type: "steam" })}>
-                {t().common.syncSteam}
+          </div>
+          <div className={css.item}>
+            <span className={css.label}>{t().settings.language}</span>
+            <Filters<LanguageChoice>
+              label={t().settings.language}
+              value={settings.language}
+              onChange={(language) => editSettings({ language })}
+              options={[...LANGUAGES, { value: "auto", label: t().settings.auto }]}
+            />
+          </div>
+          <div className={css.item}>
+            <span className={css.label}>{t().settings.homeCountry}</span>
+            <Select bare label={t().settings.homeCountry} value={settings.homeCountry} onChange={(homeCountry) => editSettings({ homeCountry })} options={countryOptions(settings.homeCountry)} />
+          </div>
+        </Group>
+        <BackupGroup />
+      </div>
+
+      <div className={css.col}>
+        <Group title={t().settings.history}>
+          <div className={css.item}>
+            <div className={css.row}>
+              <Button tone="plain" onClick={() => openDialog({ type: "history" })}>
+                {t().imports.historyApps}
               </Button>
-            )}
-          </>
-        )}
-        <Button tone="plain" onClick={() => openDialog({ type: "nx" })}>
-          {t().settings.importNx}
-        </Button>
-        <p>{t().settings.nxHint}</p>
-      </Group>
-      <BackupGroup />
+              <Button tone={pending ? "sticky" : "plain"} dot={pending ? t().nav.settingsPending : undefined} onClick={() => openDialog({ type: "gaps" })}>
+                {t().gaps.title}
+              </Button>
+            </div>
+          </div>
+        </Group>
+
+        <Group title={t().settings.devices}>
+          <ReaderSettings />
+          {!STANDALONE && (
+            <div className={css.item}>
+              <TextField
+                label="Steam ID"
+                placeholder={t().settings.steamPlaceholder}
+                hint={steamOk ? undefined : t().settings.steamWrong}
+                inputMode="numeric"
+                value={steamId}
+                onChange={(e) => {
+                  const value = e.target.value.trim();
+                  setSteamId(value);
+                  if (value === "" || isSteamId(value)) editSettings({ steamId: value });
+                }}
+              />
+              {settings.steamId && (
+                <Button tone="plain" onClick={() => openDialog({ type: "steam" })}>
+                  {t().common.syncSteam}
+                </Button>
+              )}
+            </div>
+          )}
+          <div className={css.item}>
+            <Button tone="plain" onClick={() => openDialog({ type: "nx" })}>
+              {t().settings.importNx}
+            </Button>
+          </div>
+        </Group>
+      </div>
     </div>
   );
 }

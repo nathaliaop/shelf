@@ -1,27 +1,89 @@
 .page {
   display: grid;
   gap: 18px;
-  width: min(100%, 620px);
+  width: min(100%, 640px);
+  align-items: start;
+}
+.col {
+  display: grid;
+  gap: 18px;
+  align-content: start;
 }
 .group {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   justify-items: start;
-  padding-bottom: 18px;
-  border-bottom: 2px dashed var(--tab);
-}
-.group:last-child {
-  border: 0;
-  padding: 0;
+  padding: 18px 20px;
+  background: var(--bar);
+  border: 2px solid var(--tab);
+  border-radius: 18px 14px 20px 15px;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--shadow) 45%, transparent);
 }
 .group > * {
   max-width: 100%;
 }
 .group h2 {
-  font-size: 23px;
+  position: relative;
+  font-size: 24px;
+  padding-bottom: 4px;
+}
+.group h2::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 34px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--coral);
+}
+.item {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 2px dashed var(--tab);
+}
+.item:first-of-type {
+  padding-top: 2px;
+  border-top: 0;
+}
+.itemHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.label {
+  font-family: var(--hand);
+  font-size: 19px;
+  color: var(--ink);
+}
+.muted {
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.35;
+}
+.statusOk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--leaf);
+  font-size: 15px;
+}
+.statusOk::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--leaf);
 }
 .group > form,
-.group > div:has(input[inputmode]) {
+.item > form,
+.item > div:has(input[inputmode]) {
   width: 100%;
 }
 .stack {
@@ -31,6 +93,7 @@
 .row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
 }
 .keyBlock {
@@ -97,37 +160,11 @@
   background: var(--sticky);
   color: var(--card-ink);
 }
-.confirm {
-  display: grid;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 2px solid var(--stamp);
-  border-radius: 14px 11px 15px 10px;
-}
-.key {
-  padding: 10px 12px;
-  border: 2px dashed var(--ink);
-  border-radius: 12px 9px 13px 8px;
-  background: var(--track);
-  font-size: 14px;
-  line-height: 1.4;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  user-select: all;
-}
-/* A desk has room for the groups side by side. They read down each column, and the columns end close together. */
-@media (min-width: 900px) {
+/* Two balanced notebook columns on a wider screen. */
+@media (min-width: 860px) {
   .page {
-    display: block;
-    width: 100%;
-    columns: 3 330px;
-    column-gap: 56px;
-    column-rule: 2px dashed var(--tab);
-  }
-  .group,
-  .group:last-child {
-    break-inside: avoid;
-    padding-bottom: 32px;
-    border: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, 940px);
+    gap: 22px;
   }
 }

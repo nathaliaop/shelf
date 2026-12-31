@@ -30,12 +30,14 @@ export function ReaderGroup() {
   const apiUrl = key ? `${window.location.origin}/api` : "";
   const both = key ? `${URL_VAR}=${apiUrl}\n${TOKEN_VAR}=${key}` : "";
   return (
-    <section className={css.group}>
-      <h3>{t().reader.title}</h3>
-      <p>{connected ? t().reader.connected : t().reader.intro}</p>
+    <div className={css.item}>
+      <div className={css.itemHead}>
+        <span className={css.label}>{t().reader.title}</span>
+        {connected && <span className={css.statusOk}>{t().reader.connected}</span>}
+      </div>
       {key && (
         <div className={css.keyBlock}>
-          <p>{t().reader.paste}</p>
+          <p className={css.muted}>{t().reader.paste}</p>
           <div className={css.copyField}>
             <span className={css.copyLabel}>{URL_VAR}</span>
             <div className={css.copyBox}>
@@ -89,6 +91,6 @@ export function ReaderGroup() {
           </Button>
         )}
       </div>
-    </section>
+    </div>
   );
 }

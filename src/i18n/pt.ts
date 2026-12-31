@@ -586,6 +586,9 @@ export const pt: Messages = {
   settings: {
     google: "Continuar com o Google",
     title: "Ajustes",
+    preferences: "Preferências",
+    devices: "Aparelhos",
+    steamPlaceholder: "17 números",
     paper: "Aparência",
     light: "Claro",
     dark: "Escuro",
