@@ -46,7 +46,7 @@ export function useDlcsToCheck(): { games: MediaItem[]; looking: Looking } {
   return { games: dlcsToCheck(useLibrary().items), looking };
 }
 
-/** Tap the ones you played and the game leaves the list, so it does come to an end. */
+/** Tap the ones you played. One button at the end closes the list, and what has no tick was not played. */
 export function DlcCheck({ games, looking }: { games: MediaItem[]; looking: Looking }) {
   return (
     <>
@@ -74,11 +74,11 @@ export function DlcCheck({ games, looking }: { games: MediaItem[]; looking: Look
                   </li>
                 ))}
               </ul>
-              <button type="button" className={css.done} onClick={() => editItem(game.id, checkDlcs)}>
-                {t().quotes.done}
-              </button>
             </section>
           ))}
+          <button type="button" className={css.done} onClick={() => games.forEach((game) => editItem(game.id, checkDlcs))}>
+            {t().quotes.done}
+          </button>
         </details>
       )}
     </>
