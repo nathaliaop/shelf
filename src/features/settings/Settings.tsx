@@ -18,7 +18,6 @@ import { HOME } from "@/store/routes";
 import { go, openDialog } from "@/store/uiStore";
 import { Button } from "@/ui/Button";
 import { Filters, TextField } from "@/ui/controls";
-import { CheckBox } from "@/ui/marks";
 import { Select } from "@/ui/Select";
 import css from "./Settings.module.css";
 import { ReaderGroup } from "./ReaderGroup";
@@ -39,7 +38,6 @@ function SyncLine() {
 
 function CloudGroup() {
   const email = useAuth((s) => s.email);
-  const weeklyBackup = useShelf((s) => s.library.settings.weeklyBackup);
   return (
     <Group title={t().settings.sync}>
       <SyncLine />
@@ -47,9 +45,6 @@ function CloudGroup() {
       {email && (
         <>
           <p>{t().settings.signedIn(email)}</p>
-          <CheckBox checked={weeklyBackup} onChange={() => editSettings({ weeklyBackup: !weeklyBackup })}>
-            {t().settings.weeklyBackup}
-          </CheckBox>
           <Button tone="plain" onClick={() => void signOut().then(() => notify(t().settings.signedOut), (reason: unknown) => notify(errorText(reason)))}>
             {t().settings.signOut}
           </Button>

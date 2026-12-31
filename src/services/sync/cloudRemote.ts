@@ -1,7 +1,7 @@
 import type { ReaderReport } from "@/domain/reader";
 import type { Library } from "@/domain/types";
 import { callApi } from "../http";
-import { pageSchema, reportsSchema, versionSchema } from "./diaryApi";
+import { pageSchema, reportsSchema, snapshotSchema, versionSchema } from "./diaryApi";
 import type { Remote } from "./remote";
 import { diffRows, emptyRows, fromRows, TABLES, toRows, type Row, type Rows, type Table, type TableChange } from "./rows";
 
@@ -39,32 +39,33 @@ export function cloudRemote(): Remote {
   let held: { version: string; library: Library | null } | null = null;
   const versionNow = async (): Promise<string> => (await callApi("/api/diary", versionSchema)).version;
 
-  const readTable = async (table: Table): Promise<Row[]> => {
-    const rows: Row[] = [];
+  const readTable = async (table: Table, initial: Row[] = []): Promise<Row[]> => {
+    const rows = [...initial];
     for (;;) {
       const page = await callApi(`/api/diary?${new URLSearchParams({ table, after: rows.at(-1)?.id ?? "" })}`, pageSchema);
       rows.push(...page.rows);
       if (!page.more) return rows;
     }
   };
-  const readAll = async (): Promise<Library | null> => {
-    const rows: Rows = emptyRows();
-    await Promise.all(TABLES.map(async (table) => void (rows[table] = await readTable(table))));
-    return rows.user_settings.length || rows.media_items.length ? fromRows(rows) : null;
-  };
+  const toLibrary = (rows: Rows): Library | null => (rows.user_settings.length || rows.media_items.length ? fromRows(rows) : null);
 
   return {
     async pull() {
-      let version = await versionNow();
-      for (let tries = 0; held?.version !== version; tries++) {
-        const library = await readAll();
+      if (held && held.version !== "" && (await versionNow()) === held.version) return held.library;
+      for (let tries = 0; ; tries++) {
+        const snap = await callApi("/api/diary?all=1", snapshotSchema);
+        if (!snap.more.length) {
+          held = { version: snap.version, library: toLibrary(snap.rows) };
+          return held.library;
+        }
+        await Promise.all(snap.more.map(async (table) => void (snap.rows[table] = await readTable(table, snap.rows[table]))));
         const after = await versionNow();
         // Another device saved in the middle: the pages may not belong together, so read them again.
-        if (after === version || tries === 3) held = { version: after === version ? version : "", library };
-        if (tries === 3) break;
-        version = after;
+        if (after === snap.version || tries === 3) {
+          held = { version: after === snap.version ? snap.version : "", library: toLibrary(snap.rows) };
+          return held.library;
+        }
       }
-      return held!.library;
     },
     async push(before, after) {
       const changes = diffRows(before ? toRows(before) : emptyRows(), toRows(after));

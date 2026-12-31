@@ -73,7 +73,10 @@ export function startSync(remote: Remote, options: Options): () => void {
     if (!pulled && useShelf.getState().demo && (theirs || options.demo === "discard")) startBlank();
     pulled = true;
     if (useShelf.getState().demo) return;
+    const before = useShelf.getState().library;
+    const wasEmpty = !before.items.length && !before.plan.length && !Object.keys(before.tombstones).length;
     if (theirs) absorb(theirs);
+    if (theirs && wasEmpty && theirs.settings.updatedAt >= before.settings.updatedAt) known = useShelf.getState().library;
     if (!useShelf.getState().welcomed) useShelf.setState({ welcomed: true });
     const reports = (await remote.reports?.(readerStamps(useShelf.getState().library))) ?? [];
     if (stopped) return;

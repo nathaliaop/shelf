@@ -16,10 +16,13 @@ import { Settings } from "@/features/settings/Settings";
 import { Welcome } from "@/features/welcome/Welcome";
 import { Year } from "@/features/year/Year";
 import { YearSpread } from "@/features/year/YearSpread";
-import { resolveLocale, setLocale } from "@/i18n";
+import { resolveLocale, setLocale, t } from "@/i18n";
+import { useAuth } from "@/services/sync/auth";
+import { useSync } from "@/services/sync/engine";
 import type { Section, SidePage } from "@/store/routes";
 import { connectStorage, speakSample, useShelf } from "@/store/shelfStore";
 import { connectHash, setYear, useUi } from "@/store/uiStore";
+import { EmptyPage } from "@/ui/marks";
 import { usePaper, type Paper } from "./appearance";
 import { Chrome } from "./Chrome";
 import { DialogHost } from "./DialogHost";
@@ -50,6 +53,9 @@ export function ShelfApp({ openDemo = false, connect }: Props) {
   // Set before the children draw, so every `t()` below already answers in the new language.
   setLocale(language);
   const demo = useShelf((s) => s.demo);
+  const empty = useShelf((s) => !s.demo && s.library.items.length === 0);
+  const signedIn = useAuth((s) => Boolean(s.email));
+  const sync = useSync();
   const section = useUi((s) => s.route.section);
   const side = useUi((s) => s.side);
   const finding = useUi((s) => s.find !== null);
@@ -80,12 +86,19 @@ export function ShelfApp({ openDemo = false, connect }: Props) {
 
   if (!ready) return null;
   const Page = side ? SIDES[side] : (whole && wide ? SPREADS : PAGES)[section];
+  const waiting = signedIn && empty && !side && (sync.state === "syncing" || sync.state === "error");
   return (
     <>
-      {welcomed ? (
+      {welcomed || signedIn ? (
         <Chrome>
-          {finding && !side && <Find />}
-          {(side || !typed) && <Page />}
+          {finding && !side && !waiting && <Find />}
+          {waiting ? (
+            <EmptyPage title={sync.state === "error" ? t().settings.sync : t().settings.loadingDiary}>
+              {sync.state === "error" ? t().settings.syncFailed(sync.error) : null}
+            </EmptyPage>
+          ) : (
+            (side || !typed) && <Page />
+          )}
         </Chrome>
       ) : (
         <Welcome />

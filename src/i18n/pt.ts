@@ -581,7 +581,6 @@ export const pt: Messages = {
 
   settings: {
     google: "Continuar com o Google",
-    weeklyBackup: "Receber um backup por e-mail aos domingos, se algo mudou",
     title: "Ajustes",
     paper: "Aparência",
     light: "Claro",
@@ -591,6 +590,7 @@ export const pt: Messages = {
     sync: "Sincronização",
     syncFailed: (why) => `A sincronização parou: ${why} Ela tenta de novo na próxima mudança.`,
     saving: "Salvando…",
+    loadingDiary: "Baixando seu diário…",
     savedCloud: "Tudo salvo na sua conta.",
     savedHere: "Salvo neste aparelho.",
     signedIn: (email) => `Conta: ${email}`,

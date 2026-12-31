@@ -581,7 +581,6 @@ export const en = {
 
   settings: {
     google: "Continue with Google",
-    weeklyBackup: "Email me a backup on Sundays, if anything changed",
     title: "Settings",
     paper: "Appearance",
     light: "Light",
@@ -591,6 +590,7 @@ export const en = {
     sync: "Sync",
     syncFailed: (why: string) => `Sync stopped: ${why} It tries again with your next change.`,
     saving: "Saving…",
+    loadingDiary: "Downloading your diary…",
     savedCloud: "Everything is saved to your account.",
     savedHere: "Saved on this device.",
     signedIn: (email: string) => `Signed in as ${email}`,

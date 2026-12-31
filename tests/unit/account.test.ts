@@ -126,7 +126,9 @@ describe("the diary in the account", () => {
     expect(await remote.pull()).toBeNull();
     await remote.push(null, diary);
     wire(cookie);
+    calls = [];
     expect(sorted(await cloudRemote().pull())).toEqual(sorted(diary));
+    expect(calls).toEqual(["GET /api/diary?all=1"]);
   });
   it("asks one short question when nothing is new, and sees what another device did", async () => {
     const { remote } = await deviceOf(ANA);

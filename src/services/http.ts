@@ -7,7 +7,7 @@ import { errorSchema } from "./search/types";
 export async function callApi<T extends z.ZodType>(path: string, schema: T, init?: RequestInit): Promise<z.infer<T>> {
   let response: Response;
   try {
-    response = await fetch(path, init);
+    response = await fetch(path, { cache: "no-store", ...init });
   } catch {
     throw new ReadableError(t().errors.offline);
   }

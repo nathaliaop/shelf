@@ -11,6 +11,7 @@ import { rank, searchEverywhere, withoutTwins, type Found } from "@/services/sea
 import type { SearchHit } from "@/services/search/types";
 import { connectCloud, signInWithGoogle, signOut, useAuth } from "@/services/sync/auth";
 import { useSync } from "@/services/sync/engine";
+import { emptyRows } from "@/services/sync/rows";
 import { searchCatalog } from "@/data/catalog";
 import { useShelf } from "@/store/shelfStore";
 
@@ -23,6 +24,7 @@ function fakeServer(email: string | null) {
     if (path.endsWith("/get-session")) return Response.json(server.email && { user: { email: server.email } });
     if (path.endsWith("/sign-out")) return ((server.email = null), Response.json({ success: true }));
     if (path.endsWith("/reports")) return Response.json({ reports: [], more: false });
+    if (path.includes("all=1")) return Response.json({ version: String(server.version), rows: emptyRows(), more: [] });
     if (path.includes("table=")) return Response.json({ rows: [], more: false });
     if (path === "/api/diary" && init?.method === "POST") {
       server.version++;

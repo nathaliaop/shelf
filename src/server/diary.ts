@@ -1,6 +1,6 @@
 import { readerReportSchema, type ReaderReport } from "@/domain/reader";
 import type { Library } from "@/domain/types";
-import type { DiaryPage } from "@/services/sync/diaryApi";
+import type { DiaryPage, DiarySnapshot } from "@/services/sync/diaryApi";
 import { emptyRows, fromRows, TABLES, type Row, type Table, type TableChange } from "@/services/sync/rows";
 import { query, transaction, type Query } from "./db";
 import { HttpError } from "./http";
@@ -26,6 +26,34 @@ export async function readPage(userId: string, table: Table, after: string): Pro
   const rows = found.filter((f) => f.fits).map((f) => f.entry);
   return { rows, more: rows.length < found.length || found.length === MOST_ROWS };
 }
+
+/** Everything that fits in one answer, from one consistent moment, with any table that still has more rows. */
+export const readSnapshot = (userId: string): Promise<DiarySnapshot> =>
+  transaction(async (run) => {
+    await run("set transaction isolation level repeatable read read only");
+    const [ver] = await run<{ version: string }>("select version::text from diary_versions where user_id = $1", [userId]);
+    const rows = emptyRows();
+    const more: Table[] = [];
+    let left = MOST_BYTES;
+    for (const table of TABLES) {
+      if (left <= 0) {
+        more.push(table);
+        continue;
+      }
+      const found = await run<{ entry: Row; size: number; fits: boolean }>(
+        `select entry, size::int, size <= $3 or n = 1 as fits from (
+           select id, entry, sum(octet_length(entry::text)) over (order by id) as size, row_number() over (order by id) as n
+           from (select id, to_jsonb(t) - 'user_id' as entry from ${table} t where user_id = $1 order by id limit $2) page
+         ) sized order by id`,
+        [userId, MOST_ROWS, left],
+      );
+      const kept = found.filter((f) => f.fits);
+      rows[table] = kept.map((f) => f.entry);
+      left -= kept.at(-1)?.size ?? 0;
+      if (kept.length < found.length || found.length === MOST_ROWS) more.push(table);
+    }
+    return { version: ver?.version ?? "0", rows, more };
+  });
 
 export async function readDiary(userId: string): Promise<Library | null> {
   const rows = emptyRows();
