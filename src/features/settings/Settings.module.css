@@ -40,10 +40,62 @@
   width: 100%;
 }
 .keyFooter {
-  margin-top: 6px;
+  margin-top: 4px;
   padding-top: 14px;
   border-top: 2px dashed var(--tab);
   width: 100%;
+}
+.copyField {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+}
+.copyLabel {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+.copyBox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 12px;
+  border: 2px dashed var(--ink);
+  border-radius: 12px 9px 13px 8px;
+  background: var(--track);
+  width: 100%;
+}
+.copyVal {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: all;
+}
+.copyIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 10px 8px 11px 7px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.copyIcon:hover {
+  background: var(--tab);
+}
+.copyDone,
+.copyDone:hover {
+  background: var(--sticky);
+  color: var(--card-ink);
 }
 .confirm {
   display: grid;

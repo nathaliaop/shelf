@@ -31,6 +31,7 @@ const PATHS = {
   gauge: "M4 17a8.500 8.500 0 1 1 16 0M12 15l4-5",
   wifi: "M3 9.500c5-5 13-5 18 0M6.500 13.500c3-3 8-3 11 0M12 18h.010",
   shield: "M12 3l7 3v5c0 5-3 8-7 10c-4-2-7-5-7-10V6Z",
+  copy: "M9 9h10v11H9ZM5 15H4V4h11v1",
 } as const;
 export type IconName = keyof typeof PATHS;
 

@@ -287,7 +287,7 @@ export const en = {
     intro: "Your place, reading time and highlights can come in on their own from KOReader, through exlibris on your own server.",
     connect: "Connect the Kindle",
     connected: "Connected. Books come in on their own.",
-    newKey: "Make a new key",
+    newKey: "New key",
     disconnect: "Disconnect",
     paste: "Add these two variables to the exlibris stack in Portainer and redeploy it. The key is only shown now.",
     copyUrl: "Copy URL",

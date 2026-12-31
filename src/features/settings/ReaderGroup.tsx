@@ -5,7 +5,11 @@ import { t } from "@/i18n";
 import { fingerprint, newReaderKey } from "@/services/readerKey";
 import { editSettings, useShelf } from "@/store/shelfStore";
 import { Button } from "@/ui/Button";
+import { Icon } from "@/ui/Icon";
 import css from "./Settings.module.css";
+
+const URL_VAR = "SHELF_API_URL";
+const TOKEN_VAR = "SHELF_API_TOKEN";
 
 /** Lets the server that looks after the Kindle send its books here. The key is shown once; only its fingerprint is kept. */
 export function ReaderGroup() {
@@ -24,7 +28,7 @@ export function ReaderGroup() {
     window.setTimeout(() => setCopied((cur) => (cur === which ? "" : cur)), 1800);
   };
   const apiUrl = key ? `${window.location.origin}/api` : "";
-  const both = key ? `SHELF_API_URL=${apiUrl}\nSHELF_API_TOKEN=${key}` : "";
+  const both = key ? `${URL_VAR}=${apiUrl}\n${TOKEN_VAR}=${key}` : "";
   return (
     <section className={css.group}>
       <h3>{t().reader.title}</h3>
@@ -32,16 +36,39 @@ export function ReaderGroup() {
       {key && (
         <div className={css.keyBlock}>
           <p>{t().reader.paste}</p>
-          <pre className={css.key}>{both}</pre>
+          <div className={css.copyField}>
+            <span className={css.copyLabel}>{URL_VAR}</span>
+            <div className={css.copyBox}>
+              <span className={css.copyVal}>{apiUrl}</span>
+              <button
+                type="button"
+                className={copied === "url" ? `${css.copyIcon} ${css.copyDone}` : css.copyIcon}
+                aria-label={copied === "url" ? t().reader.copied : t().reader.copyUrl}
+                title={copied === "url" ? t().reader.copied : t().reader.copyUrl}
+                onClick={() => void copy("url", apiUrl)}
+              >
+                <Icon name={copied === "url" ? "check" : "copy"} size={18} />
+              </button>
+            </div>
+          </div>
+          <div className={css.copyField}>
+            <span className={css.copyLabel}>{TOKEN_VAR}</span>
+            <div className={css.copyBox}>
+              <span className={css.copyVal}>{key}</span>
+              <button
+                type="button"
+                className={copied === "token" ? `${css.copyIcon} ${css.copyDone}` : css.copyIcon}
+                aria-label={copied === "token" ? t().reader.copied : t().reader.copyToken}
+                title={copied === "token" ? t().reader.copied : t().reader.copyToken}
+                onClick={() => void copy("token", key)}
+              >
+                <Icon name={copied === "token" ? "check" : "copy"} size={18} />
+              </button>
+            </div>
+          </div>
           <div className={css.row}>
             <Button tone="sticky" onClick={() => void copy("all", both)}>
               {copied === "all" ? t().reader.copied : t().reader.copyAll}
-            </Button>
-            <Button tone="plain" onClick={() => void copy("token", key)}>
-              {copied === "token" ? t().reader.copied : t().reader.copyToken}
-            </Button>
-            <Button tone="plain" onClick={() => void copy("url", apiUrl)}>
-              {copied === "url" ? t().reader.copied : t().reader.copyUrl}
             </Button>
           </div>
         </div>

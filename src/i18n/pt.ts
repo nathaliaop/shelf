@@ -287,7 +287,7 @@ export const pt: Messages = {
     intro: "Onde você parou, o tempo de leitura e os destaques podem vir sozinhos do KOReader, pelo exlibris no seu servidor.",
     connect: "Conectar o Kindle",
     connected: "Conectado. Os livros chegam sozinhos.",
-    newKey: "Gerar outra chave",
+    newKey: "Nova chave",
     disconnect: "Desconectar",
     paste: "Coloque estas duas variáveis na stack do exlibris no Portainer e faça o redeploy. A chave só aparece agora.",
     copyUrl: "Copiar URL",
