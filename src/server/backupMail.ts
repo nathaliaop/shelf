@@ -6,9 +6,13 @@ export const SHELF_ICON = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAARLElEQ
 
 const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const SERIF = "Georgia,'Times New Roman',serif";
+const MONO = "'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace";
 
-const dateOf = (locale: string, day: string): string =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const dateStamp = (locale: string, day: string): string =>
+  new Date(`${day}T12:00:00Z`)
+    .toLocaleDateString(locale, { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })
+    .replace(/\./g, "")
+    .toUpperCase();
 
 export function countsOf(library: Library) {
   let read = 0;
@@ -27,50 +31,108 @@ export function countsOf(library: Library) {
   return { total: library.items.length, read, series, movies, games, quotes };
 }
 
-/** Styled HTML + plain-text fallback for the weekly backup email. Tables and inline styles for mail client compatibility. */
+/** Scrapbook-styled HTML + plain-text fallback for the weekly backup email: ruled paper, washi tape, library stamp, and yellow post-it. */
 export function backupMailOf(library: Library, day: string, pt: boolean): { html: string; text: string } {
   const n = countsOf(library);
   const locale = pt ? "pt-BR" : "en-US";
   const say = pt
     ? {
-        title: "Seu backup está em anexo",
-        what: "O arquivo tem todo o seu diário, citações e ajustes.",
-        back: "Para trazê-lo de volta: shelf, Ajustes, Carregar uma cópia.",
+        kicker: "CÓPIA DE DOMINGO",
+        title: "Seu diário inteiro está em anexo",
+        sub: "Tudo o que você leu, viu, jogou e destacou — guardado num único arquivo.",
+        ledger: "NA PRATELEIRA",
+        backPrefix: "Para restaurar:",
+        backPath: "shelf → Ajustes → Carregar uma cópia",
+        books: "Livros e mangás",
+        shows: "Séries e animes",
+        movies: "Filmes",
+        games: "Jogos",
+        quotes: "Citações guardadas",
       }
     : {
-        title: "Your backup is attached",
-        what: "The file holds your whole diary, quotes and settings.",
-        back: "To bring it back: shelf, Settings, Load a backup.",
+        kicker: "SUNDAY BACKUP",
+        title: "Your whole diary is attached",
+        sub: "Everything you read, watched, played and highlighted — kept in one file.",
+        ledger: "ON THE SHELF",
+        backPrefix: "To restore:",
+        backPath: "shelf → Settings → Load a backup",
+        books: "Books & manga",
+        shows: "Shows & anime",
+        movies: "Movies",
+        games: "Games",
+        quotes: "Saved quotes",
       };
   const word = (v: number, en: [string, string], br: [string, string]) => (pt ? br : en)[v === 1 ? 0 : 1];
-  const tiles: [number, string, string, string][] = [
-    [n.read, word(n.read, ["book", "books"], ["livro", "livros"]), "#DCEFF1", "#19444B"],
-    [n.series, word(n.series, ["show", "shows"], ["série", "séries"]), "#E8E2F6", "#3B2B63"],
-    [n.movies, word(n.movies, ["movie", "movies"], ["filme", "filmes"]), "#F8E0EA", "#64223E"],
-    [n.games, word(n.games, ["game", "games"], ["jogo", "jogos"]), "#DEF1DF", "#1D4B26"],
-    [n.quotes, word(n.quotes, ["quote", "quotes"], ["citação", "citações"]), "#FFF2C2", "#5A420A"],
-    [n.total, word(n.total, ["title", "titles"], ["título", "títulos"]), "#F2ECE3", "#1C2138"],
+  const rows: [string, number, string][] = [
+    [say.books, n.read, "#7FB7BE"],
+    [say.shows, n.series, "#8D77BD"],
+    [say.movies, n.movies, "#E79BB8"],
+    [say.games, n.games, "#9ED6A0"],
+    [say.quotes, n.quotes, "#FFD95C"],
   ];
-  const tile = ([value, label, back, ink]: (typeof tiles)[number]) =>
-    `<td width="33.33%" style="padding:4px;"><div style="background-color:${back};border-radius:16px;padding:12px 6px 13px;text-align:center;color:${ink};"><div style="font-family:${SERIF};font-size:26px;line-height:30px;font-weight:700;color:${ink};">${value.toLocaleString(locale)}</div><div style="font-size:13px;line-height:18px;color:${ink};">${label}</div></div></td>`;
+  const rowHtml = ([label, val, tape]: [string, number, string], idx: number) =>
+    `<tr>` +
+    `<td style="padding:10px 4px;border-bottom:${idx === rows.length - 1 ? "none" : "1px solid #EAE2D3"};">` +
+    `<span style="display:inline-block;width:14px;height:8px;background-color:${tape};border-radius:2px;vertical-align:middle;margin-right:10px;"></span>` +
+    `<span style="font-size:14px;color:#2E3552;vertical-align:middle;">${label}</span>` +
+    `</td>` +
+    `<td align="right" style="padding:10px 4px;border-bottom:${idx === rows.length - 1 ? "none" : "1px solid #EAE2D3"};font-family:${SERIF};font-size:17px;font-weight:700;color:#1C2138;">${val.toLocaleString(locale)}</td>` +
+    `</tr>`;
+
+  const totalLine = `${n.total.toLocaleString(locale)} ${word(n.total, ["title", "titles"], ["título", "títulos"])}`;
+  const quoteLine = `${n.quotes.toLocaleString(locale)} ${word(n.quotes, ["quote", "quotes"], ["citação", "citações"])}`;
 
   const html = `<!DOCTYPE html>
 <html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:24px 12px;background-color:#EEF1F7;font-family:${SANS};color:#1C2138;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:460px;margin:0 auto;border-collapse:separate;">
-<tr><td style="background-color:#1C2138;border-radius:22px 22px 0 0;padding:18px 22px;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
-<td width="40"><img src="cid:shelf-icon" alt="" width="40" height="40" style="display:block;width:40px;height:40px;border-radius:9px;"></td>
-<td style="padding-left:10px;font-family:${SERIF};font-size:23px;font-weight:700;color:#FBEEE6;">shelf</td>
-<td align="right" style="font-size:13px;color:#B8C2DC;">${dateOf(locale, day)}</td>
-</tr></table></td></tr>
-<tr><td style="background-color:#FFFFFF;border-radius:0 0 22px 22px;padding:22px 18px 20px;">
-<div style="padding:0 4px;font-family:${SERIF};font-size:21px;line-height:27px;font-weight:700;color:#1C2138;">${say.title}</div>
-<p style="margin:6px 4px 14px;font-size:15px;line-height:22px;color:#4A5373;">${say.what}</p>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="table-layout:fixed;"><tr>${tiles.slice(0, 3).map(tile).join("")}</tr><tr>${tiles.slice(3).map(tile).join("")}</tr></table>
-<p style="margin:16px 4px 0;font-size:14px;line-height:21px;color:#4A5373;">${say.back}</p>
-</td></tr></table></body></html>`;
+<body style="margin:0;padding:28px 12px;background-color:#F3EDE2;font-family:${SANS};color:#1C2138;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:468px;margin:0 auto;border-collapse:collapse;">
+  <!-- Coral striped washi tape holding the notebook page -->
+  <tr><td align="center" style="padding-bottom:0;">
+    <div style="width:132px;height:18px;margin:0 auto -9px auto;background-color:#FF8F7A;background-image:repeating-linear-gradient(45deg,#FF8F7A 0px,#FF8F7A 7px,#FFCABE 7px,#FFCABE 11px);border-radius:2px;position:relative;"></div>
+  </td></tr>
+  <!-- Notebook paper card -->
+  <tr><td style="background-color:#FFFDF9;border:1px solid #DFD6C5;border-radius:4px;padding:28px 26px 24px;box-shadow:0 4px 14px rgba(28,33,56,0.08);">
+    <!-- Header: icon + serif title + library date stamp -->
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+      <tr>
+        <td width="44" valign="middle">
+          <img src="cid:shelf-icon" alt="shelf" width="40" height="40" style="display:block;width:40px;height:40px;border-radius:9px;">
+        </td>
+        <td valign="middle" style="padding-left:10px;">
+          <div style="font-family:${SERIF};font-size:24px;line-height:26px;font-weight:700;color:#1C2138;">shelf</div>
+          <div style="width:36px;height:3px;background-color:#FF8F7A;margin-top:4px;border-radius:2px;"></div>
+        </td>
+        <td align="right" valign="middle">
+          <span style="display:inline-block;border:1.5px solid #1C2138;border-radius:3px;padding:4px 8px;font-family:${MONO};font-size:11px;font-weight:700;letter-spacing:0.6px;color:#1C2138;">${dateStamp(locale, day)}</span>
+        </td>
+      </tr>
+    </table>
 
-  const text = `${say.title}\n\n${say.what} (${n.total.toLocaleString(locale)} ${word(n.total, ["title", "titles"], ["título", "títulos"])}).\n\n${say.back}`;
+    <!-- Yellow sticky note / post-it summary -->
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:22px;border-collapse:separate;">
+      <tr><td style="background-color:#F5DF78;height:10px;border-radius:2px 2px 0 0;font-size:0;line-height:0;">&nbsp;</td></tr>
+      <tr><td style="background-color:#FFF0A8;padding:16px 18px 18px;border-radius:0 0 2px 2px;border-bottom:2px solid #E2CB62;">
+        <div style="font-family:${MONO};font-size:10px;font-weight:700;letter-spacing:1px;color:#7A5C12;margin-bottom:6px;">${say.kicker}</div>
+        <div style="font-family:${SERIF};font-size:20px;line-height:26px;font-weight:700;color:#1C2138;">${say.title}</div>
+        <div style="margin-top:6px;font-size:14px;line-height:20px;color:#3E4563;">${say.sub}</div>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #D9C25B;font-family:${MONO};font-size:12px;color:#1C2138;">
+          <strong>${totalLine}</strong> &nbsp;&middot;&nbsp; ${quoteLine} &nbsp;&middot;&nbsp; shelf-${day}.json
+        </div>
+      </td></tr>
+    </table>
+
+    <!-- Library ledger / index card rows -->
+    <div style="margin-top:22px;font-family:${MONO};font-size:10px;font-weight:700;letter-spacing:1.1px;color:#7D859E;padding:0 4px 6px;">${say.ledger}</div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:1.5px solid #1C2138;border-bottom:1.5px solid #1C2138;border-collapse:collapse;">
+      ${rows.map(rowHtml).join("")}
+    </table>
+
+    <!-- Footer slip -->
+    <p style="margin:20px 2px 0;padding-top:14px;border-top:1px dashed #D8CFC0;font-size:13px;line-height:19px;color:#626B87;">${say.backPrefix} <strong style="color:#1C2138;font-weight:600;">${say.backPath}</strong></p>
+  </td></tr>
+</table>
+</body></html>`;
+
+  const text = `${say.title}\n\n${say.sub} (${totalLine}, ${quoteLine}).\n\n${say.backPrefix} ${say.backPath}`;
   return { html, text };
 }
