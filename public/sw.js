@@ -1,5 +1,5 @@
 // Keeps the app opening without a connection. The diary itself lives in the page's own storage.
-const CACHE = "shelf-v2";
+const CACHE = "shelf-v3";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.add("/")));

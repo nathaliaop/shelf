@@ -15,10 +15,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafcff" },
-    { media: "(prefers-color-scheme: dark)", color: "#1c2138" },
-  ],
+  themeColor: "#1c2138",
 };
 
 /** Picks the saved paper before the first paint, so a dark diary never flashes white. The app takes over from there. */
